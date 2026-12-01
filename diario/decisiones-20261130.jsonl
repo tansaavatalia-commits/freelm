@@ -1,0 +1,2 @@
+{"t": 1795996800000, "utc": "2026-11-30 00:00", "tipo": "orden_papel", "estrategia": "momentum", "simbolo": "LINKUSDT", "lado": "compra", "peso": 0.0079}
+{"t": 1795996800000, "utc": "2026-11-30 00:00", "tipo": "cartera", "estrategia": "momentum", "capital": 99.998808, "pesos": {"LINKUSDT": 0.0079}, "evento": null}
