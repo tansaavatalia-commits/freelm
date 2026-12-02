@@ -667,7 +667,8 @@ class Factory:
                               f'It should show: {subject or "what the line describes"}.\n'
                               "Does the image clearly show what the line is about (subject, era, action; people of the right sex, age "
                               "and period clothing)? Be strict: "
-                              "generic mood images, wrong era or unrelated objects are NOT a match. "
+                              "generic mood images, wrong era or unrelated objects are NOT a match, and neither is a random "
+                              "person (a model-like young woman, a stranger posing) when the line is not about that person. "
                               "graphic = it shows corpses, wounds, blood or gore. garbled_text = it shows large "
                               "fake or misspelled writing (AI gibberish on paper, signs, screens).",
                               Path(img), schema=A.VISUAL_QA_SCHEMA)
@@ -835,7 +836,9 @@ def _num(x: Any) -> float:
 
 _META = re.compile(r"\b(the (facts|record|records|notes|sources?) here|in the (notes|sources|record)|"
                    r"primary record|(isn'?t|is not|not) (established|documented|in the record)|"
-                   r"(nelle|le) (fonti|note)|non (è|e') (documentat|stabilit))", re.I)
+                   r"(nelle|le) (fonti|note)|non (è|e') (documentat|stabilit)|"
+                   r"(the|this) (summary|article|entry|page|wiki\w*) (doesn'?t|does not|says|notes|mentions)|"
+                   r"(la|il) (voce|sintesi|riassunto|articolo) (non )?(dice|riporta|cita))", re.I)
 
 
 _SPELLED = re.compile(

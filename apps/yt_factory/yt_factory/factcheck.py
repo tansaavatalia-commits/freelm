@@ -209,7 +209,8 @@ def notes_on_topic(notes: str, *queries: str) -> bool:
 
 
 def _on_topic(notes: str, query: str) -> bool:
-    words = [w for w in re.split(r"[\s']+", _norm(query)) if len(w) > 3 and w not in _STOP]
+    acronyms = {a.lower() for a in re.findall(r"\b[A-Z]{2,5}\b", query)}  # FTC, IRS, NASA: corte ma decisive
+    words = [w for w in re.split(r"[\s']+", _norm(query)) if (len(w) > 3 or w in acronyms) and w not in _STOP]
     if not words:
         return True
     qset = set(re.split(r"[\s']+", _norm(query)))  # "un'epidemia" -> "epidemia"
@@ -217,6 +218,9 @@ def _on_topic(notes: str, query: str) -> bool:
         tw = [w for w in _norm(re.sub(r"\s*\(Wikipedia \w+\)$", "", t)).split() if len(w) > 3 and w not in _STOP]
         if tw and all(w in qset or w.rstrip("s") in qset for w in tw):
             return True  # il titolo della voce è un soggetto nominato nella ricerca
+        initials = "".join(w[0] for w in _norm(re.sub(r"\s*\(Wikipedia \w+\)$", "", t)).split() if w not in _STOP)
+        if len(initials) >= 2 and initials in acronyms:
+            return True  # "Federal Trade Commission" per una ricerca sulla FTC
     text = set(re.split(r"[\s']+", _norm(_leads(notes))))
     stems = {w[:5] for w in text if len(w) > 4}
 
@@ -225,4 +229,5 @@ def _on_topic(notes: str, query: str) -> bool:
 
     hits = sum(1 for w in set(words) if hit(w))
     # metà delle parole chiave: "calcio stanca il corpo" -> "Mondiali 1970, Lucio Dalla" non basta più
-    return hits >= max(1, (len(set(words)) + 1) // 2)
+    # (un titolo-concetto lungo ne basta 3: "il falso pollice del panda è un osso del polso riciclato...")
+    return hits >= max(1, min(3, (len(set(words)) + 1) // 2) if len(set(words)) >= 6 else (len(set(words)) + 1) // 2)

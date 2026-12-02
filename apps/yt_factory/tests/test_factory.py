@@ -763,3 +763,15 @@ def test_long_caption_words_shrink_to_fit(tmp_path):
     build_ass(long_word, [{"text": "x"}], [(0.0, 1.0)], "short", ["#000", "#111", "#4ade80"], out)
     ev = out.read_text().split("[Events]")[1]
     assert "fscx59" in ev and "fscx100" not in ev
+
+
+def test_topic_check_acronyms_and_long_concept_titles():
+    from yt_factory.factcheck import notes_on_topic
+
+    ftc = "### Federal Trade Commission (Wikipedia en)\nThe Federal Trade Commission (FTC) is an agency.\n"
+    assert notes_on_topic(ftc, "", "The FTC's negative-option rule and why a court vacated it")
+    panda = ("### Ailuropoda melanoleuca (Wikipedia it)\nIl panda gigante si nutre quasi solo di bambù; il falso "
+             "pollice è un osso sesamoide del polso.\n")
+    assert notes_on_topic(panda, "", "Il falso pollice del panda è un osso del polso riciclato per afferrare il bambù")
+    assert not notes_on_topic("### Ossido di zirconio (Wikipedia it)\nUn ceramico bianco.\n", "",
+                              "Il mare che brilla di notte e che un satellite ha fotografato dallo spazio")
