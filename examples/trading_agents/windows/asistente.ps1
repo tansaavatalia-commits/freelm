@@ -113,7 +113,21 @@ function Diario-Silencioso {
     New-Item -ItemType Directory -Force -Path $LogDir | Out-Null
     $log = Join-Path $LogDir ("diario-" + (Get-Date -Format "yyyyMMdd") + ".log")
     Start-Transcript -Path $log -Append | Out-Null
-    try { Momentum-Hoy } finally { Stop-Transcript | Out-Null }
+    try {
+        Momentum-Hoy
+        if ((Get-Date).DayOfWeek -eq "Sunday") {
+            # resumen semanal redactado por una IA gratuita (freelm) y estado de Vinted, por Telegram / webhook
+            Ejecutar-Bot @("resumen-ia", "--send") | Out-Null
+            Ejecutar-Vinted @("semana", "--send") | Out-Null
+        }
+    } finally { Stop-Transcript | Out-Null }
+}
+
+function Ejecutar-Vinted([string[]]$argumentos) {
+    if (-not (Test-Path $Py)) { Fallo "El bot no está instalado todavía (opción 1 del menú)."; return 1 }
+    Cargar-Entorno
+    & $Py (Join-Path $BotDir "vinted.py") @argumentos | Out-Host
+    return $LASTEXITCODE
 }
 
 function Paso-Diario {
@@ -600,6 +614,9 @@ function Menu {
         Write-Host "  18  Configurar avisos por email (webhook) y probarlos"
         Write-Host "  19  Programar la prueba diaria (01:30)"
         Write-Host "  20  Activar el bot experimental de 5 minutos al iniciar sesión"
+        Write-Host "  -- Vinted y resúmenes (IA gratuita) --"
+        Write-Host "  21  Vinted: registrar compras y ventas, semana, anuncios con IA"
+        Write-Host "  22  Resumen de la prueba escrito por la IA gratuita (y enviarlo)"
         Write-Host "   0  Salir"
         $op = Read-Host "  Elige"
         try {
@@ -634,6 +651,8 @@ function Menu {
                 "18" { Configurar-Avisos }
                 "19" { Paso-Diario | Out-Null }
                 "20" { Activar-Experimental }
+                "21" { Ejecutar-Vinted @("menu") | Out-Null }
+                "22" { Ejecutar-Bot @("resumen-ia", "--send") | Out-Null }
                 "0"  { return }
                 default { Aviso "Opción no válida." }
             }

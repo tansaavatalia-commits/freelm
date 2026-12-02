@@ -23,6 +23,8 @@ on:
 
 permissions:
   contents: write
+  pages: write
+  id-token: write
 
 concurrency:
   group: momentum-paper
@@ -36,6 +38,10 @@ jobs:
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
       TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
       FREELM_WEBHOOK_URL: ${{ secrets.FREELM_WEBHOOK_URL }}
+      # claves gratuitas para el resumen semanal redactado por IA (opcionales; sin ellas, resumen fijo)
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
       SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
       SUPABASE_KEY: ${{ secrets.SUPABASE_KEY }}
       BOT: examples/trading_agents/bot.py
@@ -65,6 +71,16 @@ jobs:
       - name: Subir a Supabase (si está configurado)
         if: always()
         run: python "$BOT" sync --dir state --soft
+      # cuadro de mando público en GitHub Pages (se actualiza solo; activar una vez:
+      # Settings > Pages > Source: GitHub Actions)
+      - name: Construir el cuadro de mando público
+        if: always()
+        run: python examples/trading_agents/deploy/site/build_site.py --data state/dashboard --out _site
+      - name: Subir el cuadro de mando a Pages
+        if: always()
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
       - name: Guardar el panel como archivo de la ejecución
         if: always()
         uses: actions/upload-artifact@v4
@@ -73,6 +89,12 @@ jobs:
           path: state/panel.html
           if-no-files-found: ignore
           retention-days: 30
+      - name: Resumen semanal con IA gratuita (domingos)
+        if: always()
+        run: |
+          if [ "$(date -u +%u)" = "7" ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            python "$BOT" resumen-ia --dir state --send || true
+          fi
       - name: Informe
         if: always()
         run: |
@@ -86,3 +108,16 @@ jobs:
       - name: Guardar memoria
         if: always()
         run: examples/trading_agents/deploy/gh_state.sh save state
+
+  pages:
+    needs: run
+    if: always()
+    runs-on: ubuntu-latest
+    # si GitHub Pages aún no está activado en el repositorio, este paso falla sin afectar a la prueba
+    continue-on-error: true
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - id: deploy
+        uses: actions/deploy-pages@v4

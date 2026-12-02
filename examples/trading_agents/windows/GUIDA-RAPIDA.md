@@ -60,6 +60,15 @@ chiede mai permessi di prelievo. Tutto ciò che salva resta in
   Così le prove vere sull'exchange girano insieme alla prova in carta.
   Opzione 13 = rapporto della testnet.
 
+## Vinted e riepiloghi (opzioni 21 e 22)
+
+- **Opzione 21 – Vinted:** registri acquisti e vendite. Il menu dice quanto manca ai
+  150 € della settimana e la quota del 18 % per il bot, e scrive gli annunci con
+  l'IA gratuita. La domenica ti arriva il riepilogo da solo (Telegram o email).
+- **Opzione 22:** riepilogo della prova scritto dall'IA gratuita.
+- Per l'IA gratuita basta una chiave Gemini (https://aistudio.google.com/apikey) o
+  Groq (https://console.groq.com/keys), da mettere all'opzione 3.
+
 ## Se qualcosa va storto
 
 | Problema | Soluzione |
