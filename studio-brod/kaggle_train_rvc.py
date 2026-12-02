@@ -48,12 +48,14 @@ if not wavs:
 os.makedirs("/kaggle/working/models", exist_ok=True)
 for wav in wavs:
     name = os.path.splitext(os.path.basename(wav))[0]
+    if os.path.exists(f"/kaggle/working/models/{name}.pth"):   # ripresa: già fatto in una sessione precedente
+        print("GIA_PRONTO", name, flush=True); continue
     ds = f"/kaggle/working/ds_{name}"; os.makedirs(ds, exist_ok=True); shutil.copy(wav, ds)
     run("preprocess", model_name=name, dataset_path=ds, sample_rate=40000, cpu_cores=4, cut_preprocess="Automatic",
         process_effects="False", noise_reduction="False", normalization_mode="none")
     run("extract", model_name=name, f0_method="rmvpe", sample_rate=40000, cpu_cores=4, gpu=0, embedder_model="contentvec",
         include_mutes=2)
-    run("train", model_name=name, save_every_epoch=50, total_epoch=250, sample_rate=40000, batch_size=8, gpu=0,
+    run("train", model_name=name, save_every_epoch=50, total_epoch=200, sample_rate=40000, batch_size=8, gpu=0,
         pretrained="True", save_only_latest="True", save_every_weights="False", overtraining_detector="False",
         vocoder="HiFi-GAN")
     run("index", model_name=name, index_algorithm="Auto")
@@ -65,7 +67,8 @@ for wav in wavs:
         shutil.copy([i for i in idx if "added" in i][0] if any("added" in i for i in idx) else idx[0],
                     f"/kaggle/working/models/{name}.index")
     print("MODEL_OK", name, flush=True)
-shutil.rmtree("/kaggle/working/Applio", ignore_errors=True)
 for d in glob.glob("/kaggle/working/ds_*"):
     shutil.rmtree(d, ignore_errors=True)
+shutil.make_archive("/kaggle/working/voci_brod", "zip", "/kaggle/working/models")
+print("MODELLI:", sorted(os.listdir("/kaggle/working/models")))
 print("ALL_MODELS_DONE", flush=True)
