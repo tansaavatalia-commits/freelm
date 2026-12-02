@@ -18,4 +18,8 @@ node scripts/embed-static.ts --dist games/dist --out backend/src/generated/games
 echo "4/6 Migrazioni del database (remoto)"; (cd backend && npx wrangler d1 migrations apply tabluo --remote -c wrangler.embed.toml)
 echo "5/6 Deploy giochi"; (cd backend && npx wrangler deploy -c wrangler.games-embed.toml)
 echo "6/6 Deploy portale + API"; (cd backend && npx wrangler deploy -c wrangler.embed.toml)
+if [ "${NOINDEX:-0}" != "1" ]; then
+  echo "7/7 Segnalo le pagine ai motori IndexNow (Bing, Yandex, ...)"
+  node scripts/indexnow.ts || echo "IndexNow non riuscito (non blocca il deploy)" >&2
+fi
 echo "Fatto: $SITE_URL"

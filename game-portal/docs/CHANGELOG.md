@@ -1,5 +1,11 @@
 # GAME PORTAL — Changelog
 
+## 2026-12-02 — Indicizzazione attiva
+- Tolto il noindex (D-026): robots.txt aperto salvo le aree tecniche, sitemap pubblica.
+- IndexNow: chiave pubblica `scripts/indexnow-key.txt`, invio automatico dopo il deploy (10 URL, risposta 202).
+- Verifica motori di ricerca pronta: `GOOGLE_SITE_VERIFICATION` / `BING_SITE_VERIFICATION` aggiungono il meta tag a tutte le pagine (valori validati).
+- Sito pubblico: 14/14 controlli; Lighthouse SEO 100, performance 99–100 (home 100 su 3 misure ripetute).
+
 ## 2026-12-02 — Beta pubblica online
 - Database D1 `tabluo` creato (WEUR) e migrato sull'account Cloudflare del titolare; `eva-ypp-db` non toccato.
 - Pubblicati https://tabluo.tansaavatalia.workers.dev (portale + API) e https://tabluo-play.tansaavatalia.workers.dev (giochi), in modalità noindex.

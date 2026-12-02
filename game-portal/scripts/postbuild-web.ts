@@ -42,6 +42,8 @@ function render(p: Page): string {
     `<meta property="og:url" content="${esc(url)}" />`,
     `<meta name="twitter:card" content="summary" />`,
     cfg.noindex ? `<meta name="robots" content="noindex, nofollow" />` : "",
+    cfg.verification.google ? `<meta name="google-site-verification" content="${esc(cfg.verification.google)}" />` : "",
+    cfg.verification.bing ? `<meta name="msvalidate.01" content="${esc(cfg.verification.bing)}" />` : "",
     p.ld ? `<script type="application/ld+json">${jsonLd(p.ld)}</script>` : "",
   ].filter(Boolean).join("\n    ");
   const html = shell
@@ -110,4 +112,8 @@ writeFileSync(
     : `User-agent: *\nDisallow: /api/\nDisallow: /admin-api/\nDisallow: /r/\n\nSitemap: ${cfg.siteUrl}/sitemap.xml\n`,
 );
 writeFileSync(join(dist, "_headers"), portalHeaders(cfg));
+// IndexNow (Bing, Yandex, ...): la chiave è pubblica per design e va servita come file di testo.
+const indexNowKey = readFileSync(join(root, "scripts/indexnow-key.txt"), "utf8").trim();
+if (!/^[a-f0-9]{32}$/.test(indexNowKey)) throw new Error("scripts/indexnow-key.txt non valido");
+writeFileSync(join(dist, `${indexNowKey}.txt`), `${indexNowKey}\n`);
 console.log(`SEO: ${pages.length} pagine, sitemap con ${indexable.length} URL — ${cfg.siteUrl}${cfg.noindex ? " (noindex)" : ""}`);

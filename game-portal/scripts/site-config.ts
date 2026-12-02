@@ -11,7 +11,16 @@ export interface SiteConfig {
   portalOrigins: string[];
   /** true = pagine non indicizzabili (beta privata). */
   noindex: boolean;
+  /** Codici pubblici di verifica dei motori di ricerca (meta tag), se impostati. */
+  verification: { google?: string; bing?: string };
 }
+
+const VERIFICATION_RE = /^[A-Za-z0-9_-]{8,100}$/;
+const verificationCode = (name: string, value: string | undefined): string | undefined => {
+  if (!value) return undefined;
+  if (!VERIFICATION_RE.test(value)) throw new Error(`${name} non valido: deve essere il solo valore content="..." fornito dal motore di ricerca`);
+  return value;
+};
 
 const origin = (name: string, value: string): string => {
   let u: URL;
@@ -37,7 +46,16 @@ export function siteConfig(env: NodeJS.ProcessEnv = process.env): SiteConfig {
     throw new Error("In deploy SITE_URL e GAMES_ORIGIN devono usare https");
   if (siteUrl === gamesOrigin) throw new Error("Portale e giochi devono avere origin diversi (isolamento)");
   const portalOrigins = deploy ? [siteUrl] : [siteUrl, "http://localhost:8787", "http://127.0.0.1:8787", "http://localhost:5173"];
-  return { siteUrl, gamesOrigin, portalOrigins: [...new Set(portalOrigins)], noindex: env.NOINDEX === "1" };
+  return {
+    siteUrl,
+    gamesOrigin,
+    portalOrigins: [...new Set(portalOrigins)],
+    noindex: env.NOINDEX === "1",
+    verification: {
+      google: verificationCode("GOOGLE_SITE_VERIFICATION", env.GOOGLE_SITE_VERIFICATION),
+      bing: verificationCode("BING_SITE_VERIFICATION", env.BING_SITE_VERIFICATION),
+    },
+  };
 }
 
 export function portalHeaders(c: SiteConfig): string {

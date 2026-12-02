@@ -33,7 +33,8 @@ pnpm e2e          # build + portale e API su :8787 (Worker) + giochi su :5174 (W
 
 Ripetere il deploy da una sessione con il token Cloudflare salvato:
 ```bash
-SITE_URL=https://tabluo.tansaavatalia.workers.dev GAMES_ORIGIN=https://tabluo-play.tansaavatalia.workers.dev NOINDEX=1 bash scripts/deploy.sh
+SITE_URL=https://tabluo.tansaavatalia.workers.dev GAMES_ORIGIN=https://tabluo-play.tansaavatalia.workers.dev \
+  GOOGLE_SITE_VERIFICATION=<codice> bash scripts/deploy.sh   # indicizzato; il codice è facoltativo
 WEB=https://tabluo.tansaavatalia.workers.dev GAMES_ORIGIN=https://tabluo-play.tansaavatalia.workers.dev READONLY=1 node tests/e2e/smoke.mjs
 ```
 L'area di amministrazione è **chiusa** in produzione (nessun `ADMIN_TOKEN` impostato): si apre solo con `wrangler secret put ADMIN_TOKEN` quando servirà.

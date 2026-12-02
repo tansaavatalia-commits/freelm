@@ -34,3 +34,11 @@ test("deploy: in produzione solo il portale reale può incorporare i giochi", ()
 test("beta privata: NOINDEX aggiunge X-Robots-Tag", () => {
   assert.match(portalHeaders(siteConfig({ NOINDEX: "1" })), /X-Robots-Tag: noindex/);
 });
+
+test("codici di verifica dei motori di ricerca: accettati solo valori puliti", () => {
+  const c = siteConfig({ GOOGLE_SITE_VERIFICATION: "abcDEF123_-xyz", BING_SITE_VERIFICATION: "0123456789ABCDEF" });
+  assert.equal(c.verification.google, "abcDEF123_-xyz");
+  assert.equal(c.verification.bing, "0123456789ABCDEF");
+  assert.throws(() => siteConfig({ GOOGLE_SITE_VERIFICATION: '<meta name="google-site-verification" content="x">' }), /solo valore/);
+  assert.deepEqual(siteConfig({}).verification, { google: undefined, bing: undefined });
+});
