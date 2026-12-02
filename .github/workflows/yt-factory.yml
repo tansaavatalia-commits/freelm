@@ -24,7 +24,7 @@ on:
         default: false
 
 concurrency:
-  group: yt-factory
+  group: yt-factory-${{ github.ref }}
   cancel-in-progress: false
 
 permissions:
@@ -34,8 +34,14 @@ permissions:
 jobs:
   produce:
     if: github.event_name != 'push' || contains(github.event.head_commit.message, '[run-studio]')
+    # un runner per canale: macchine (e IP) diverse = tre volte i limiti dei servizi gratuiti, e un canale lento
+    # non blocca gli altri
+    strategy:
+      fail-fast: false
+      matrix:
+        channel: [fatti, money, mysteries]
     runs-on: ubuntu-latest
-    timeout-minutes: 150
+    timeout-minutes: 300
     defaults:
       run:
         working-directory: apps/yt_factory
@@ -63,7 +69,7 @@ jobs:
       YT_REFRESH_TOKEN_MYSTERIES: ${{ secrets.YT_REFRESH_TOKEN_MYSTERIES }}
       YTF_DATA_DIR: ${{ github.workspace }}/apps/yt_factory/data
       # le prove su branch hanno una memoria separata da quella di produzione
-      DB_CACHE: ${{ github.event_name == 'push' && 'ytf-test-db' || 'ytf-db' }}
+      DB_CACHE: ${{ github.event_name == 'push' && 'ytf-test-db' || 'ytf-db' }}-${{ matrix.channel }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -117,7 +123,7 @@ jobs:
           if [ -n "${{ inputs.count }}" ]; then ARGS="$ARGS --count ${{ inputs.count }}"; fi
           if [ "${{ inputs.long }}" = "true" ]; then ARGS="$ARGS --long"; fi
           if [ "${{ github.event_name }}" = "push" ]; then ARGS="--count 1"; fi   # prova: 1 Short per canale, mai pubblicato
-          python -m yt_factory run $ARGS
+          python -m yt_factory run --channel ${{ matrix.channel }} $ARGS
       - name: Salva memoria della fabbrica
         if: always() && github.event_name != 'push'
         uses: actions/cache/save@v4
@@ -128,7 +134,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: video-${{ github.run_id }}
+          name: video-${{ matrix.channel }}-${{ github.run_id }}
           path: |
             apps/yt_factory/data/videos/
             apps/yt_factory/data/reports/

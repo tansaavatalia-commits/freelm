@@ -20,7 +20,8 @@ class PollinationsText(Provider):
     base_url = "https://text.pollinations.ai"
     chat_path = "/openai"
     keyless = True
-    TIERS: Dict[str, Dict[str, Any]] = {"free": {"rpm": 12, "rpd": None}}
+    # anonimo: "1 reply every 45 seconds per IP" (verificato run #15, 2026-12) -> 1 al minuto
+    TIERS: Dict[str, Dict[str, Any]] = {"free": {"rpm": 1, "rpd": None}, "token": {"rpm": 6, "rpd": None}}
     DEFAULT_MODELS = [
         ModelSpec("openai", ("chat", "large", "fast", "tools"), ctx=32000, priority=0),
     ]
@@ -35,4 +36,4 @@ def pollinations_text_providers() -> List[Provider]:
     if os.environ.get("YTF_NO_POLLINATIONS_TEXT"):
         return []
     token = os.environ.get("POLLINATIONS_TOKEN") or ANONYMOUS
-    return [PollinationsText(token, priority=-5)]
+    return [PollinationsText(token, priority=-5, tier="token" if token != ANONYMOUS else "free")]

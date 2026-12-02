@@ -16,6 +16,7 @@ from freelm.errors import NoProvidersAvailable
 from PIL import Image
 
 from .ghmodels import github_models_providers
+from .kilo_models import curate
 from .pollinations_text import pollinations_text_providers
 
 
@@ -52,6 +53,10 @@ def extract_json(text: str) -> Any:
     raise ValueError("JSON troncato")
 
 
+def _is_pace_limit(e: Any) -> bool:
+    return getattr(e, "status", None) == 402 and "FREE_LIMIT" in str(getattr(e, "error", ""))
+
+
 class Brain:
     """Un solo client freelm per tutto il sistema (sicuro su un unico event loop)."""
 
@@ -65,7 +70,8 @@ class Brain:
         strong = pollinations_text_providers()
         if os.environ.get("GITHUB_MODELS_OK") == "1":
             strong += github_models_providers()
-        providers = providers_from_env("auto") + strong
+        providers = curate(providers_from_env("auto")) + strong
+        self.providers = providers
         if strong:  # i modelli pubblici di Kilo/OVH sono molto più deboli: solo riserva
             for p in providers:
                 if getattr(p, "keyless", False) and p not in strong:
@@ -80,6 +86,8 @@ class Brain:
                 k = f"{getattr(e, 'provider', '?')}/{getattr(e, 'model', '?')}"
                 self.usage[k] = self.usage.get(k, 0) + 1
             elif kind == "error":  # perché un provider non risponde: il primo errore di ogni tipo finisce nel log
+                if _is_pace_limit(e):  # Pollinations: "1 reply every 45 seconds per IP" arriva come 402
+                    self._pause(getattr(e, "provider", ""), 50.0)
                 k = f"{getattr(e, 'provider', '?')} {getattr(e, 'status', '')}: {str(getattr(e, 'error', ''))[:160]}"
                 if k not in self.errors:
                     self.log(f"errore provider {k}")
@@ -89,6 +97,17 @@ class Brain:
         self.log(f"provider LLM: {', '.join(p.name for p in providers)}")
         self.sem = asyncio.Semaphore(concurrency)  # non saturare i tier gratuiti
         self.calls = 0
+
+    def _pause(self, provider: str, seconds: float) -> None:
+        """freelm tratta ogni 402 come credito esaurito e spegne la chiave per sempre: per un limite di ritmo
+        la riaccende con una pausa breve."""
+        import time
+        for p in self.providers:
+            if p.name == provider:
+                for k in p.keys:
+                    k.disabled = False
+                    k.model_until.clear()
+                    k.cooldown_until = max(k.cooldown_until, time.monotonic() + seconds)
 
     async def ask(self, system: str, user: str, *, max_tokens: int = 6000, temperature: float = 0.8,
                   model: Optional[str] = None) -> str:

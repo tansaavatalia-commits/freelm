@@ -670,3 +670,30 @@ def test_scene_times_align_on_the_exact_words_spoken():
     second = next(w for w in words if w.text == "The").start
     third = next(w for w in words if w.text == "In").start
     assert abs(times[1][0] - (second - 0.05)) < 1e-6 and abs(times[2][0] - (third - 0.05)) < 1e-6
+
+
+def test_kilo_curated_has_no_toolcall_only_model():
+    from freelm.providers.kilo import Kilo
+
+    from yt_factory.kilo_models import curate
+
+    [k] = curate([Kilo()])
+    ids = [m.id for m in k.models]
+    assert not k.discover and ids and not any("toolcall" in i for i in ids)
+    assert k.resolve_models("vision")  # un modello che vede per il controllo delle immagini
+
+
+def test_pollinations_pace_limit_does_not_disable_key(monkeypatch):
+    from freelm._types import Event
+
+    from yt_factory.llm import Brain
+
+    monkeypatch.delenv("YTF_NO_POLLINATIONS_TEXT", raising=False)
+    b = Brain()
+    [p] = [p for p in b.providers if p.name == "pollinations"]
+    assert p.rpm == 1  # anonimo: 1 risposta ogni 45 s per IP
+    k = p.keys[0]
+    k.disabled = True  # quello che fa freelm con un 402
+    b.llm._on_event(Event(kind="error", provider="pollinations", status=402,
+                          error='[pollinations] 402 {"error":{"code":"FREE_LIMIT"}}'))
+    assert not k.disabled and k.cooldown_until > 0
