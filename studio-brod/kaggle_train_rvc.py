@@ -19,23 +19,28 @@ os.chdir("Applio")
 sh("pip install -q -r requirements.txt", check=False)
 
 def opts(sub):
-    """argomenti accettati da `core.py <sub>` (le versioni di Applio cambiano nomi)"""
-    r = sh(f"python core.py {sub} --help", check=False)          # Applio usa click: solo --help
-    return set(re.findall(r"--([a-z0-9_-]+)", r.stdout + r.stderr))
+    """{opzione: metavar o None se è un interruttore} da `core.py <sub> --help` (Applio usa click)"""
+    r = sh(f"python core.py {sub} --help", check=False)
+    out = {}
+    for name, meta in re.findall(r"--([a-z0-9_-]+)(?:[ =]([A-Z\[][^\s]*))?", r.stdout + r.stderr):
+        out.setdefault(name, meta or None)
+    return out
 
-def run(sub, **kw):
+def run(sub, check=True, **kw):
     ok = opts(sub)
     args = []
     for k, v in kw.items():
         name = k if k in ok else k.replace("_", "-") if k.replace("_", "-") in ok else None
-        if name:
-            args.append(f"--{name} {v}")
-        else:
+        if not name:
             print(f"(opzione {k} non prevista da {sub}, saltata)", flush=True)
-    args = " ".join(args)
-    sh(f"python core.py {sub} {args}")
+        elif ok[name] is None:            # interruttore: si scrive solo se vero
+            if str(v) == "True":
+                args.append(f"--{name}")
+        else:
+            args.append(f"--{name} {v}")
+    sh(f"python core.py {sub} {' '.join(args)}", check=check)
 
-run("prerequisites", models="True", pretraineds_hifigan="True", pretraineds_v2_f0="True", exe="False")
+run("prerequisites", check=False, models="True", pretraineds_hifigan="True", pretraineds_v2_f0="True", exe="False")
 wavs = sorted(glob.glob("/kaggle/input/**/*.wav", recursive=True))
 print("VOCI TROVATE:", wavs, flush=True)
 if not wavs:
