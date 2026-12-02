@@ -1,5 +1,5 @@
-# Configurazione SOLO LOCALE. Nessun deploy senza autorizzazione (FASE 11).
-# database_id è un segnaposto: verrà sostituito quando esisterà l'account Cloudflare.
+# Database D1 "tabluo" creato il 2026-12-02 (WEUR) nell'account Cloudflare del titolare.
+# Beta pubblica autorizzata (D-023). L'id del database non è un segreto.
 name = "tabluo-api"
 main = "src/index.ts"
 compatibility_date = "2026-11-01"
@@ -15,7 +15,7 @@ run_worker_first = ["/api/*", "/admin-api/*", "/r/*"]
 [[d1_databases]]
 binding = "DB"
 database_name = "tabluo"
-database_id = "00000000-0000-0000-0000-000000000000"
+database_id = "ca67f384-ff82-44c7-82a4-cf041e7bb248"
 migrations_dir = "migrations"
 
 [vars]
