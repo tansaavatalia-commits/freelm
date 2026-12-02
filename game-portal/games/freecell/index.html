@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>FreeCell — Tabluo</title>
+  <link rel="stylesheet" href="../sdk/base.css" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="bar">
+    <button type="button" id="new">New game</button>
+    <button type="button" id="undo" disabled>↶ Undo</button>
+    <span class="stat"><span class="sr-only">Moves: </span><span id="moves">0 moves</span></span>
+    <span class="stat"><span class="sr-only">Time: </span><span id="time">0:00</span></span>
+  </div>
+  <section id="table" aria-label="FreeCell table">
+    <div class="row top">
+      <div class="pile cell" data-c="0"></div>
+      <div class="pile cell" data-c="1"></div>
+      <div class="pile cell" data-c="2"></div>
+      <div class="pile cell" data-c="3"></div>
+      <div class="pile foundation" data-f="0"></div>
+      <div class="pile foundation" data-f="1"></div>
+      <div class="pile foundation" data-f="2"></div>
+      <div class="pile foundation" data-f="3"></div>
+    </div>
+    <div class="row tableau" id="tableau"></div>
+  </section>
+  <p class="message" id="message" role="status" aria-live="polite"></p>
+  <p class="sr-only">Select a card, then select where to move it. Double-click a card to send it to a foundation or a free cell.</p>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

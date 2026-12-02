@@ -17,6 +17,7 @@ export const ART: Record<string, { glyph: string; hue: number }> = {
   sudoku: { glyph: "9", hue: 158 },
   nonogram: { glyph: "▦", hue: 215 },
   klondike: { glyph: "♠", hue: 140 },
+  freecell: { glyph: "♦", hue: 280 },
 };
 
 export function findGame(slug: string): CatalogEntry | undefined {

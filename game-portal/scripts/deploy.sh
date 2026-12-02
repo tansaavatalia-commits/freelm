@@ -22,4 +22,8 @@ if [ "${NOINDEX:-0}" != "1" ]; then
   echo "7/7 Segnalo le pagine ai motori IndexNow (Bing, Yandex, ...)"
   node scripts/indexnow.ts || echo "IndexNow non riuscito (non blocca il deploy)" >&2
 fi
+echo "8/8 Verifica del sito pubblico (attendo la propagazione sulla rete Cloudflare)"
+sleep 20
+verify() { WEB="$SITE_URL" GAMES_ORIGIN="$GAMES_ORIGIN" READONLY=1 node tests/e2e/smoke.mjs | tail -1; }
+if ! verify; then echo "Riprovo tra 40 secondi..."; sleep 40; verify || { echo "VERIFICA FALLITA sul sito pubblico: valutare 'wrangler rollback'" >&2; exit 1; }; fi
 echo "Fatto: $SITE_URL"

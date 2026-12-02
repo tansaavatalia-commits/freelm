@@ -55,11 +55,11 @@ const errors = [];
 page.on("pageerror", (e) => errors.push(`pageerror: ${e.message}`));
 page.on("console", (m) => { if (m.type() === "error") errors.push(`console: ${m.text()}`); });
 
-await step("home: mostra i 4 giochi", async () => {
+await step("home: mostra i 5 giochi", async () => {
   await page.goto(WEB);
   await page.getByRole("heading", { level: 1 }).waitFor();
   const cards = await page.locator(".card").count();
-  assert.equal(cards, 4);
+  assert.equal(cards, 5);
 });
 
 await step("pagina gioco: il gioco invia 'ready' e il portale lo accetta", async () => {
@@ -145,6 +145,21 @@ await step("klondike: pesca dal mazzo, seleziona e annulla", async () => {
   assert.equal(await f.locator(".card.sel").count(), 1);
 });
 
+await step("freecell: seleziona una carta e la sposta in una cella libera", async () => {
+  await page.goto(`${WEB}/play/freecell`);
+  await page.locator(".player-overlay").waitFor({ state: "detached", timeout: 10000 });
+  const f = page.frameLocator('iframe[title="FreeCell game"]');
+  const last = f.locator("#tableau .col").first().locator(".card").last();
+  await last.click();
+  assert.equal(await f.locator(".card.sel").count(), 1);
+  await f.locator(".cell").first().click();
+  // La carta è finita nella cella (o, se era un Asso/Due, in fondazione con la mossa automatica).
+  const placed = (await f.locator(".cell .card").count()) + (await f.locator(".foundation .card").count());
+  assert.ok(placed >= 1, "nessuna carta spostata");
+  const moves = Number.parseInt((await f.locator("#moves").textContent()) ?? "0", 10);
+  assert.ok(moves >= 1, `mosse: ${moves}`);
+});
+
 await step("preferiti salvati localmente e mostrati", async () => {
   await page.goto(`${WEB}/play/nonogram`);
   await page.getByRole("button", { name: "☆ Save" }).click();
@@ -171,7 +186,7 @@ await step("mobile: nessuno scroll orizzontale (home e gioco)", async () => {
     assert.ok(over <= 0, `${path}: overflow ${over}px`);
   }
   // Anche dentro l'iframe: nessun gioco deve sbordare dallo schermo del telefono.
-  for (const slug of ["mines", "sudoku", "nonogram", "klondike"]) {
+  for (const slug of ["mines", "sudoku", "nonogram", "klondike", "freecell"]) {
     await p.goto(`${WEB}/play/${slug}`);
     await p.locator(".player-overlay").waitFor({ state: "detached", timeout: 10000 });
     const frame = p.frames().find((x) => x.url().includes(`/${slug}/`));
@@ -193,7 +208,7 @@ await step("accessibilità (axe-core, WCAG 2.2 AA): portale e giochi senza viola
     await page.getByRole("heading", { level: 1 }).waitFor();
     found.push(...(await axeViolations(page)).map((v) => `${path}: ${v}`));
   }
-  for (const slug of ["mines", "sudoku", "nonogram", "klondike"]) {
+  for (const slug of ["mines", "sudoku", "nonogram", "klondike", "freecell"]) {
     await page.goto(`${WEB}/play/${slug}`);
     await page.locator(".player-overlay").waitFor({ state: "detached", timeout: 10000 });
     found.push(...(await axeViolations(page)).map((v) => `/play/${slug}: ${v}`));
@@ -211,7 +226,7 @@ await step("SEO: pagine statiche con titolo, canonical e dati strutturati; sitem
   assert.match(html, /"@type":"VideoGame"/);
   assert.match(html, /<h1>Klondike Solitaire<\/h1>/, "contenuto leggibile senza JavaScript");
   const sitemap = await (await fetch(`${WEB}/sitemap.xml`)).text();
-  for (const s of ["mines", "sudoku", "nonogram", "klondike"]) assert.ok(sitemap.includes(`/play/${s}<`), `sitemap senza ${s}`);
+  for (const s of ["mines", "sudoku", "nonogram", "klondike", "freecell"]) assert.ok(sitemap.includes(`/play/${s}<`), `sitemap senza ${s}`);
   const robots = await (await fetch(`${WEB}/robots.txt`)).text();
   if (robots.includes("Disallow: /\n") && !robots.includes("Disallow: /api/")) {
     // Beta non indicizzata (NOINDEX=1): blocco totale + meta robots su ogni pagina.
@@ -234,6 +249,7 @@ await step("header di sicurezza applicati: CSP del portale e dei giochi", async 
   const game = await fetch(`${GAMES_ORIGIN}/mines/index.html`);
   assert.ok((game.headers.get("content-security-policy") ?? "").includes(new URL(WEB).origin), "frame-ancestors senza il portale");
   assert.match(game.headers.get("content-security-policy") ?? "", /connect-src 'none'/);
+  assert.equal(game.headers.get("access-control-allow-origin"), "*", "CORS necessario ai giochi con origine null");
 });
 
 await step("nessun errore JavaScript nella console", async () => {

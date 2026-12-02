@@ -1,0 +1,25 @@
+{
+  "id": "lic-freecell-001",
+  "title": "FreeCell",
+  "developer": "Tabluo (sviluppo interno con Claude Code)",
+  "rightsHolder": "Titolare del progetto Tabluo",
+  "licenseType": "internal",
+  "territory": "WORLD",
+  "startDate": "2026-11-19",
+  "endDate": null,
+  "exclusivity": "exclusive",
+  "hostingRights": true,
+  "monetizationRights": true,
+  "marketingAssetsRights": true,
+  "attributionText": "",
+  "gameVersion": "1.0.0",
+  "approvalStatus": "approved",
+  "approvedBy": "titolare (autorizzazione generale del 2026-11-19; da riconfermare al gate G4, D-019)",
+  "approvedAt": "2026-12-02",
+  "evidence": [
+    "Codice e grafica originali in games/freecell (storia Git)",
+    "Carte disegnate in CSS con simboli Unicode; nessun asset di terzi",
+    "FreeCell è un nome generico del gioco di solitario (verificare in FASE 9 l'assenza di marchi registrati nelle classi pertinenti)"
+  ],
+  "notes": "Meccaniche di gioco classiche di pubblico dominio; nome generico, nessun marchio di terzi."
+}

@@ -1,0 +1,11 @@
+{
+  "slug": "freecell",
+  "title": "FreeCell",
+  "version": "1.0.0",
+  "category": "cards",
+  "tags": ["classic", "solitaire", "cards"],
+  "description": "The solitaire where skill beats luck: every card is face up. Use the four free cells to build the foundations from Ace to King. Unlimited undo.",
+  "aspect": "4:3",
+  "usesStorage": false,
+  "license": { "type": "internal", "rightsHolder": "Tabluo (titolare del progetto)", "thirdPartyAssets": [] }
+}

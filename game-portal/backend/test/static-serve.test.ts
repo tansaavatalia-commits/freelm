@@ -37,9 +37,9 @@ describe("serveStatic", () => {
     expect(r.headers.get("content-type")).toContain("text/html");
     expect(r.headers.get("content-security-policy")).toBe("default-src 'self'");
   });
-  it("asset con hash: cache lunga; pagine: cache breve", () => {
+  it("asset con hash: cache lunga; pagine: sempre riconvalidate", () => {
     expect(serveStatic(bundle("spa"), new Request("https://x/assets/app-123.js")).headers.get("cache-control")).toContain("immutable");
-    expect(serveStatic(bundle("spa"), new Request("https://x/")).headers.get("cache-control")).toBe("public, max-age=300");
+    expect(serveStatic(bundle("spa"), new Request("https://x/")).headers.get("cache-control")).toBe("public, max-age=0, must-revalidate");
   });
   it("SPA: rotta sconosciuta -> index.html; file sconosciuto -> 404", async () => {
     const r = serveStatic(bundle("spa"), new Request("https://x/search?q=a"));

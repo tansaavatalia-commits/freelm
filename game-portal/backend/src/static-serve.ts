@@ -60,7 +60,8 @@ export function serveStatic(bundle: StaticBundle, request: Request): Response {
   }
   const headers = new Headers(bundle.headers.all);
   if (pathname.startsWith("/assets/")) for (const [k, v] of bundle.headers.assets) headers.set(k, v);
-  else headers.set("Cache-Control", "public, max-age=300");
+  // Le pagine si riconvalidano sempre: dopo un deploy nessuno riceve HTML vecchio che punta ad asset non più esistenti.
+  else headers.set("Cache-Control", "public, max-age=0, must-revalidate");
   if (!key) return new Response("Not Found", { status: 404, headers });
   const file = bundle.files[key] as EmbeddedFile;
   headers.set("Content-Type", file.type);

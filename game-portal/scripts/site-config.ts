@@ -104,6 +104,9 @@ export function gamesHeaders(c: SiteConfig): string {
     "  Referrer-Policy: no-referrer",
     "  Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()",
     "  Cross-Origin-Resource-Policy: cross-origin",
+    // I giochi nel sandbox più stretto (origine "null") caricano i moduli JS in modalità CORS:
+    // i file sono pubblici e senza credenziali, quindi l'accesso da qualunque origine è sicuro.
+    "  Access-Control-Allow-Origin: *",
     "  X-Robots-Tag: noindex",
     "/assets/*",
     "  Cache-Control: public, max-age=31536000, immutable",

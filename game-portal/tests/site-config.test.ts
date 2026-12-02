@@ -42,3 +42,9 @@ test("codici di verifica dei motori di ricerca: accettati solo valori puliti", (
   assert.throws(() => siteConfig({ GOOGLE_SITE_VERIFICATION: '<meta name="google-site-verification" content="x">' }), /solo valore/);
   assert.deepEqual(siteConfig({}).verification, { google: undefined, bing: undefined });
 });
+
+test("giochi: CORS aperto per i moduli JS dei giochi in sandbox con origine null", () => {
+  const h = gamesHeaders(siteConfig({}));
+  assert.match(h, /Access-Control-Allow-Origin: \*/);
+  assert.doesNotMatch(h, /Access-Control-Allow-Credentials/);
+});

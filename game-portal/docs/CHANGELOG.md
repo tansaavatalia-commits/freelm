@@ -1,5 +1,12 @@
 # GAME PORTAL — Changelog
 
+## 2026-12-02 — FreeCell e deploy più sicuro
+- Nuovo gioco **FreeCell** (celle libere, regola standard sulle sequenze, mosse automatiche sicure, annulla); 9 test + E2E.
+- Bug di architettura trovato dagli E2E: i giochi nel sandbox più stretto (origine `null`, come tutti i futuri giochi di terzi) non caricavano i moduli JS. Corretto con `Access-Control-Allow-Origin: *` sui file pubblici dei giochi (nessuna credenziale); test aggiunti.
+- Pagine HTML sempre riconvalidate (prima 5 minuti di cache): dopo un deploy nessun utente riceve HTML vecchio con asset inesistenti.
+- `scripts/deploy.sh` attende la propagazione e verifica il sito pubblico (riprova una volta, poi segnala il rollback).
+- Sito pubblico: 15/15 controlli; 5 giochi online; 11 URL a IndexNow.
+
 ## 2026-12-02 — Indicizzazione attiva
 - Tolto il noindex (D-026): robots.txt aperto salvo le aree tecniche, sitemap pubblica.
 - IndexNow: chiave pubblica `scripts/indexnow-key.txt`, invio automatico dopo il deploy (10 URL, risposta 202).
