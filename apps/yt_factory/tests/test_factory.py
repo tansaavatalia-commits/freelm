@@ -739,3 +739,27 @@ def test_meta_lines_are_caught():
          "The $1.50 breakfast story isn't in the primary record. The light was out.")
     assert len(_meta_lines(t)) == 2
     assert not _meta_lines("A wave swept them away, some investigators believed.")
+
+
+def test_topic_check_reads_article_leads_and_concept_title():
+    from yt_factory.factcheck import notes_on_topic
+
+    snow = ("### Epidemia di colera a Broad Street del 1854 (Wikipedia it)\nL'epidemia fu studiata dal medico John Snow, "
+            "che disegnò una mappa dei casi attorno a una pompa d'acqua.\n")
+    assert notes_on_topic(snow, "John Snow cholera map", "La mappa di Londra che ha fermato un'epidemia")
+    nyos = "### Lago Nyos (Wikipedia it)\nIl lago Nyos è un lago craterico del Camerun.\n"
+    assert notes_on_topic(nyos, "Lake Nyos limnic eruption", "Il lago che esplode: il disastro del lago Nyos")
+    junk = "### IOS 26 (Wikipedia it)\niOS 26 è un sistema operativo.\n### NVIDIA (Wikipedia it)\nAzienda di GPU.\n"
+    assert not notes_on_topic(junk, "single word consumer effect", "L'effetto di una sola parola sui consumi")
+
+
+def test_long_caption_words_shrink_to_fit(tmp_path):
+    from yt_factory.render import Word, build_ass, caption_scale
+
+    assert caption_scale([Word("cut", 0, 1), Word("two", 1, 2)], 84, 1080) == 100
+    long_word = [Word("three-forty-five-kay-vee", 0, 1)]
+    assert caption_scale(long_word, 84, 1080) < 70
+    out = tmp_path / "c.ass"
+    build_ass(long_word, [{"text": "x"}], [(0.0, 1.0)], "short", ["#000", "#111", "#4ade80"], out)
+    ev = out.read_text().split("[Events]")[1]
+    assert "fscx59" in ev and "fscx100" not in ev

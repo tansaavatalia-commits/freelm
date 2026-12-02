@@ -194,11 +194,22 @@ def source_titles(notes: str) -> List[str]:
     return re.findall(r"^### (.+)$", notes, flags=re.M)
 
 
-def notes_on_topic(notes: str, query: str) -> bool:
-    """Le fonti parlano davvero dell'argomento? Almeno una parola significativa della ricerca nei titoli delle voci
-    (una ricerca su un'idea inventata restituisce comunque *qualche* voce: va riconosciuta e scartata)."""
-    titles = " ".join(source_titles(notes)).lower()
-    words = [w for w in _norm(query).split() if len(w) > 3 and w not in _STOP]
+def _leads(notes: str, chars: int = 500) -> str:
+    """Titolo + inizio di ogni voce: l'incipit di Wikipedia nomina sempre il soggetto (anche in un'altra lingua)."""
+    parts = re.split(r"^### ", notes, flags=re.M)
+    return " ".join(p[:chars] for p in parts if p.strip())
+
+
+def notes_on_topic(notes: str, *queries: str) -> bool:
+    """Le fonti parlano davvero dell'argomento? Basta che una delle formulazioni (la ricerca o il titolo del concetto)
+    trovi metà delle sue parole significative nei titoli e negli incipit delle voci (una ricerca su un'idea inventata
+    restituisce comunque *qualche* voce: va riconosciuta e scartata)."""
+    queries = tuple(q for q in queries if q and q.strip()) or ("",)
+    return any(_on_topic(notes, q) for q in queries)
+
+
+def _on_topic(notes: str, query: str) -> bool:
+    words = [w for w in re.split(r"[\s']+", _norm(query)) if len(w) > 3 and w not in _STOP]
     if not words:
         return True
     qset = set(re.split(r"[\s']+", _norm(query)))  # "un'epidemia" -> "epidemia"
@@ -206,6 +217,12 @@ def notes_on_topic(notes: str, query: str) -> bool:
         tw = [w for w in _norm(re.sub(r"\s*\(Wikipedia \w+\)$", "", t)).split() if len(w) > 3 and w not in _STOP]
         if tw and all(w in qset or w.rstrip("s") in qset for w in tw):
             return True  # il titolo della voce è un soggetto nominato nella ricerca
-    hits = sum(1 for w in words if w in titles or w.rstrip("s") in titles)
+    text = set(re.split(r"[\s']+", _norm(_leads(notes))))
+    stems = {w[:5] for w in text if len(w) > 4}
+
+    def hit(w: str) -> bool:  # stessa parola o stessa radice ("epidemia"/"epidemie", "cholera"/"colera" no)
+        return w in text or w.rstrip("s") in text or (len(w) > 4 and w[:5] in stems)
+
+    hits = sum(1 for w in set(words) if hit(w))
     # metà delle parole chiave: "calcio stanca il corpo" -> "Mondiali 1970, Lucio Dalla" non basta più
-    return hits >= max(1, (len(words) + 1) // 2)
+    return hits >= max(1, (len(set(words)) + 1) // 2)

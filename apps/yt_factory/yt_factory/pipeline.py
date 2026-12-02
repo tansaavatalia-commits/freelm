@@ -361,7 +361,7 @@ class Factory:
             self.db.update_video(vid, status="rejected", error="nessuna fonte trovata")
             _log(ch.id, "research", f"{tag} SCARTATO: nessuna fonte affidabile per questo concetto")
             return None
-        if notes and not factcheck.notes_on_topic(notes, str(concept.get("search_query") or concept["topic"])):
+        if notes and not factcheck.notes_on_topic(notes, str(concept.get("search_query") or ""), str(concept["topic"])):
             self.db.update_video(vid, status="rejected", error="fonti fuori tema")
             _log(ch.id, "research", f"{tag} SCARTATO: le fonti trovate parlano d'altro ({', '.join(factcheck.source_titles(notes))})")
             return None
@@ -419,6 +419,9 @@ class Factory:
             for line in _meta_lines(spoken):  # il pubblico sente la storia, non il nostro fact-checking
                 wrong.append({"claim": line, "verdict": "false",
                               "fix": "delete this line: never talk about sources, records or what is (not) established"})
+            for bit in _spelled_numbers(spoken):
+                wrong.append({"claim": bit, "verdict": "false",
+                              "fix": "write numbers, years and units as digits/symbols (1977, 345 kV) or drop the jargon"})
             words = len(spoken.split())
             if fmt == "short" and words > 125:
                 wrong.append({"claim": f"{words} spoken words", "verdict": "false",
@@ -833,6 +836,17 @@ def _num(x: Any) -> float:
 _META = re.compile(r"\b(the (facts|record|records|notes|sources?) here|in the (notes|sources|record)|"
                    r"primary record|(isn'?t|is not|not) (established|documented|in the record)|"
                    r"(nelle|le) (fonti|note)|non (è|e') (documentat|stabilit))", re.I)
+
+
+_SPELLED = re.compile(
+    r"\b(?:(?:eighteen|nineteen|twenty)[ -](?:hundred|oh[ -]\w+|(?:ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|"
+    r"seventeen|eighteen|nineteen)|(?:twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety)(?:-\w+)?)"
+    r"|\w+-kay-vee|kay-vee|millecento\w*|millenovecento\w+|duemila\w+)\b", re.I)
+
+
+def _spelled_numbers(text: str) -> List[str]:
+    """Anni e unità scritti in lettere ("nineteen seventy-seven", "kay-vee"): sottotitoli illeggibili, cifre non verificabili."""
+    return [m.group(0) for m in _SPELLED.finditer(text)]
 
 
 def _meta_lines(text: str) -> List[str]:

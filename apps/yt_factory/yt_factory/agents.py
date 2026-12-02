@@ -147,6 +147,9 @@ SCRIPTWRITER = Agent(
     "Never narrate your research process: no lines about 'the record', 'the sources', 'the notes', 'isn't documented', "
     "'myth vs fact' bookkeeping - the viewer only hears the story; simply leave out what the notes don't support. "
     "Respect tense: if the notes say a person has died, talk about them in the past tense. "
+    "Write numbers, years and times as digits (1977, 300 million, 8:34 PM); never spell them out or write units "
+    "phonetically ('nineteen seventy-seven', 'kay-vee'): the voice reads digits correctly and subtitles show them. "
+    "Leave out technical jargon a viewer wouldn't know (kV ratings, part names) unless it IS the twist. "
     "on_screen is optional: use it only for a key number, name or the twist (max 3 words), otherwise an empty string.",
     '{"title_idea": "working title", "scenes": [{"text": "spoken line(s) for this beat", "on_screen": ""}], '
     '"cta": ""}',
@@ -217,7 +220,8 @@ VISUAL_QA_SCHEMA = ('{"match": true, "graphic": false, "garbled_text": false, '
 MOTION_DESIGNER = Agent(
     "the Motion Designer", "art desk",
     "You pick at most 3 scenes whose content is clearer and more engaging as an animated graphic, and design it. "
-    "Kinds: 'stat' (one striking number), 'compare' (two values side by side), 'list' (2-4 short items), 'timeline' "
+    "Kinds: 'stat' (one striking number), 'compare' (two values side by side), 'list' (2-4 short items the line "
+    "really names as separate things — never one sentence chopped into fake steps), 'timeline' "
     "(2-4 dated events), 'quote' (a short quoted sentence). Use ONLY numbers, names and words that appear in that "
     "scene's spoken text — copy them exactly as written (keep units and symbols). Labels max 5 words, in the "
     "viewer-facing language. Skip scenes with nothing visualisable; return an empty list rather than forcing it.",

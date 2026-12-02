@@ -169,6 +169,14 @@ def plan_shots(times: Sequence[Tuple[float, float]], assets: Sequence[Dict[str, 
 
 
 # --------------------------------------------------------------------------- sottotitoli ASS
+def caption_scale(group: Sequence[Word], size: int, width: int) -> int:
+    """Percentuale di scala perché la parola più lunga del gruppo (evidenziata al 115%) stia nei margini."""
+    longest = max((len(x.text) for x in group), default=1)
+    need = longest * size * 0.7 * 1.15  # maiuscole DejaVu Bold ~0.7 em
+    room = width - 120
+    return 100 if need <= room else max(40, int(100 * room / need))
+
+
 def build_ass(words: Sequence[Word], scenes: Sequence[Dict[str, Any]], times: Sequence[Tuple[float, float]],
               fmt: str, palette: Sequence[str], out: Path, skip_top: Sequence[int] = ()) -> None:
     w, h = SIZES[fmt]
@@ -202,14 +210,16 @@ def build_ass(words: Sequence[Word], scenes: Sequence[Dict[str, Any]], times: Se
         groups[-1].append(wd)
     for gi, grp in enumerate(groups):
         nxt = groups[gi + 1][0].start if gi + 1 < len(groups) else grp[-1].end + 0.4
+        sc = caption_scale(grp, big, w)  # una parola lunghissima non va a capo: si rimpicciolisce invece di uscire
         for wi, cur in enumerate(grp):
             end = grp[wi + 1].start if wi + 1 < len(grp) else nxt
-            pop = "\\fscx80\\fscy80\\t(0,90,\\fscx100\\fscy100)" if wi == 0 else ""
+            pop = f"\\fscx{sc * 80 // 100}\\fscy{sc * 80 // 100}\\t(0,90,\\fscx{sc}\\fscy{sc})" if wi == 0 \
+                else f"\\fscx{sc}\\fscy{sc}"
             parts = []
             for wj, ww in enumerate(grp):
                 t = _esc(ww.text.upper())
-                parts.append(f"{{\\c{accent_inline}\\fscx115\\fscy115}}{t}{{\\c&HFFFFFF&\\fscx100\\fscy100}}"
-                             if wj == wi else t)
+                parts.append(f"{{\\c{accent_inline}\\fscx{sc * 115 // 100}\\fscy{sc * 115 // 100}}}{t}"
+                             f"{{\\c&HFFFFFF&\\fscx{sc}\\fscy{sc}}}" if wj == wi else t)
             lines.append(f"Dialogue: 2,{_ts(cur.start)},{_ts(end)},Cap,,0,0,0,,"
                          f"{{\\pos({w // 2},{cap_y}){pop}}}" + " ".join(parts))
     out.write_text("\n".join(lines) + "\n", encoding="utf-8")
