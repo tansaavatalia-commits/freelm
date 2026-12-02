@@ -655,19 +655,24 @@ class Factory:
                 v = await ask(f'Narration line heard while this image is on screen: "{line}"\n'
                               f'It should show: {subject or "what the line describes"}.\n'
                               "Does the image clearly show what the line is about (subject, era, action)? Be strict: "
-                              "generic mood images, wrong era or unrelated objects are NOT a match.",
+                              "generic mood images, wrong era or unrelated objects are NOT a match. "
+                              "graphic = it shows corpses, wounds, blood or gore. garbled_text = it shows large "
+                              "fake or misspelled writing (AI gibberish on paper, signs, screens).",
                               Path(img), schema=A.VISUAL_QA_SCHEMA)
             if not isinstance(v, dict):
                 stats["unchecked"] += 1
                 return
-            if v.get("match") in (True, "true", "yes"):
+            bad = any(v.get(k) in (True, "true", "yes") for k in ("graphic", "garbled_text"))
+            if v.get("match") in (True, "true", "yes") and not bad:
                 stats["ok"] += 1
                 return
             if a.get("photo") and a.get("image2"):  # foto reale fuori tema: c'è già l'immagine AI della frase
                 a.update(image=a["image2"], image2=None, photo=False, credit="")
                 stats["fixed"] += 1
                 return
-            fix = str(v.get("fix_prompt") or shots.get(i, {}).get("image_prompt") or line)[:400]
+            fix = str(v.get("fix_prompt") or shots.get(i, {}).get("image_prompt") or line)[:360]
+            if bad:  # niente corpi né ferite, niente scritte finte: si riprova senza
+                fix += ", no people injured, no bodies, no blood, no text, no writing"
             new = await visuals.ai_image(self.http, fix, ch.visual_style, fmt, vid * 100 + i + 5000, cache)
             if new:
                 a.update(image=new, photo=False, credit="")

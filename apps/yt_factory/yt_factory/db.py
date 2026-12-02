@@ -86,7 +86,9 @@ class DB:
 
     def recent_topics(self, channel: str, limit: int = 120) -> List[str]:
         rows = self.con.execute(
-            "SELECT COALESCE(title, topic) FROM videos WHERE channel=? AND status!='rejected' ORDER BY id DESC LIMIT ?",
+            # gli scartati restano vietati per 3 giorni: senza questo il brainstorming riproponeva gli stessi concetti
+            "SELECT COALESCE(title, topic) FROM videos WHERE channel=? AND (status!='rejected' OR day >= date('now','-3 day')) "
+            "ORDER BY id DESC LIMIT ?",
             (channel, limit),
         )
         return [r[0] for r in rows if r[0]]

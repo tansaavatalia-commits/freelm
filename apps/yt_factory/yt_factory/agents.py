@@ -142,6 +142,9 @@ SCRIPTWRITER = Agent(
     "Craft rules: write for the ear (rhythm, contrast, short sentences, 'you'); attribute uncertain claims inside the story "
     "('Kimura swears it was carved') instead of tacking on disclaimers; never write labels, stage directions or words "
     "in capitals meant for the screen into the spoken text; no greetings, no 'in this video'. "
+    "Never narrate your research process: no lines about 'the record', 'the sources', 'the notes', 'isn't documented', "
+    "'myth vs fact' bookkeeping - the viewer only hears the story; simply leave out what the notes don't support. "
+    "Respect tense: if the notes say a person has died, talk about them in the past tense. "
     "on_screen is optional: use it only for a key number, name or the twist (max 3 words), otherwise an empty string.",
     '{"title_idea": "working title", "scenes": [{"text": "spoken line(s) for this beat", "on_screen": ""}], '
     '"cta": ""}',
@@ -196,13 +199,17 @@ ART_DIRECTOR = Agent(
     "show the concrete thing it refers to (a number about fees -> a bank fee statement; a feeling -> a person's face "
     "showing it). Never generic mood shots (fog, silhouettes, empty corridors) unless the line describes them. "
     "Style words go last and stay short. Also give 'photo_query' (2-4 English words naming a real subject that the "
-    "line mentions, else empty) and a 2-4 word 'stock_query'. No text, logos or real celebrities' faces in AI prompts.",
+    "line mentions, else empty) and a 2-4 word 'stock_query'. No text, logos or real celebrities' faces in AI prompts. "
+    "Never show dead bodies, corpses, wounds, blood or injuries, even when the line mentions death: show the place, "
+    "an object, the aftermath at a distance or the investigators instead (graphic images get Shorts age-restricted "
+    "and demonetized).",
     '{"shots": [{"scene": 0, "subject": "what must be visible", "photo_query": "", '
     '"image_prompt": "literal description, then short style", "stock_query": "..."}]}',
     max_tokens=6000, temperature=0.5,
 )
 
-VISUAL_QA_SCHEMA = ('{"match": true, "shows": "what the image actually shows, 8 words", '
+VISUAL_QA_SCHEMA = ('{"match": true, "graphic": false, "garbled_text": false, '
+                    '"shows": "what the image actually shows, 8 words", '
                     '"fix_prompt": "if no match: a literal image prompt that would show the line"}')
 
 MOTION_DESIGNER = Agent(

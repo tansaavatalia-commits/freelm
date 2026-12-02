@@ -697,3 +697,36 @@ def test_pollinations_pace_limit_does_not_disable_key(monkeypatch):
     b.llm._on_event(Event(kind="error", provider="pollinations", status=402,
                           error='[pollinations] 402 {"error":{"code":"FREE_LIMIT"}}'))
     assert not k.disabled and k.cooldown_until > 0
+
+
+def test_topic_check_accepts_source_named_in_query():
+    from yt_factory.factcheck import notes_on_topic
+
+    notes = "### Epidemia di risate del Tanganica (Wikipedia it)\n" + "testo " * 60
+    q = "La risata contagiosa di massa: perché nel 1962 un'epidemia di risate colpì tre scuole in Tanganica"
+    assert notes_on_topic(notes, q)
+    assert not notes_on_topic("### Duct tape (Wikipedia en)\n" + "x " * 60, "Brooklyn bridge cables zinc rust")
+
+
+def test_wikitext_marks_dead_people():
+    from yt_factory.factcheck import clean_wikitext
+
+    src = ("{{Infobox person\n| death_date = {{death date and age|2026|12|1|1930|8|30}}\n}}\n"
+           "Buffett still lives in the house he bought in 1958.")
+    t = clean_wikitext(src)
+    assert t.startswith("[DIED 2026-12-01") and "still lives" in t
+    assert not clean_wikitext("Plain text about a bridge.").startswith("[DIED")
+
+
+def test_rejected_topics_stay_forbidden_for_a_few_days(tmp_path):
+    import datetime as dt
+
+    from yt_factory.db import DB
+
+    db = DB(tmp_path / "f.sqlite")
+    vid = db.add_video("fatti", dt.date.today().isoformat(), "short", "Epidemia di risate del Tanganica")
+    db.update_video(vid, status="rejected")
+    old = db.add_video("fatti", "2020-01-01", "short", "Vecchio scarto")
+    db.update_video(old, status="rejected")
+    topics = db.recent_topics("fatti")
+    assert "Epidemia di risate del Tanganica" in topics and "Vecchio scarto" not in topics

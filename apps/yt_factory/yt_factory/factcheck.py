@@ -50,6 +50,13 @@ UA = {"User-Agent": "yt-factory/0.2 (fact-checking bot; https://github.com/shiha
 
 def clean_wikitext(src: str) -> str:
     """Wikitext -> testo leggibile (abbastanza per un LLM): via template, note, tabelle, link ridotti al testo."""
+    died = ""
+    m = re.search(r"death_date\s*=\s*\{\{\s*death date(?: and age)?\s*\|\s*(\d{3,4})\s*\|\s*(\d{1,2})\s*\|\s*(\d{1,2})", src, re.I)
+    if m:
+        died = f"{m.group(1)}-{int(m.group(2)):02d}-{int(m.group(3)):02d}"
+    else:
+        m = re.search(r"\|\s*AnnoMorte\s*=\s*(\d{3,4})", src)
+        died = m.group(1) if m else ""
     t = re.sub(r"<ref[^>]*/>|<ref[^>]*>.*?</ref>", "", src, flags=re.S)
     for _ in range(4):  # template annidati
         t = re.sub(r"\{\{[^{}]*\}\}", "", t)
@@ -60,7 +67,11 @@ def clean_wikitext(src: str) -> str:
     t = re.sub(r"<[^>]+>|'{2,}", "", t)
     t = re.sub(r"^=+\s*(.*?)\s*=+$", r"\n\1:", t, flags=re.M)
     t = re.split(r"\n(?:See also|References|Notes|External links|Bibliography|Voci correlate|Note|Collegamenti esterni|Bibliografia):", t)[0]
-    return re.sub(r"\n{3,}", "\n\n", t).strip()
+    t = re.sub(r"\n{3,}", "\n\n", t).strip()
+    if died:  # in testa: chi scrive deve parlarne al passato, anche se la voce dice ancora "vive", "oggi"
+        t = (f"[DIED {died}: this person is dead. Any 'still', 'today' or present-tense statement below about "
+             f"them predates the death and must be told in the past tense.]\n" + t)
+    return t
 
 
 async def page_text(http: httpx.AsyncClient, key: str, lang: str, limit: int) -> str:
@@ -190,6 +201,11 @@ def notes_on_topic(notes: str, query: str) -> bool:
     words = [w for w in _norm(query).split() if len(w) > 3 and w not in _STOP]
     if not words:
         return True
+    qset = set(re.split(r"[\s']+", _norm(query)))  # "un'epidemia" -> "epidemia"
+    for t in source_titles(notes):
+        tw = [w for w in _norm(re.sub(r"\s*\(Wikipedia \w+\)$", "", t)).split() if len(w) > 3 and w not in _STOP]
+        if tw and all(w in qset or w.rstrip("s") in qset for w in tw):
+            return True  # il titolo della voce è un soggetto nominato nella ricerca
     hits = sum(1 for w in words if w in titles or w.rstrip("s") in titles)
     # metà delle parole chiave: "calcio stanca il corpo" -> "Mondiali 1970, Lucio Dalla" non basta più
     return hits >= max(1, (len(words) + 1) // 2)
