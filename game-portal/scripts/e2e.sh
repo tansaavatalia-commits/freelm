@@ -27,8 +27,17 @@ pnpm build > "$LOG/build.log" 2>&1 || { echo "Build fallita: $LOG/build.log" >&2
 (cd backend && npx wrangler d1 migrations apply tabluo --local > "$LOG/migrate.log" 2>&1) || { echo "Migrazione fallita: $LOG/migrate.log" >&2; exit 1; }
 # Stessa topologia della produzione: un Worker per portale + API, un Worker statico per i giochi.
 # Wrangler applica i _headers generati in build (CSP comprese).
-start backend api npx wrangler dev --local --port 8787 --ip 127.0.0.1 --inspector-port 9230
-start games games npx wrangler dev --local --port 5174 --ip 127.0.0.1 --inspector-port 9231
+if [ "${EMBED:-0}" = "1" ]; then
+  # Modalità "embedded" (file statici dentro i Worker), come nel deploy da questo ambiente.
+  node scripts/embed-static.ts --dist frontend/dist --out backend/src/generated/portal-static.ts --not-found spa >> "$LOG/build.log" 2>&1
+  node scripts/embed-static.ts --dist games/dist --out backend/src/generated/games-static.ts --not-found 404 >> "$LOG/build.log" 2>&1
+  (cd backend && npx wrangler d1 migrations apply tabluo --local -c wrangler.embed.toml >> "$LOG/migrate.log" 2>&1)
+  start backend api npx wrangler dev --local --port 8787 --ip 127.0.0.1 --inspector-port 9230 -c wrangler.embed.toml
+  start backend games npx wrangler dev --local --port 5174 --ip 127.0.0.1 --inspector-port 9231 -c wrangler.games-embed.toml
+else
+  start backend api npx wrangler dev --local --port 8787 --ip 127.0.0.1 --inspector-port 9230
+  start games games npx wrangler dev --local --port 5174 --ip 127.0.0.1 --inspector-port 9231
+fi
 
 for _ in $(seq 1 90); do
   if curl -fs --max-time 2 http://127.0.0.1:8787/api/v1/health >/dev/null && curl -fs --max-time 2 http://127.0.0.1:5174/mines/index.html >/dev/null && curl -fs --max-time 2 http://127.0.0.1:8787/ >/dev/null; then

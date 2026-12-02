@@ -22,11 +22,17 @@ async function axeViolations(target) {
 const WEB = process.env.WEB ?? "http://127.0.0.1:8787";
 const API = process.env.API ?? "http://127.0.0.1:8787";
 const TOKEN = process.env.ADMIN_TOKEN ?? "";
-const GAMES_ORIGIN = "http://localhost:5174";
-assert.ok(TOKEN.length >= 32, "ADMIN_TOKEN mancante");
+const GAMES_ORIGIN = process.env.GAMES_ORIGIN ?? "http://localhost:5174";
+// READONLY=1: solo controlli che non scrivono dati né richiedono l'admin (uso sul sito pubblico).
+const READONLY = process.env.READONLY === "1";
+if (!READONLY) assert.ok(TOKEN.length >= 32, "ADMIN_TOKEN mancante");
 
 const results = [];
-async function step(name, fn) {
+async function step(name, fn, { writes = false } = {}) {
+  if (writes && READONLY) {
+    results.push(["SKIP", `${name} (READONLY)`]);
+    return;
+  }
   try {
     await fn();
     results.push(["PASS", name]);
@@ -95,14 +101,14 @@ await step("evento 'complete' dal gioco registrato in D1 (aggregato)", async () 
   let after = before;
   for (let i = 0; i < 20 && after === before; i++) { await page.waitForTimeout(150); after = await sessions("mines"); }
   assert.equal(after, before + 1);
-});
+}, { writes: true });
 
 await step("messaggi falsificati dalla pagina stessa vengono ignorati", async () => {
   const before = await sessions("mines");
   await page.evaluate(() => window.postMessage({ protocol: "tabluo/1", type: "complete", won: true, seconds: 1 }, "*"));
   await page.waitForTimeout(800);
   assert.equal(await sessions("mines"), before);
-});
+}, { writes: true });
 
 await step("kill switch: gioco sospeso non viene caricato", async () => {
   const r = await adminFetch("/admin-api/games/sudoku/suspend", { method: "POST", body: JSON.stringify({ reason: "E2E test" }) });
@@ -114,7 +120,7 @@ await step("kill switch: gioco sospeso non viene caricato", async () => {
   assert.equal(back.status, 200);
   await page.reload();
   await page.locator('iframe[title="Sudoku game"]').waitFor();
-});
+}, { writes: true });
 
 await step("sudoku e nonogram si caricano e rispondono", async () => {
   for (const slug of ["sudoku", "nonogram"]) {
@@ -206,16 +212,27 @@ await step("SEO: pagine statiche con titolo, canonical e dati strutturati; sitem
   assert.match(html, /<h1>Klondike Solitaire<\/h1>/, "contenuto leggibile senza JavaScript");
   const sitemap = await (await fetch(`${WEB}/sitemap.xml`)).text();
   for (const s of ["mines", "sudoku", "nonogram", "klondike"]) assert.ok(sitemap.includes(`/play/${s}<`), `sitemap senza ${s}`);
-  assert.match(await (await fetch(`${WEB}/robots.txt`)).text(), /Disallow: \/admin-api\//);
+  const robots = await (await fetch(`${WEB}/robots.txt`)).text();
+  if (robots.includes("Disallow: /\n") && !robots.includes("Disallow: /api/")) {
+    // Beta non indicizzata (NOINDEX=1): blocco totale + meta robots su ogni pagina.
+    assert.match(html, /<meta name="robots" content="noindex, nofollow" \/>/);
+  } else {
+    assert.match(robots, /Disallow: \/admin-api\//);
+  }
+});
+
+await step("area di amministrazione chiusa senza credenziali", async () => {
+  const r = await fetch(`${WEB}/admin-api/audit`);
+  assert.ok(r.status === 401 || r.status === 503, `stato ${r.status}`);
 });
 
 await step("header di sicurezza applicati: CSP del portale e dei giochi", async () => {
   const portal = await fetch(`${WEB}/`);
   const csp = portal.headers.get("content-security-policy") ?? "";
-  assert.match(csp, /frame-src http:\/\/localhost:5174/);
+  assert.ok(csp.includes(`frame-src ${GAMES_ORIGIN}`), `CSP: ${csp}`);
   assert.match(csp, /frame-ancestors 'none'/);
   const game = await fetch(`${GAMES_ORIGIN}/mines/index.html`);
-  assert.match(game.headers.get("content-security-policy") ?? "", /frame-ancestors [^;]*127\.0\.0\.1:8787/);
+  assert.ok((game.headers.get("content-security-policy") ?? "").includes(new URL(WEB).origin), "frame-ancestors senza il portale");
   assert.match(game.headers.get("content-security-policy") ?? "", /connect-src 'none'/);
 });
 
@@ -227,5 +244,6 @@ await step("nessun errore JavaScript nella console", async () => {
 await browser.close();
 for (const r of results) console.log(r.join("  "));
 const failed = results.filter((r) => r[0] === "FAIL").length;
-console.log(`\n${results.length - failed}/${results.length} passati`);
+const skipped = results.filter((r) => r[0] === "SKIP").length;
+console.log(`\n${results.length - failed - skipped}/${results.length - skipped} passati${skipped ? ` (${skipped} saltati in READONLY)` : ""}`);
 process.exit(failed ? 1 : 0);

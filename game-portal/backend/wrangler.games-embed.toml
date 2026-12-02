@@ -1,0 +1,8 @@
+# Deploy "embedded" del Worker dei giochi (origin separato, solo file statici).
+name = "tabluo-play"
+account_id = "d947fd9a5c011b243fa919f3eaf28080"
+main = "src/embedded-games.ts"
+compatibility_date = "2026-11-01"
+send_metrics = false
+workers_dev = true
+preview_urls = false

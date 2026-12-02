@@ -1,8 +1,11 @@
 # Worker SOLO statico per i giochi, su un origin separato dal portale (isolamento).
 # Nessuno script: nessun costo per richiesta, nessun accesso a dati o cookie del portale.
 name = "tabluo-play"
+account_id = "d947fd9a5c011b243fa919f3eaf28080"
 compatibility_date = "2026-11-01"
 send_metrics = false
+workers_dev = true
+preview_urls = false
 
 [assets]
 directory = "./dist"

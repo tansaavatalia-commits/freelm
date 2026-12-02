@@ -1,0 +1,19 @@
+# Deploy "embedded" del portale: file statici incorporati nel Worker.
+# Usato quando il caricamento separato degli asset non è possibile (es. dietro un proxy che
+# riscrive l'autorizzazione). Generato e verificato da scripts/deploy.sh.
+name = "tabluo"
+account_id = "d947fd9a5c011b243fa919f3eaf28080"
+main = "src/embedded-portal.ts"
+compatibility_date = "2026-11-01"
+send_metrics = false
+workers_dev = true
+preview_urls = false
+
+[[d1_databases]]
+binding = "DB"
+database_name = "tabluo"
+database_id = "ca67f384-ff82-44c7-82a4-cf041e7bb248"
+migrations_dir = "migrations"
+
+[vars]
+AD_NETWORK = "off"

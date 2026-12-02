@@ -1,8 +1,8 @@
 # Tabluo (GAME PORTAL) — Stato del progetto
 
 **Aggiornato:** 2026-12-02
-**Fase attuale:** FASI 4–6 in corso (sviluppo locale). FASI 0–3 completate.
-**Niente è pubblicato online. Nessuna spesa. Nessun account creato. Nessun contatto esterno.**
+**Fase attuale:** FASE 11 — beta pubblica online dal 2026-12-02 (noindex). FASI 0–3 completate, 4–6 avanzate.
+**Online:** https://tabluo.tansaavatalia.workers.dev — **Spesa: 0 €.** Nessun contatto esterno, nessuna pubblicità.
 
 ## Attività completate
 - FASE 0–1: audit, piano A–J, ricerca di mercato, modello finanziario v2 (ibrido).

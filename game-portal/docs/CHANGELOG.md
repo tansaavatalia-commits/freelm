@@ -1,5 +1,11 @@
 # GAME PORTAL — Changelog
 
+## 2026-12-02 — Beta pubblica online
+- Database D1 `tabluo` creato (WEUR) e migrato sull'account Cloudflare del titolare; `eva-ypp-db` non toccato.
+- Pubblicati https://tabluo.tansaavatalia.workers.dev (portale + API) e https://tabluo-play.tansaavatalia.workers.dev (giochi), in modalità noindex.
+- Deploy "embedded" (D-024) con `scripts/deploy.sh`; collaudato in locale (16/16) prima del deploy.
+- Verifica sul sito vero: 14/14 controlli in sola lettura; Lighthouse: performance 92–100, accessibilità e best practice 100 (SEO 66 per scelta: noindex).
+
 ## 2026-12-02 — Strumenti open source, topologia Workers, SEO
 - Integrati: axe-core (WCAG 2.2 AA negli E2E), Lighthouse (soglie, report), Biome, secretlint, gitleaks (CI), Dependabot. Vedi `docs/TOOLING.md`.
 - Correzioni di accessibilità trovate dagli strumenti: ruoli ARIA errati nelle griglie, pulsanti senza tipo, nomi accessibili delle carte (WCAG 2.5.3), pulsante annidato nel mazzo di Klondike, contatori non letti.

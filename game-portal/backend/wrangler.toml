@@ -1,9 +1,12 @@
 # Database D1 "tabluo" creato il 2026-12-02 (WEUR) nell'account Cloudflare del titolare.
 # Beta pubblica autorizzata (D-023). L'id del database non è un segreto.
-name = "tabluo-api"
+name = "tabluo"
+account_id = "d947fd9a5c011b243fa919f3eaf28080"
 main = "src/index.ts"
 compatibility_date = "2026-11-01"
 send_metrics = false
+workers_dev = true
+preview_urls = false
 
 # Un solo Worker serve il portale (file statici) e l'API.
 # I file statici non invocano il Worker (gratuiti); il Worker gira solo per le rotte sotto.

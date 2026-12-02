@@ -32,3 +32,6 @@ Stato: `PROPOSTA` (attende l'utente) · `APPROVATA` · `RESPINTA` · `ADR` (deci
 | D-021 | Header di sicurezza e SEO generati in build dagli origin reali; con `DEPLOY=1` la build si ferma se mancano o non sono https | ADR APPROVATA | 0 € | Impedisce un deploy con CSP che blocca i giochi |
 | D-022 | Creazione del database D1 `tabluo` sull'account Cloudflare collegato | **RESPINTA** 2026-12-02 | — | Il titolare non vuole usare quell'account per Tabluo: serve un account Cloudflare dedicato |
 | D-023 | Beta pubblica autorizzata dal titolare | APPROVATA 2026-12-02 | 0 € | Senza pubblicità né incassi; in attesa di un account Cloudflare dedicato a Tabluo (solo il titolare può crearlo e generare il token) |
+| D-024 | Deploy "embedded": file statici incorporati nei Worker (`scripts/deploy.sh`) | ADR APPROVATA 2026-12-02 | 0 € | Dietro il proxy della sessione il caricamento separato degli asset fallisce (401). Ogni visita conta nella quota di 100.000 richieste/giorno; da GitHub Actions si potrà tornare agli static assets |
+| D-025 | Beta su `*.workers.dev` **non indicizzata** (noindex) | APPROVATA 2026-12-02 | 0 € | L'indicizzazione partirà sul dominio definitivo, per non perdere il posizionamento al trasloco |
+
