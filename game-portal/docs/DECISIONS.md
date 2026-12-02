@@ -4,7 +4,7 @@ Stato: `PROPOSTA` (attende l'utente) · `APPROVATA` · `RESPINTA` · `ADR` (deci
 
 | ID | Decisione | Stato | Costo | Note |
 |---|---|---|---|---|
-| D-001 | Spostare il progetto in un **repository GitHub privato dedicato** (`game-portal`) invece che dentro `freelm` | APPROVATA 2026-11-19 — **bloccata**: da questa sessione non posso creare repository; l'utente deve creare un repo vuoto | 0 € | `freelm` è un progetto non correlato |
+| D-001 | Repository dedicato `game-portal` | **RINVIATA** 2026-12-02 | 0 € | Da questa sessione non posso creare repository; il progetto resta nel branch `claude/game-portal-master-mm5azl` (salvato e funzionante). Lo spostamento resta possibile in qualsiasi momento (MIGRATION.md) | 0 € | `freelm` è un progetto non correlato |
 | D-002 | Autorizzare il **push** del lavoro sul remoto (branch dedicato) | APPROVATA 2026-11-19 (eseguito) | 0 € | Il container è effimero: senza push il lavoro può andare perso |
 | D-003 | Tesi di nicchia: giochi classici/rompicapo per **adulti**, daily challenge | APPROVATA 2026-11-19; validata in FASE 1 (lato domanda) | 0 € | Vedi COMPETITOR_RESEARCH §4 |
 | D-004 | Stack: React + Vite + TS, Hono su Workers, D1, Pages, pnpm monorepo | APPROVATA 2026-11-19 | 0 € | Vedi ARCHITECTURE |
@@ -30,5 +30,5 @@ Stato: `PROPOSTA` (attende l'utente) · `APPROVATA` · `RESPINTA` · `ADR` (deci
 | D-019 | Licenze dei 3 giochi interni registrate come `approved` in base all'autorizzazione generale del 2026-11-19 | APPROVATA, **da riconfermare a G4** | 0 € | Il titolare deve confermarle prima della pubblicazione pubblica |
 | D-020 | Cloudflare **Workers con static assets** al posto di Pages: un Worker per portale + API, un Worker solo statico per i giochi | ADR APPROVATA 2026-12-02 | 0 € | Indicazione attuale di Cloudflare (guida di migrazione da Pages); meno componenti, un solo comando di deploy; i file statici non consumano richieste |
 | D-021 | Header di sicurezza e SEO generati in build dagli origin reali; con `DEPLOY=1` la build si ferma se mancano o non sono https | ADR APPROVATA | 0 € | Impedisce un deploy con CSP che blocca i giochi |
-| D-022 | Creazione del database D1 `tabluo` sull'account Cloudflare collegato | **IN ATTESA** del tuo sì | 0 € (piano gratuito) | Bloccata dai permessi della sessione: è un'azione sul tuo account |
-
+| D-022 | Creazione del database D1 `tabluo` sull'account Cloudflare collegato | **RESPINTA** 2026-12-02 | — | Il titolare non vuole usare quell'account per Tabluo: serve un account Cloudflare dedicato |
+| D-023 | Beta pubblica autorizzata dal titolare | APPROVATA 2026-12-02 | 0 € | Senza pubblicità né incassi; in attesa di un account Cloudflare dedicato a Tabluo (solo il titolare può crearlo e generare il token) |
