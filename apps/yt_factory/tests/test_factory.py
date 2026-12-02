@@ -730,3 +730,12 @@ def test_rejected_topics_stay_forbidden_for_a_few_days(tmp_path):
     db.update_video(old, status="rejected")
     topics = db.recent_topics("fatti")
     assert "Epidemia di risate del Tanganica" in topics and "Vecchio scarto" not in topics
+
+
+def test_meta_lines_are_caught():
+    from yt_factory.pipeline import _meta_lines
+
+    t = ("Three keepers vanished. But that explanation isn't established by the facts here. "
+         "The $1.50 breakfast story isn't in the primary record. The light was out.")
+    assert len(_meta_lines(t)) == 2
+    assert not _meta_lines("A wave swept them away, some investigators believed.")

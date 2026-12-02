@@ -415,6 +415,14 @@ class Factory:
                                   "fix": f"'{n}' is not in the sources: remove it or use an exact number from the notes"})
                 if any(w["claim"].startswith("the number") for w in wrong):
                     _log(ch.id, "quality", f"{tag} cifre senza fonte: {', '.join(w['claim'][11:] for w in wrong if w['claim'].startswith('the number'))}")
+            spoken = " ".join(str(x.get("text", "")) for x in script["scenes"])
+            for line in _meta_lines(spoken):  # il pubblico sente la storia, non il nostro fact-checking
+                wrong.append({"claim": line, "verdict": "false",
+                              "fix": "delete this line: never talk about sources, records or what is (not) established"})
+            words = len(spoken.split())
+            if fmt == "short" and words > 125:
+                wrong.append({"claim": f"{words} spoken words", "verdict": "false",
+                              "fix": "cut to 85-115 spoken words: drop the weakest beats, keep hook, twist and payoff"})
             if not review or wrong:
                 review = await self.edit(ch, script, fmt, facts, _notes(concept))
             score = _score(review.get("score"))
@@ -654,7 +662,8 @@ class Factory:
             async with sem:
                 v = await ask(f'Narration line heard while this image is on screen: "{line}"\n'
                               f'It should show: {subject or "what the line describes"}.\n'
-                              "Does the image clearly show what the line is about (subject, era, action)? Be strict: "
+                              "Does the image clearly show what the line is about (subject, era, action; people of the right sex, age "
+                              "and period clothing)? Be strict: "
                               "generic mood images, wrong era or unrelated objects are NOT a match. "
                               "graphic = it shows corpses, wounds, blood or gore. garbled_text = it shows large "
                               "fake or misspelled writing (AI gibberish on paper, signs, screens).",
@@ -819,6 +828,16 @@ def _num(x: Any) -> float:
         return float(x)
     except (TypeError, ValueError):
         return 0.0
+
+
+_META = re.compile(r"\b(the (facts|record|records|notes|sources?) here|in the (notes|sources|record)|"
+                   r"primary record|(isn'?t|is not|not) (established|documented|in the record)|"
+                   r"(nelle|le) (fonti|note)|non (è|e') (documentat|stabilit))", re.I)
+
+
+def _meta_lines(text: str) -> List[str]:
+    """Frasi che raccontano il nostro lavoro di verifica invece della storia ("the record supports...")."""
+    return [s.strip() for s in re.split(r"(?<=[.!?])\s+", text) if _META.search(s)]
 
 
 def _similar(a: str, b: str) -> bool:

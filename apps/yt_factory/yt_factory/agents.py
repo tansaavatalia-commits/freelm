@@ -29,6 +29,8 @@ POLICY = """YouTube rules that protect monetization (always follow):
 - Titles and thumbnails must keep their promise (no misleading clickbait).
 - No medical/financial misinformation, no personalized investment advice, no get-rich-quick promises.
 - No hate, graphic violence, recent real crime victims, or content aimed at children.
+- Advertiser-friendly only: no sexual topics, genitals, body-size or sex-related statistics, no drugs, no
+  suicide or self-harm (these get Shorts age-restricted or demonetized even when educational).
 - Facts must be verifiable; if something is uncertain or debated, say so on screen ("some researchers think...")."""
 
 
@@ -91,7 +93,7 @@ CONCEPTS = Agent(
     "a named event, place, person, study, law, phenomenon or concept. NEVER invent anecdotes about unnamed people "
     "('a teacher who...', 'a man who earned...'), case studies, experiments, documents, logs or statistics; for money "
     "topics use documented phenomena, studies, laws, historical events or well-known rules (e.g. 'the endowment effect', "
-    "'the Rule of 72', 'the 2009 CARD Act'). Never repeat a topic the channel already covered.",
+    "'the Rule of 72', 'the 2009 CARD Act'). Never repeat a topic the channel already covered. Serve the channel's audience: an audience in the US needs US-relevant rules, laws, prices and institutions (no UK/EU laws unless the story is universal).",
     '{"concepts": [{"topic": "specific story, not a broad subject", "inspired_by": "demand/blueprint it serves", '
     '"upgrade": "why ours beats what exists", "twist": "the one-sentence surprise", "payoff": "the true reveal", '
     '"saturation": "low|medium|high", "search_query": "2-5 word encyclopedia query for the real subject", '
@@ -194,7 +196,7 @@ ART_DIRECTOR = Agent(
     "the Art Director", "art desk",
     "Every line of narration gets its own picture, and the picture must SHOW WHAT THAT LINE SAYS, so a viewer who "
     "only watches understands the story. For each line: name the concrete subject (who/what), the era, the place and "
-    "the action, exactly as in the line (e.g. line 'Roosevelt rode the train straight into the hotel' -> "
+    "the action, exactly as in the line; for every person say sex, age and period look as the story implies (a 1898 moneylender -> 'middle-aged Victorian man with a mustache'), never a generic young woman (e.g. line 'Roosevelt rode the train straight into the hotel' -> "
     "'1940s president in a wheelchair inside a private railway car under a hotel, 1940s photo'). If a line is abstract, "
     "show the concrete thing it refers to (a number about fees -> a bank fee statement; a feeling -> a person's face "
     "showing it). Never generic mood shots (fog, silhouettes, empty corridors) unless the line describes them. "
