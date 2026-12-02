@@ -870,6 +870,7 @@ def test_windows_assistant_only_uses_existing_bot_commands():
         ["notificar"],
         ["dashboard-data", "--dir", "state", "--out", "state/dashboard", "--limit", "3000"],
         ["momentum", "--exchange", "testnet"],
+        ["resumen-ia", "--send"],
     ):
         p.parse_args(argv)  # SystemExit si alguna opción no existe
 
@@ -1438,3 +1439,59 @@ def test_momentum_testnet_mode_runs_once_per_day(tmp_path, monkeypatch, capsys):
     assert bot.main(args) == 0 and len(fake.orders) == n  # mismo día: no repite órdenes
     out = capsys.readouterr().out
     assert "EXCHANGE (testnet)" in out and (tmp_path / "momentum_exchange_track.jsonl").exists()
+
+
+import ai_report  # noqa: E402
+import vinted  # noqa: E402
+
+
+class _FakeLLM:
+    def __init__(self, text):
+        self.text, self.prompts = text, []
+
+    def chat(self, messages, **kw):
+        self.prompts.append(messages[0]["content"])
+        return SimpleNamespace(text=self.text, provider="fake")
+
+
+def test_ai_report_uses_free_llm_with_only_real_numbers_and_falls_back(tmp_path):
+    d = _paper_dir(tmp_path)
+    f = ai_report.facts(str(d))
+    assert f["capital_papel_eur"] == 101.0 and f["dia_de_prueba"] == 1
+    llm = _FakeLLM("Settimana tranquilla: il bot e' a 101 euro, il paniere scende.")
+    rep = ai_report.write(f, "it", llm)
+    assert rep["source"] == "IA gratuita (fake)" and "101" in llm.prompts[0] and "dinero real" in llm.prompts[0]
+
+    class Broken:
+        def chat(self, *a, **k):
+            raise RuntimeError("sin proveedores")
+
+    fb = ai_report.write(f, "it", Broken())
+    assert fb["source"].startswith("resumen fijo") and "101.00" in fb["text"] and "nessun denaro reale" in fb["text"]
+    assert bot.main(["resumen-ia", "--dir", str(d), "--no-llm"]) == 0
+
+
+def test_vinted_tracker_week_month_and_bot_share(tmp_path):
+    import datetime as dt
+    d = str(tmp_path)
+    today = dt.date(2026, 12, 2)  # miércoles
+    vinted.add_purchase(d, "Subito", "lotto jeans", 10, 40, fecha="2026-12-01")
+    vinted.add_sale(d, "Levi's 501", 4, 22, 0, fecha="2026-12-01")
+    vinted.add_sale(d, "Nike felpa", 5, 30, 2, fecha="2026-12-02")
+    vinted.add_sale(d, "vecchia", 1, 10, 0, fecha="2026-11-20")  # otra semana y otro mes
+    s = vinted.summary(d, today)
+    assert s["ventas_semana"] == 2 and s["ganancia_semana"] == pytest.approx(41.0)
+    assert s["faltan_semana"] == pytest.approx(109.0) and s["ingresos_mes"] == pytest.approx(52.0)
+    assert s["cuota_bot_mes"] == pytest.approx(52.0 * 0.18) and s["compras_mes"] == pytest.approx(40.0)
+    assert "Quota per il bot" in vinted.summary_text(s)
+
+
+def test_vinted_listing_with_free_llm_never_invents_price(tmp_path):
+    llm = _FakeLLM('{"titulo": "Levi\'s 501 W32 L32 blu vintage", "descripcion": "Jeans in ottime condizioni.", '
+                   '"hashtags": ["#levis", "jeans"], "precio": 999}')
+    a = vinted.listing("Levi's 501 W32 L32", "ottimo", "", 4.0, llm)
+    assert a["titulo"].startswith("Levi's 501") and a["hashtags"] == ["levis", "jeans"]
+    assert a["precio"] == {"minimo": 8.0, "sugerido": 12.0} and "IA gratuita" in a["fuente"]
+    t = vinted.listing("Nike Air Max 90", coste=0)
+    assert t["precio"] is None and t["fuente"] == "modello fisso"
+    assert vinted.main(["--dir", str(tmp_path), "anuncio", "--articulo", "x y z", "--no-llm"]) == 0

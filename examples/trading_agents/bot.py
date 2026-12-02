@@ -772,6 +772,25 @@ def cmd_dashboard_data(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_resumen_ia(args: argparse.Namespace) -> int:
+    """Resumen de la prueba redactado por una IA gratuita (freelm); sin modelos, uno fijo."""
+    import ai_report
+    f = ai_report.facts(args.dir or STATE_DIR)
+    llm = None
+    if not args.no_llm:
+        try:
+            from freelm import FreeLLM
+            llm = FreeLLM.from_env(timeout=60, keyless="auto")
+        except Exception as e:  # noqa: BLE001 - sin modelos se usa el resumen fijo
+            print(f"[aviso] sin IA gratuita ({type(e).__name__}): resumen fijo", file=sys.stderr)
+    rep = ai_report.write(f, args.lang, llm, args.model)
+    print(rep["text"])
+    print(f"\n({rep['source']})")
+    if args.send:
+        Notifier().send(rep["text"])
+    return 0
+
+
 def cmd_notificar(args: argparse.Namespace) -> int:
     """Envía un aviso de prueba por los canales configurados (Telegram y/o webhook)."""
     n = Notifier()
@@ -1243,6 +1262,14 @@ def parser() -> argparse.ArgumentParser:
     dd.set_defaults(interval="1d")
     dd.add_argument("--out", required=True, help="carpeta donde escribir los JSON")
     dd.set_defaults(func=cmd_dashboard_data)
+
+    ri = sub.add_parser("resumen-ia", help="resumen de la prueba escrito por una IA gratuita (freelm)")
+    ri.add_argument("--dir", help=f"carpeta de memoria (por defecto {STATE_DIR})")
+    ri.add_argument("--lang", default="it", choices=["it", "es", "en"])
+    ri.add_argument("--model", default="chat:fast", help="modelo o alias de freelm")
+    ri.add_argument("--send", action="store_true", help="enviarlo por Telegram / webhook")
+    ri.add_argument("--no-llm", action="store_true", help="solo el resumen fijo, sin IA")
+    ri.set_defaults(func=cmd_resumen_ia)
 
     nt = sub.add_parser("notificar", help="enviar un aviso de prueba (Telegram / webhook)")
     nt.add_argument("--texto", default="freelm: aviso de prueba. Si lo lees, los avisos funcionan.")

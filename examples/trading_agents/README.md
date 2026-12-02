@@ -369,6 +369,25 @@ Para los 105 agentes técnicos de `live`, la medida equivalente es su IC en vivo
   `momentum-state/dashboard/`, y una tarea programada de Claude los sube al cuadro.
   El código de la página está en `deploy/dashboard.html`.
 
+### Automático y gratis, sin depender de Claude
+
+- **Cuadro de mando público** en GitHub Pages: `momentum-paper.yml` lo reconstruye
+  cada día con `deploy/site/build_site.py`, a partir de la misma página que el cuadro
+  de claude.ai y de los JSON de `dashboard-data`. Se activa una vez en
+  Settings → Pages → Source: GitHub Actions. Dirección:
+  `https://tansaavatalia-commits.github.io/freelm/`.
+- **Resumen semanal redactado por una IA gratuita**: `python bot.py resumen-ia
+  [--lang it] [--send]`. Usa freelm (Gemini, Groq, OpenRouter… con claves gratuitas,
+  o puntos sin clave). La IA solo redacta las cifras reales y tiene prohibido
+  recomendar dinero real; sin modelo disponible hay un resumen fijo. Los domingos lo
+  envía el workflow y la tarea diaria de Windows (secrets opcionales
+  `GEMINI_API_KEY`, `GROQ_API_KEY`, `OPENROUTER_API_KEY`).
+- **Asistente de Vinted** (`vinted.py`): registro de compras y ventas en CSV,
+  resumen de la semana frente al objetivo de 150 € y cuota del 18 % de los ingresos
+  del mes para el bot. Los anuncios los redacta la IA gratuita, y el precio sale de
+  una regla fija sobre el coste, nunca de la IA. En Windows: opción 21; los domingos
+  envía el estado de la semana.
+
 ## Mejora automática (`optimize`)
 
 Un optimizador evolutivo cruza y muta configuraciones: umbrales, riesgo, stops,
