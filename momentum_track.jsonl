@@ -11,3 +11,4 @@
 {"t": 1795824000.0, "equity": 100.0, "basket": -0.04707846688753596, "mode": "momentum", "weights": {}, "halted": false}
 {"t": 1795910400.0, "equity": 100.0, "basket": -0.04419928954178923, "mode": "momentum", "weights": {}, "halted": false}
 {"t": 1795996800.0, "equity": 99.99880802285381, "basket": -0.03528448495755643, "mode": "momentum", "weights": {"LINKUSDT": 0.007947}, "halted": false}
+{"t": 1796083200.0, "equity": 99.9704972223384, "basket": -0.03711388123313086, "mode": "momentum", "weights": {"SOLUSDT": 0.007937}, "halted": false}
