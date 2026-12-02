@@ -20,11 +20,19 @@ sh("pip install -q -r requirements.txt", check=False)
 
 def opts(sub):
     """argomenti accettati da `core.py <sub>` (le versioni di Applio cambiano nomi)"""
-    return set(re.findall(r"--([a-z_]+)", sh(f"python core.py {sub} -h", check=False).stdout))
+    r = sh(f"python core.py {sub} --help", check=False)          # Applio usa click: solo --help
+    return set(re.findall(r"--([a-z0-9_-]+)", r.stdout + r.stderr))
 
 def run(sub, **kw):
     ok = opts(sub)
-    args = " ".join(f"--{k} {v}" for k, v in kw.items() if k in ok)
+    args = []
+    for k, v in kw.items():
+        name = k if k in ok else k.replace("_", "-") if k.replace("_", "-") in ok else None
+        if name:
+            args.append(f"--{name} {v}")
+        else:
+            print(f"(opzione {k} non prevista da {sub}, saltata)", flush=True)
+    args = " ".join(args)
     sh(f"python core.py {sub} {args}")
 
 run("prerequisites", models="True", pretraineds_hifigan="True", pretraineds_v2_f0="True", exe="False")
