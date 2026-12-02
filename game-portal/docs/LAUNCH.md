@@ -9,14 +9,14 @@ sito è online e indicizzato.** Ogni settimana offline sposta in avanti i primi 
 | # | Azione | Tempo | Costo | Perché solo tu |
 |---|---|---|---|---|
 | 1 | Crea il repository GitHub **privato e vuoto** `game-portal` e dimmi il nome | 2 min | 0 € | È il tuo account |
-| 2 | Crea un account **Cloudflare** gratuito (cloudflare.com → Sign up) con la tua email | 5 min | 0 € | Accettare i termini spetta a te |
-| 3 | In Cloudflare crea un **API token** (My Profile → API Tokens → Create Token → modello "Edit Cloudflare Workers", aggiungi i permessi *D1: Edit* e *Cloudflare Pages: Edit*) | 5 min | 0 € | Il token si inserisce in un modulo sicuro della sessione: **non incollarlo mai in chat** |
+| 2 | ~~Account Cloudflare~~ — **sembra già fatto**: il connettore Cloudflare di questa sessione è collegato a un account (con il database `eva-ypp-db`). Confermami che è il tuo account per Tabluo | 1 min | 0 € | È il tuo account |
+| 3 | In Cloudflare crea un **API token** (My Profile → API Tokens → Create Token → modello "Edit Cloudflare Workers", aggiungi il permesso *D1: Edit*) | 5 min | 0 € | Il token si inserisce in un modulo sicuro della sessione: **non incollarlo mai in chat** |
 | 4 | Scrivimi: **"autorizzo la beta pubblica"** | 1 min | 0 € | Pubblicare richiede la tua autorizzazione (vincolo 8) |
 
 ## Cosa faccio io subito dopo
 1. Sposto il progetto nel repository dedicato, con tutta la storia (vedi MIGRATION.md).
-2. Creo database D1, API Worker e i due siti Pages (portale + giochi) sul tuo account.
-3. Pubblico su indirizzi gratuiti: `tabluo.pages.dev` (portale) e `tabluo-play.pages.dev` (giochi).
+2. Creo il database D1 e i due Worker (portale + API, giochi) sul tuo account.
+3. Pubblico su indirizzi gratuiti `*.workers.dev`: uno per il portale e uno per i giochi (ADR D-020).
 4. Rilancio tutti i test sul sito vero e ti mando il link.
 
 ## Cosa NON succede nella beta

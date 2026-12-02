@@ -16,12 +16,12 @@
         <option value="hard">Hard</option>
       </select>
     </label>
-    <button id="new">New game</button>
-    <button id="flag-mode" aria-pressed="false" title="Tap cells to place flags">🚩 Flag mode</button>
-    <span class="stat" id="flags" aria-label="Flags left">10</span>
-    <span class="stat" id="time" aria-label="Time">0:00</span>
+    <button type="button" id="new">New game</button>
+    <button type="button" id="flag-mode" aria-pressed="false" title="Tap cells to place flags">🚩 Flag mode</button>
+    <span class="stat"><span class="sr-only">Flags left: </span><span id="flags">10</span></span>
+    <span class="stat"><span class="sr-only">Time: </span><span id="time">0:00</span></span>
   </div>
-  <div id="board" role="grid" aria-label="Minefield"></div>
+  <section id="board" aria-label="Minefield"></section>
   <p class="message" id="message" role="status" aria-live="polite"></p>
   <script type="module" src="./main.js"></script>
 </body>

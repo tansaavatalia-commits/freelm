@@ -59,7 +59,7 @@ export function pick(s, from) {
   if (from.type === "waste") return s.waste.length ? [/** @type {Card} */ (top(s.waste))] : [];
   if (from.type === "foundation") {
     const p = s.foundations[from.index];
-    return p && p.length ? [/** @type {Card} */ (top(p))] : [];
+    return p?.length ? [/** @type {Card} */ (top(p))] : [];
   }
   const col = s.tableau[from.index];
   if (!col || col.length === 0) return [];

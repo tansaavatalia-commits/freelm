@@ -42,6 +42,7 @@ button:hover { border-color: var(--muted); }
 .site-header nav a { text-decoration: none; padding: 6px 12px; border-radius: 999px; color: var(--muted); font-weight: 600; }
 .site-header nav a.active, .site-header nav a:hover { color: var(--ink); background: var(--surface); }
 .search { flex: 1 1 200px; display: flex; justify-content: flex-end; }
+.search form { display: flex; justify-content: flex-end; width: 100%; }
 .search input { width: 100%; max-width: 280px; padding: 0.5em 1em; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); min-height: 40px; }
 
 main { max-width: var(--max); margin: 0 auto; padding: 0 16px 48px; }

@@ -128,6 +128,10 @@ describe("klondike: fine partita", () => {
       const total = s.stock.length + s.waste.length + s.foundations.flat().length + s.tableau.flat().length;
       expect(total).toBe(52);
     }
-    for (const p of s.foundations) p.forEach((x, i) => expect(x.rank).toBe(i + 1));
+    for (const p of s.foundations) {
+      p.forEach((x, i) => {
+        expect(x.rank).toBe(i + 1);
+      });
+    }
   });
 });

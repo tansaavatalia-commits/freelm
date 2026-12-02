@@ -86,8 +86,8 @@ Ordine di decisione per ogni slot: **campagna diretta → sponsor → rete → s
 - Metriche separate in `ad_daily_stats.source` (`direct` | `sponsor` | `network`), così il report economico distingue le fonti.
 
 ## Soglie di costo note
-- Workers Free: 100.000 richieste/giorno **[TERZI, verificare in FASE 2]** ⇒ oltre si passa a Workers Paid (~5 $/mese).
-- D1 Free: limiti giornalieri di letture/scritture applicati dal 1/9/2026 **[UFF]**; storage ~5 GB **[TERZI]**.
+- Workers Free: 100.000 richieste/giorno e 10 ms di CPU per richiesta **[UFF, verificato 2026-12-02]** ⇒ oltre si passa a Workers Paid (~5 $/mese).
+- D1 Free: 5 M righe lette e 100.000 scritte al giorno, 5 GB **[UFF, verificato 2026-12-02]**; oltre: errori fino alle 00:00 UTC.
 - Le pagine statiche non consumano richieste Worker: la maggior parte del traffico resta gratuita.
 
 ## Portabilità (piano di uscita)

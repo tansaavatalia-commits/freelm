@@ -1,12 +1,14 @@
 # CI del repository dedicato (attiva dopo lo spostamento in "game-portal").
+# Strumenti: Biome, secretlint, gitleaks, Vitest, node:test, Playwright + axe-core, Lighthouse.
 name: ci
 on:
   push:
   pull_request:
   schedule:
-    - cron: "17 5 * * *"
+    - cron: "17 5 * * *" # controllo licenze giornaliero
 permissions:
   contents: read
+
 jobs:
   check:
     if: github.event_name != 'schedule'
@@ -19,11 +21,52 @@ jobs:
           node-version: 22
           cache: pnpm
       - run: pnpm install --frozen-lockfile
-      - run: pnpm check
-  licenses:
-    # Controllo giornaliero delle licenze: fallisce se una licenza è scaduta.
+      - run: pnpm check # lint + segreti + tipi + test unitari + build
+
+  e2e:
+    # Test end-to-end nel browser (sicurezza, accessibilità WCAG 2.2, SEO) + audit Lighthouse.
+    if: github.event_name != 'schedule'
+    needs: check
     runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Playwright (stessa versione dell'ambiente di sviluppo)
+        run: |
+          npm install -g playwright@1.63.0
+          npx playwright@1.63.0 install --with-deps chromium
+          echo "NODE_PATH=$(npm root -g)" >> "$GITHUB_ENV"
+          echo "CHROME_PATH=$(node -e "console.log(require('$(npm root -g)/playwright').chromium.executablePath())")" >> "$GITHUB_ENV"
+      - run: pnpm e2e
+        env:
+          LIGHTHOUSE: "1"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: lighthouse-report
+          path: docs/lighthouse/REPORT.md
+
+  secrets:
+    # gitleaks (MIT) su tutta la storia Git: secondo livello oltre a secretlint.
+    if: github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: gitleaks/gitleaks-action@v2
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+  licenses:
+    # Fallisce se una licenza di gioco è scaduta (avviso nel log a 30 giorni).
     if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

@@ -5,6 +5,13 @@ main = "src/index.ts"
 compatibility_date = "2026-11-01"
 send_metrics = false
 
+# Un solo Worker serve il portale (file statici) e l'API.
+# I file statici non invocano il Worker (gratuiti); il Worker gira solo per le rotte sotto.
+[assets]
+directory = "../frontend/dist"
+not_found_handling = "single-page-application"
+run_worker_first = ["/api/*", "/admin-api/*", "/r/*"]
+
 [[d1_databases]]
 binding = "DB"
 database_name = "tabluo"

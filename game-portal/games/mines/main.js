@@ -44,7 +44,6 @@ function render(rebuild = false) {
         const b = document.createElement("button");
         b.type = "button";
         b.dataset.i = String(i);
-        b.setAttribute("role", "gridcell");
         return b;
       }),
     );

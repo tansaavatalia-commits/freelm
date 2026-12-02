@@ -55,7 +55,7 @@ describe("mines", () => {
     mines.reveal(b, 40, rng);
     const num = b.cells.findIndex((c, i) => c.open && c.near > 0 && mines.neighbors(b, i).some((n) => !b.cells[n]?.open));
     const ns = mines.neighbors(b, num);
-    ns.filter((n) => b.cells[n]?.mine).forEach((n) => mines.toggleFlag(b, n));
+    for (const n of ns.filter((x) => b.cells[x]?.mine)) mines.toggleFlag(b, n);
     mines.chord(b, num, rng);
     expect(ns.every((n) => b.cells[n]?.open || b.cells[n]?.flag)).toBe(true);
     expect(b.state).not.toBe("lost");

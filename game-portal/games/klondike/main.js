@@ -67,8 +67,9 @@ function cardEl(c, selected) {
   b.type = "button";
   b.className = `card${c.up ? (isRed(c) ? " red" : "") : " down"}${selected ? " sel" : ""}`;
   if (c.up) {
-    b.innerHTML = `<span>${RANKS[c.rank]}${SUITS[c.suit]}</span><span class="big">${SUITS[c.suit]}</span>`;
-    b.setAttribute("aria-label", spoken(c));
+    // Il simbolo visibile resta nascosto ai lettori di schermo, che leggono il nome completo:
+    // il nome accessibile coincide così con il contenuto (WCAG 2.5.3).
+    b.innerHTML = `<span aria-hidden="true">${RANKS[c.rank]}${SUITS[c.suit]}</span><span class="big" aria-hidden="true">${SUITS[c.suit]}</span><span class="sr-only">${spoken(c)}</span>`;
   } else {
     b.setAttribute("aria-label", "Face-down card");
     b.tabIndex = -1;
@@ -82,7 +83,11 @@ const sameLoc = (a, b) => !!a && a.type === b.type && (a.type === "waste" || /**
 function render() {
   const stock = $("stock");
   stock.classList.toggle("empty", s.stock.length === 0);
-  stock.replaceChildren(...(s.stock.length ? [cardEl(s.stock[s.stock.length - 1] ?? { suit: 0, rank: 1, up: false }, false)] : []));
+  // Il dorso nel mazzo è solo decorativo (div): il pulsante è il mazzo stesso, niente pulsanti annidati.
+  const back = document.createElement("div");
+  back.className = "card down";
+  back.setAttribute("aria-hidden", "true");
+  stock.replaceChildren(...(s.stock.length ? [back] : []));
   stock.setAttribute("aria-label", s.stock.length ? `Stock, ${s.stock.length} cards. Draw.` : "Stock empty. Recycle waste.");
 
   const waste = $("waste");

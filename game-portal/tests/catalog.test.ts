@@ -1,7 +1,7 @@
 // Test dello script di catalogo: la regola bloccante delle licenze deve fermare la build.
 import { strict as assert } from "node:assert";
 import { spawnSync } from "node:child_process";
-import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+import { cpSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { after, test } from "node:test";
@@ -83,4 +83,9 @@ test("blocca manifest non valido e slug diverso dalla cartella", () => {
   );
   assert.equal(r.status, 1);
   assert.match(r.stderr, /category/);
+});
+
+test("ignora le cartelle tecniche nascoste (es. .wrangler)", () => {
+  const r = run(fixture("hidden", (d) => mkdirSync(join(d, "..", ".wrangler", "state"), { recursive: true })));
+  assert.equal(r.status, 0, r.stderr);
 });

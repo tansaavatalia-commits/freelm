@@ -1,0 +1,9 @@
+# Worker SOLO statico per i giochi, su un origin separato dal portale (isolamento).
+# Nessuno script: nessun costo per richiesta, nessun accesso a dati o cookie del portale.
+name = "tabluo-play"
+compatibility_date = "2026-11-01"
+send_metrics = false
+
+[assets]
+directory = "./dist"
+not_found_handling = "404-page"

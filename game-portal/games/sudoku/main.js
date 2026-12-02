@@ -27,7 +27,7 @@ function newGame() {
   ({ puzzle } = generate(Math.random, level));
   values = puzzle.slice();
   notes = Array.from({ length: 81 }, () => new Set());
-  sel = puzzle.findIndex((v) => v === 0);
+  sel = puzzle.indexOf(0);
   done = false;
   timer.reset();
   timer.start();
@@ -45,7 +45,6 @@ function build() {
       const b = document.createElement("button");
       b.type = "button";
       b.dataset.i = String(i);
-      b.setAttribute("role", "gridcell");
       const c = i % 9;
       const r = Math.floor(i / 9);
       if (c === 2 || c === 5) b.classList.add("br");

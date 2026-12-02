@@ -1,5 +1,15 @@
 # GAME PORTAL — Changelog
 
+## 2026-12-02 — Strumenti open source, topologia Workers, SEO
+- Integrati: axe-core (WCAG 2.2 AA negli E2E), Lighthouse (soglie, report), Biome, secretlint, gitleaks (CI), Dependabot. Vedi `docs/TOOLING.md`.
+- Correzioni di accessibilità trovate dagli strumenti: ruoli ARIA errati nelle griglie, pulsanti senza tipo, nomi accessibili delle carte (WCAG 2.5.3), pulsante annidato nel mazzo di Klondike, contatori non letti.
+- ADR D-020: Cloudflare Workers con static assets (un Worker portale + API, un Worker statico giochi); gli E2E girano sulla stessa topologia con gli header reali.
+- ADR D-021: CSP e SEO generati in build dagli origin reali; deploy bloccato senza indirizzi https.
+- SEO: 12 pagine statiche (titolo, canonical, Open Graph, schema.org VideoGame, contenuto senza JS), sitemap, robots.
+- Lighthouse mobile: performance 93–100, accessibilità/best practice/SEO 100.
+- Limiti ufficiali Cloudflare verificati: CPU 10 ms (non 30), D1 5 M letture e 100 k scritture/giorno.
+- Connettore Cloudflare: account collegato rilevato; creazione del database bloccata dai permessi (D-022, attende il tuo sì).
+
 ## 2026-11-25 — Klondike Solitaire e guida al lancio
 - Nuovo gioco **Klondike Solitaire** (pescata 1 o 3, annulla illimitato, doppio clic verso le fondazioni, completamento automatico); modello carte condiviso `games/sdk/cards.js` per i prossimi solitari.
 - 13 test della logica di Klondike, compresa una partita casuale di 2.000 mosse che verifica che non si perdano mai carte.

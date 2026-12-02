@@ -28,4 +28,7 @@ Stato: `PROPOSTA` (attende l'utente) · `APPROVATA` · `RESPINTA` · `ADR` (deci
 | D-017 | Autenticazione admin temporanea con Bearer token ≥ 32 caratteri (confronto a tempo costante), solo finché non esiste la SPA admin con passkey + MFA | ADR APPROVATA (temporanea) | 0 € | Da sostituire prima del lancio (G3) |
 | D-018 | Telemetria Wrangler disattivata (`send_metrics = false`) | ADR APPROVATA | 0 € | Coerenza con la linea privacy |
 | D-019 | Licenze dei 3 giochi interni registrate come `approved` in base all'autorizzazione generale del 2026-11-19 | APPROVATA, **da riconfermare a G4** | 0 € | Il titolare deve confermarle prima della pubblicazione pubblica |
+| D-020 | Cloudflare **Workers con static assets** al posto di Pages: un Worker per portale + API, un Worker solo statico per i giochi | ADR APPROVATA 2026-12-02 | 0 € | Indicazione attuale di Cloudflare (guida di migrazione da Pages); meno componenti, un solo comando di deploy; i file statici non consumano richieste |
+| D-021 | Header di sicurezza e SEO generati in build dagli origin reali; con `DEPLOY=1` la build si ferma se mancano o non sono https | ADR APPROVATA | 0 € | Impedisce un deploy con CSP che blocca i giochi |
+| D-022 | Creazione del database D1 `tabluo` sull'account Cloudflare collegato | **IN ATTESA** del tuo sì | 0 € (piano gratuito) | Bloccata dai permessi della sessione: è un'azione sul tuo account |
 

@@ -15,7 +15,8 @@ terzi.
 | Backup D1 | FASE 11 | `wrangler d1 export` in Actions → artifact cifrato | workflow | job fallito |
 | Report traffico/giochi | FASE 11 | `/admin-api/stats/daily` → CSV settimanale | workflow | job fallito |
 | Report pubblicità | FASE 11 | `/admin-api/campaigns/:id/report` | — | — |
-| Link checker e performance | FASE 10 | Playwright + Lighthouse CI | workflow | job fallito |
+| Performance, accessibilità, SEO | **Pronta** | Lighthouse in CI (artifact `lighthouse-report`) + axe-core negli E2E | variabile `LIGHTHOUSE` | job fallito sotto soglia |
+| Segreti nel codice | **Pronta** | secretlint (`pnpm lint`) + gitleaks (job `secrets`) | workflow | commit segnato rosso |
 | Anomalie (picchi di errori, clic sospetti) | FASE 12 | query su `events_daily`/`ad_daily_stats` | workflow | issue automatica |
 
 ## Runbook essenziali

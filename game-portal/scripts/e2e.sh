@@ -16,7 +16,7 @@ trap cleanup EXIT
 # Ogni server in un proprio gruppo di processi (setsid), così la chiusura è completa.
 start() { local dir="$1" name="$2"; shift 2; setsid bash -c "cd '$dir' && exec $*" > "$LOG/$name.log" 2>&1 & groups+=($!); }
 
-for port in 8787 5174 4173; do
+for port in 8787 5174; do
   if curl -s -o /dev/null --max-time 2 "http://127.0.0.1:$port/"; then echo "Porta $port già occupata: chiudi il processo che la usa." >&2; exit 1; fi
 done
 
@@ -25,14 +25,20 @@ printf 'ADMIN_TOKEN=%s\n' "$TOKEN" > backend/.dev.vars
 export WRANGLER_SEND_METRICS=false
 pnpm build > "$LOG/build.log" 2>&1 || { echo "Build fallita: $LOG/build.log" >&2; exit 1; }
 (cd backend && npx wrangler d1 migrations apply tabluo --local > "$LOG/migrate.log" 2>&1) || { echo "Migrazione fallita: $LOG/migrate.log" >&2; exit 1; }
-start backend api npx wrangler dev --local --port 8787 --ip 127.0.0.1
-start games games npx vite preview --port 5174 --strictPort --host 127.0.0.1
-start frontend web npx vite preview --port 4173 --strictPort --host 127.0.0.1
+# Stessa topologia della produzione: un Worker per portale + API, un Worker statico per i giochi.
+# Wrangler applica i _headers generati in build (CSP comprese).
+start backend api npx wrangler dev --local --port 8787 --ip 127.0.0.1 --inspector-port 9230
+start games games npx wrangler dev --local --port 5174 --ip 127.0.0.1 --inspector-port 9231
 
 for _ in $(seq 1 90); do
-  if curl -fs --max-time 2 http://127.0.0.1:8787/api/v1/health >/dev/null && curl -fs --max-time 2 http://127.0.0.1:5174/mines/index.html >/dev/null && curl -fs --max-time 2 http://127.0.0.1:4173/ >/dev/null; then
-    ADMIN_TOKEN="$TOKEN" node tests/e2e/smoke.mjs
+  if curl -fs --max-time 2 http://127.0.0.1:8787/api/v1/health >/dev/null && curl -fs --max-time 2 http://127.0.0.1:5174/mines/index.html >/dev/null && curl -fs --max-time 2 http://127.0.0.1:8787/ >/dev/null; then
+    ADMIN_TOKEN="$TOKEN" WEB=http://127.0.0.1:8787 node tests/e2e/smoke.mjs
     status=$?
+    # Audit Lighthouse opzionale: LIGHTHOUSE=1 pnpm e2e
+    if [ $status -eq 0 ] && [ "${LIGHTHOUSE:-0}" = "1" ]; then
+      WEB=http://127.0.0.1:8787 node scripts/lighthouse.mjs
+      status=$?
+    fi
     [ $status -ne 0 ] && echo "Log dei server: $LOG" >&2
     exit $status
   fi

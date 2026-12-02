@@ -44,7 +44,7 @@ function readJson(path: string): unknown {
 }
 
 for (const dir of readdirSync(gamesDir, { withFileTypes: true })) {
-  if (!dir.isDirectory() || SKIP.has(dir.name)) continue;
+  if (!dir.isDirectory() || SKIP.has(dir.name) || dir.name.startsWith(".")) continue; // cartelle tecniche (.wrangler, ...)
   const base = join(gamesDir, dir.name);
   if (!existsSync(join(base, "manifest.json"))) {
     errors.push(`${dir.name}: manca manifest.json`);

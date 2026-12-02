@@ -1,0 +1,22 @@
+{
+  "$schema": "./node_modules/@biomejs/biome/configuration_schema.json",
+  "files": {
+    "includes": ["**", "!**/node_modules", "!**/dist", "!**/.wrangler", "!**/src/generated", "!**/*.json", "!docs"]
+  },
+  "formatter": { "enabled": false },
+  "assist": { "enabled": false },
+  "linter": {
+    "enabled": true,
+    "rules": {
+      "preset": "recommended",
+      "a11y": {
+        // role="list" sulle <ul> con list-style:none è voluto: Safari/VoiceOver altrimenti ne perde la semantica.
+        "noRedundantRoles": "off"
+      },
+      "complexity": {
+        // L'unico !important (mobile) deve superare l'aspect-ratio impostato inline dal player.
+        "noImportantStyles": "off"
+      }
+    }
+  }
+}

@@ -6,7 +6,20 @@ import { strict as assert } from "node:assert";
 
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
-const WEB = process.env.WEB ?? "http://127.0.0.1:4173";
+const AXE_PATH = require.resolve("axe-core/axe.min.js");
+
+/** Esegue axe-core (WCAG 2.2 A/AA) in una pagina o frame; restituisce le violazioni gravi/critiche. */
+async function axeViolations(target) {
+  await target.addScriptTag({ path: AXE_PATH });
+  const res = await target.evaluate(async () =>
+    // @ts-expect-error axe è iniettato a runtime da addScriptTag
+    window.axe.run(document, { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"] } }),
+  );
+  return res.violations
+    .filter((v) => v.impact === "serious" || v.impact === "critical")
+    .map((v) => `${v.id} (${v.impact}): ${v.nodes.length} elementi — ${v.nodes[0]?.target?.join(" ")}`);
+}
+const WEB = process.env.WEB ?? "http://127.0.0.1:8787";
 const API = process.env.API ?? "http://127.0.0.1:8787";
 const TOKEN = process.env.ADMIN_TOKEN ?? "";
 const GAMES_ORIGIN = "http://localhost:5174";
@@ -18,7 +31,7 @@ async function step(name, fn) {
     await fn();
     results.push(["PASS", name]);
   } catch (e) {
-    results.push(["FAIL", name, e.message.split("\n")[0]]);
+    results.push(["FAIL", name, e.message.split("\n").slice(0, 30).join("\n")]);
   }
 }
 const adminFetch = (path, init = {}) =>
@@ -161,6 +174,49 @@ await step("mobile: nessuno scroll orizzontale (home e gioco)", async () => {
     assert.ok(inner <= 0, `${slug}: il gioco sborda di ${inner}px`);
   }
   await m.close();
+});
+
+await step("accessibilità (axe-core, WCAG 2.2 AA): portale e giochi senza violazioni gravi", async () => {
+  // axe-core viene iniettato come script inline, che la nostra CSP (giustamente) blocca:
+  // l'analisi usa un contesto separato che ignora la CSP solo per lo strumento di test.
+  const a11yCtx = await browser.newContext({ bypassCSP: true, viewport: { width: 1280, height: 900 } });
+  const page = await a11yCtx.newPage();
+  const found = [];
+  for (const path of ["/", "/search?q=sudoku", "/favorites", "/privacy"]) {
+    await page.goto(`${WEB}${path}`);
+    await page.getByRole("heading", { level: 1 }).waitFor();
+    found.push(...(await axeViolations(page)).map((v) => `${path}: ${v}`));
+  }
+  for (const slug of ["mines", "sudoku", "nonogram", "klondike"]) {
+    await page.goto(`${WEB}/play/${slug}`);
+    await page.locator(".player-overlay").waitFor({ state: "detached", timeout: 10000 });
+    found.push(...(await axeViolations(page)).map((v) => `/play/${slug}: ${v}`));
+    const frame = page.frames().find((x) => x.url().includes(`/${slug}/`));
+    found.push(...(await axeViolations(frame)).map((v) => `gioco ${slug}: ${v}`));
+  }
+  await a11yCtx.close();
+  assert.deepEqual(found, []);
+});
+
+await step("SEO: pagine statiche con titolo, canonical e dati strutturati; sitemap e robots", async () => {
+  const html = await (await fetch(`${WEB}/play/klondike`)).text();
+  assert.match(html, /<title>Klondike Solitaire — play free online — Tabluo<\/title>/);
+  assert.match(html, /<link rel="canonical" href="[^"]+\/play\/klondike" \/>/);
+  assert.match(html, /"@type":"VideoGame"/);
+  assert.match(html, /<h1>Klondike Solitaire<\/h1>/, "contenuto leggibile senza JavaScript");
+  const sitemap = await (await fetch(`${WEB}/sitemap.xml`)).text();
+  for (const s of ["mines", "sudoku", "nonogram", "klondike"]) assert.ok(sitemap.includes(`/play/${s}<`), `sitemap senza ${s}`);
+  assert.match(await (await fetch(`${WEB}/robots.txt`)).text(), /Disallow: \/admin-api\//);
+});
+
+await step("header di sicurezza applicati: CSP del portale e dei giochi", async () => {
+  const portal = await fetch(`${WEB}/`);
+  const csp = portal.headers.get("content-security-policy") ?? "";
+  assert.match(csp, /frame-src http:\/\/localhost:5174/);
+  assert.match(csp, /frame-ancestors 'none'/);
+  const game = await fetch(`${GAMES_ORIGIN}/mines/index.html`);
+  assert.match(game.headers.get("content-security-policy") ?? "", /frame-ancestors [^;]*127\.0\.0\.1:8787/);
+  assert.match(game.headers.get("content-security-policy") ?? "", /connect-src 'none'/);
 });
 
 await step("nessun errore JavaScript nella console", async () => {

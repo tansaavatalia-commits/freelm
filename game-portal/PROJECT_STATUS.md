@@ -1,6 +1,6 @@
 # Tabluo (GAME PORTAL) — Stato del progetto
 
-**Aggiornato:** 2026-11-25
+**Aggiornato:** 2026-12-02
 **Fase attuale:** FASI 4–6 in corso (sviluppo locale). FASI 0–3 completate.
 **Niente è pubblicato online. Nessuna spesa. Nessun account creato. Nessun contatto esterno.**
 
@@ -13,15 +13,18 @@
 - FASE 5 (parziale): API Hono + D1 — kill switch, eventi anonimi aggregati, ad server diretto, admin API con audit log.
 - FASE 6 (parziale): player sandbox su origin separato, SDK giochi, 4 giochi originali (Klondike Solitaire, Mines, Sudoku, Nonogram con puzzle del giorno).
 
-## Test (eseguiti davvero, 2026-11-25)
+## Test (eseguiti davvero, 2026-12-02)
 | Suite | Risultato |
 |---|---|
 | `shared` (manifest, licenze, protocollo) | 12/12 ✅ |
 | `games` (logica dei 4 giochi) | 30/30 ✅ |
 | `backend` (API su SQLite reale con la migrazione di produzione) | 16/16 ✅ |
 | `frontend` (isolamento player, ricerca, storage, pagine, navigazione) | 16/16 ✅ |
-| script catalogo (regola bloccante licenze) | 6/6 ✅ |
-| **E2E in Chromium** (`pnpm e2e`: API wrangler/D1 locale + giochi + portale, desktop e telefono) | 13/13 ✅ |
+| script catalogo + configurazione di build | 12/12 ✅ |
+| **E2E in Chromium** (`pnpm e2e`: stessa topologia Workers della produzione, desktop e telefono, CSP reali) | 16/16 ✅ |
+| Accessibilità axe-core WCAG 2.2 AA (portale + 4 giochi) | 0 violazioni gravi ✅ |
+| Lighthouse mobile (4 pagine) | performance 93–100, accessibilità/best practice/SEO 100 ✅ |
+| Biome (analisi codice) + secretlint (segreti) | 0 errori ✅ |
 | Controllo tipi tutti i pacchetti + build | ✅ |
 | Test falliti | nessuno |
 
@@ -35,12 +38,13 @@
 - **D-001 repository dedicato:** in attesa che il titolare crei `game-portal` (privato, vuoto). Istruzioni: `docs/MIGRATION.md`.
 
 ## Decisioni richieste
+- **D-022:** posso creare il database D1 `tabluo` sull'account Cloudflare collegato? (gratuito; bloccato dai permessi finché non dici sì)
 - **Dominio `tabluo.com`** (~10–15 €/anno, D-010): libero il 2026-11-19, non acquistato.
 - **D-019:** riconferma delle licenze dei giochi interni prima della pubblicazione.
 
 ## Limiti noti (non errori, lavoro futuro)
 - Admin: token temporaneo (D-017), manca la SPA admin con passkey + MFA (FASE 7).
-- SEO: SPA senza prerendering (FASE 4); i18n non ancora attivo; Lighthouse CI da aggiungere (FASE 10).
+- SEO: pagine statiche con metadati e schema.org fatte; manca l'i18n (più lingue).
 - Nessun rate limiting sull'API (FASE 5/9); account utente e Premium non iniziati (D-006, D-008).
 - Pagine privacy/termini: **bozze**, serve revisione legale (D-009).
 - Giochi: 4 su 10 di D-013.
