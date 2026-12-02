@@ -5,6 +5,7 @@ import asyncio
 import base64
 import io
 import json
+import os
 import re
 from pathlib import Path
 from typing import Any, Dict, Optional
@@ -15,6 +16,7 @@ from freelm.errors import NoProvidersAvailable
 from PIL import Image
 
 from .ghmodels import github_models_providers
+from .pollinations_text import pollinations_text_providers
 
 
 def extract_json(text: str) -> Any:
@@ -58,12 +60,15 @@ class Brain:
         self.log = log or (lambda *a: None)
         # timeout lungo: i modelli "reasoning" gratuiti possono pensare più di un minuto;
         # wait=True: se tutti i provider sono in raffreddamento, freelm aspetta invece di fallire
-        # + GitHub Models (gratis dentro GitHub Actions col token del repository)
-        gh = github_models_providers()
-        providers = providers_from_env("auto") + gh
-        if gh:  # i modelli pubblici senza chiave sono molto più deboli: solo riserva quando GitHub Models non risponde
+        # provider forti: Pollinations testo (GPT, gratis e senza chiave) + GitHub Models se il controllo del workflow
+        # ha verificato che risponde davvero (da questo repository restituiva "OK" invece del JSON del modello)
+        strong = pollinations_text_providers()
+        if os.environ.get("GITHUB_MODELS_OK") == "1":
+            strong += github_models_providers()
+        providers = providers_from_env("auto") + strong
+        if strong:  # i modelli pubblici di Kilo/OVH sono molto più deboli: solo riserva
             for p in providers:
-                if getattr(p, "keyless", False):
+                if getattr(p, "keyless", False) and p not in strong:
                     p.priority = 10
         self.usage: Dict[str, int] = {}  # quale provider/modello ha risposto: diagnosi della qualità
 

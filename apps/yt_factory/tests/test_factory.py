@@ -546,9 +546,32 @@ def test_keyless_models_are_only_a_fallback_when_github_models_exist(monkeypatch
     from yt_factory.llm import Brain
 
     monkeypatch.setenv("GITHUB_MODELS_TOKEN", "ghs_x")
+    monkeypatch.setenv("GITHUB_MODELS_OK", "1")
     b = Brain()
     pri = {p.name: p.priority for p in b.llm.providers}
     assert pri["github"] < pri["kilo"] and pri["github"] < pri["ovh"]
+    assert pri["pollinations"] < pri["github"]               # Pollinations GPT è il primo scelto
+
+
+def test_github_models_only_after_the_workflow_verified_it(monkeypatch):
+    from yt_factory.llm import Brain
+
+    monkeypatch.setenv("GITHUB_MODELS_TOKEN", "ghs_x")
+    monkeypatch.delenv("GITHUB_MODELS_OK", raising=False)
+    names = [p.name for p in Brain().llm.providers]
+    assert "github" not in names and "pollinations" in names
+
+
+def test_pollinations_text_provider_is_keyless_and_uncapped(monkeypatch):
+    from yt_factory.pollinations_text import pollinations_text_providers
+
+    monkeypatch.delenv("POLLINATIONS_TOKEN", raising=False)
+    (p,) = pollinations_text_providers()
+    assert p.url == "https://text.pollinations.ai/openai" and "Authorization" not in p.headers(p.keys[0].key)
+    assert "max_tokens" not in p.adapt_payload({"max_tokens": 9000, "messages": []})
+    monkeypatch.setenv("POLLINATIONS_TOKEN", "tok")
+    (p,) = pollinations_text_providers()
+    assert p.headers(p.keys[0].key)["Authorization"] == "Bearer tok"
 
 
 def test_motion_cards_only_use_data_spoken_in_the_scene():

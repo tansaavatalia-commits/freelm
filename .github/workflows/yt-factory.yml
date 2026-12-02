@@ -99,6 +99,7 @@ jobs:
               -H "Authorization: Bearer $GITHUB_MODELS_TOKEN" -H "Content-Type: application/json" -d "$B" || true
             grep -i "^content-type" /tmp/h.txt || true
             head -c 300 /tmp/ghm.json; echo
+            if [ $v = plain ] && grep -q '"choices"' /tmp/ghm.json; then echo "GITHUB_MODELS_OK=1" >> "$GITHUB_ENV"; fi
           done
       - name: Ripristina memoria della fabbrica (storico video, apprendimenti, quota)
         if: github.event_name != 'push'          # le prove su branch partono sempre da zero
