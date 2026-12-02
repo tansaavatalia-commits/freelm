@@ -395,7 +395,7 @@ class Factory:
         best: Optional[tuple] = None  # (voto, script, review, facts): una revisione può peggiorare, si tiene il meglio
         for attempt in range(self.s.max_rewrites + 1):
             if attempt:
-                script = await (self.write_short(ch, concept, hook, insights, fixes, script) if fmt == "short"
+                script = await (self.write_short(ch, concept, hook, insights, fixes, script, model="openai|chat") if fmt == "short"
                                 else self.write_long(ch, concept, fixes))
                 review = {}
             script["scenes"] = clean_scenes(script.get("scenes", []), hook)

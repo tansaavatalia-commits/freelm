@@ -53,6 +53,11 @@ def extract_json(text: str) -> Any:
     raise ValueError("JSON troncato")
 
 
+def _chain(model: str) -> Any:
+    """"openai|chat" -> ["openai", "chat"]: catena di ripiego per una singola chiamata (freelm accetta liste)."""
+    return [m.strip() for m in model.split("|") if m.strip()] if "|" in model else model
+
+
 def _is_pace_limit(e: Any) -> bool:
     return getattr(e, "status", None) == 402 and "FREE_LIMIT" in str(getattr(e, "error", ""))
 
@@ -118,7 +123,7 @@ class Brain:
         async with self.sem:
             for attempt in range(3):
                 self.calls += 1
-                r = await self._chat_patiently(msgs, model or self.model, budget, temperature)
+                r = await self._chat_patiently(msgs, _chain(model or self.model), budget, temperature)
                 choice = r.choices[0]
                 out = (choice.message.content or "").strip()
                 if out and choice.finish_reason != "length":
@@ -129,7 +134,7 @@ class Brain:
             return out
         raise RuntimeError("nessuna risposta dai provider gratuiti")
 
-    async def ask_vision(self, prompt: str, image: Path, *, schema: str, max_tokens: int = 600) -> Optional[Dict[str, Any]]:
+    async def ask_vision(self, prompt: str, image: Path, *, schema: str, max_tokens: int = 3000) -> Optional[Dict[str, Any]]:
         """Domanda su un'immagine a un modello che vede (alias freelm "vision": GPT-4.1 / GPT-4o-mini su GitHub Models).
         None se nessun provider con vista risponde: chi chiama tratta l'immagine come non verificata."""
         try:
@@ -147,8 +152,12 @@ class Brain:
         async with self.sem:
             self.calls += 1
             try:
-                r = await self._chat_patiently(msgs, "vision", max_tokens, 0.1)
-                return extract_json(r.choices[0].message.content or "")
+                for budget in (max_tokens, max_tokens * 2):  # risposta vuota = ha finito i token ragionando
+                    r = await self._chat_patiently(msgs, "vision", budget, 0.1)
+                    out = r.choices[0].message.content or ""
+                    if out.strip():
+                        return extract_json(out)
+                return None
             except Exception:
                 return None
 

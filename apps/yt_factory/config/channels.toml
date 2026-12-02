@@ -21,7 +21,7 @@ upload_quota_cost = 1600                 # unità quota YouTube per upload (stim
 daily_quota = 10000                      # quota giornaliera del progetto Google Cloud
 ai_images = true                         # immagini AI per scena (Pollinations, gratis, senza chiave)
 shot_seconds = 2.8                       # durata massima di un'inquadratura: tagli frequenti = più ritenzione
-writer_models = ["chat", "large"]        # due sceneggiatori in parallelo con modelli diversi: vince la bozza migliore
+writer_models = ["openai", "large"]       # due sceneggiatori in parallelo: GPT (Pollinations) + un altro; vince la bozza migliore
 
 # ---------------------------------------------------------------------------
 [[channel]]
