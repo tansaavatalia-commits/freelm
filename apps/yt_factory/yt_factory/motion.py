@@ -70,6 +70,14 @@ def validate(card: Dict[str, Any], scene_text: str) -> Optional[Dict[str, Any]]:
             return None
         if re.fullmatch(r"\s*(1[0-9]|20)\d\d\s*", value):  # un anno non è una cifra da far "contare" (143... 2009)
             return None
+        # etichetta e sottotitolo descrivono la FRASE in cui compare la cifra ("5 secondi" + "in gruppo" era il
+        # contrario di quanto detto: "Lo noti in 5 secondi. In gruppo?")
+        num = _numbers(value)[0].replace(",", "").replace(".", "")
+        sents = [x for x in re.split(r"(?<=[.!?…])\s+", scene_text)
+                 if num in {n.replace(",", "").replace(".", "") for n in _numbers(x)}]
+        desc = f"{card.get('label') or ''} {card.get('sub') or ''}"
+        if sents and not any(_words_ok(desc, x) for x in sents):
+            return None
         c.update(value=_cut(value, 24), label=_cut(card.get("label") or "", 50), sub=_cut(card.get("sub") or "", 60))
     elif kind == "compare":
         a, b = card.get("a") or {}, card.get("b") or {}

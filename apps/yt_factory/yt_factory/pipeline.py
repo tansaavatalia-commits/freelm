@@ -446,14 +446,18 @@ class Factory:
                 wrong.append({"claim": line, "verdict": "false",
                               "fix": "delete this line: never talk about sources, records or what is (not) established"})
             for bit in _spelled_numbers(spoken):
-                wrong.append({"claim": bit, "verdict": "false",
+                wrong.append({"claim": bit, "verdict": "false", "soft": True,
                               "fix": "write numbers, years and units as digits/symbols (1977, 345 kV) or drop the jargon"})
             words = len(spoken.split())
             if fmt == "short" and words > 125:
-                wrong.append({"claim": f"{words} spoken words", "verdict": "false",
+                wrong.append({"claim": f"{words} spoken words", "verdict": "false", "soft": True,
                               "fix": "cut to 85-115 spoken words: drop the weakest beats, keep hook, twist and payoff"})
             if not review or wrong:
                 review = await self.edit(ch, script, fmt, facts, _notes(concept))
+            soft = [w for w in wrong if w.get("soft")]
+            if soft:  # difetti di forma (troppe parole, numeri in lettere): si correggono, ma non squalificano
+                _log(ch.id, "quality", f"{tag} da sistemare: {'; '.join(str(w['claim'])[:40] for w in soft)}")
+            hard = [w for w in wrong if not w.get("soft")]
             score = _score(review.get("score"))
             _log(ch.id, "quality", f"{tag} voto {score}/10 (guarderei fino alla fine: {review.get('watch_to_end', '?')}), "
                                    f"verdetto {review.get('verdict')}, rischio {review.get('factual_risk')}")
@@ -461,7 +465,7 @@ class Factory:
                 self.db.update_video(vid, status="rejected", data={"script": script, "review": review})
                 _log(ch.id, "quality", f"{tag} SCARTATO: {review.get('policy_issues')}")
                 return None
-            if not wrong and (best is None or score > best[0]):
+            if not hard and (best is None or score > best[0]):
                 best = (score, json.loads(json.dumps(script)), review, facts)
             good = score >= self.s.min_quality_score and review.get("verdict") != "rewrite"
             if good and not wrong:
@@ -694,7 +698,7 @@ class Factory:
                               "and period clothing; relatives such as a husband and wife are both adults)? Be strict: "
                               "generic mood images, wrong era or unrelated objects are NOT a match, and neither is a random "
                               "person (a model-like young woman, a stranger posing) when the line is not about that person. "
-                              "graphic = it shows corpses, wounds, blood or gore. revealing = a person is nude, topless, in underwear "
+                              "graphic = it shows corpses, wounds, blood or gore. revealing = a person (man or woman) is nude, shirtless, bare-chested, topless, in underwear "
                               "or swimwear, shows bare shoulders/cleavage or poses suggestively. garbled_text = it shows large "
                               "fake or misspelled writing (AI gibberish on paper, signs, screens).",
                               img, schema=A.VISUAL_QA_SCHEMA)

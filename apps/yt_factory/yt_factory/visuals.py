@@ -39,7 +39,8 @@ def safe_prompt(prompt: str) -> str:
     if _WOMAN.search(p):
         p = f"{p}, she wears a high-necked long-sleeved blouse buttoned to the collar and a long skirt, fully covered"
     if _WOMAN.search(p) or _PERSON.search(p):  # niente ragazze-modella che fissano l'obiettivo: adulti colti sul fatto
-        p = f"{p}, adults aged 25 to 60, candid documentary photo, not posing, not looking at the camera"
+        p = (f"{p}, adults aged 25 to 60, candid documentary photo, not posing, not looking at the camera, "
+             "everyone fully dressed in shirts and jackets")
     return p
 
 

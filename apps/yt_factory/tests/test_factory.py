@@ -1055,3 +1055,16 @@ def test_no_children_in_ai_prompts():
     p = visuals.safe_prompt("a child sits on the beach after a day at the sea")
     assert "child" not in p and "adult" in p and "adults aged 25 to 60" in p
     assert "kids" not in visuals.safe_prompt("two kids playing with a little girl")
+
+
+def test_stat_card_label_must_describe_its_own_sentence():
+    from yt_factory import motion
+    scene = "Lo noti in 5 secondi. In gruppo?"
+    assert motion.validate({"kind": "stat", "value": "5 secondi", "label": "noti fumo", "sub": "in gruppo"}, scene) is None
+    ok = motion.validate({"kind": "stat", "value": "5 secondi", "label": "lo noti", "sub": ""}, scene)
+    assert ok and ok["value"] == "5 secondi"
+
+
+def test_men_are_dressed_too():
+    from yt_factory import visuals
+    assert "fully dressed" in visuals.safe_prompt("a man gazes at the smoke")
