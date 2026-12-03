@@ -3,6 +3,7 @@ import asyncio
 import json
 import os
 import shutil
+import urllib.parse
 from pathlib import Path
 
 import pytest
@@ -209,7 +210,39 @@ def test_ai_image_crops_watermark_and_caches(tmp_path, monkeypatch):
     assert a == b and len(calls) == 1                       # cache: una sola richiesta
     w, h = Image.open(a).size
     assert w >= 1080 * 1.15 - 1 and h >= 1920 * 1.15 - 1    # pronto per il movimento di camera
-    assert "foggy%20castle" in calls[0] and "seed=7" in calls[0]
+    assert "foggy%20castle" in calls[0] and "seed=7" in calls[0] and "safe=true" in calls[0]
+
+
+def test_safe_prompt_clothes_women_and_keeps_safety_clause_after_truncation(tmp_path, monkeypatch):
+    import io
+
+    import httpx
+    from PIL import Image
+
+    from yt_factory import visuals
+
+    p = visuals.safe_prompt("A young beautiful 21-year-old secretary girl at a desk in Oak Brook, 1967")
+    assert "young" not in p and "beautiful" not in p and "girl" not in p
+    assert "buttoned to the collar" in p
+    assert "blouse" not in visuals.safe_prompt("An old man on a beach at dusk")
+
+    monkeypatch.delenv("YTF_NO_AI_IMAGES", raising=False)
+    monkeypatch.setenv("YTF_IMAGE_GAP", "0")
+    urls = []
+
+    def handler(req):
+        urls.append(req.url)
+        buf = io.BytesIO()
+        Image.new("RGB", (768, 1472)).save(buf, "JPEG")
+        return httpx.Response(200, content=buf.getvalue(), headers={"content-type": "image/jpeg"})
+
+    async def go():
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as http:
+            await visuals.ai_image(http, "a woman " + "x" * 900, "film " * 100, "short", 1, tmp_path)
+
+    asyncio.run(go())
+    prompt = urllib.parse.unquote(urls[0].path.split("/prompt/", 1)[1])
+    assert len(prompt) <= 600 and prompt.endswith("vertical composition") and "fully clothed" in prompt
 
 
 def test_hook_panel_picks_highest_average(tmp_path):

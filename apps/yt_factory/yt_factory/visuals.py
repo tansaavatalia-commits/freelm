@@ -14,6 +14,7 @@ import hashlib
 import io
 import os
 import random
+import re
 import time
 import urllib.parse
 from pathlib import Path
@@ -23,6 +24,21 @@ import httpx
 from PIL import Image, ImageDraw, ImageFilter
 
 SIZES = {"short": (1080, 1920), "long": (1920, 1080)}
+_WOMAN = re.compile(r"\b(wom[ae]n|girls?|lady|ladies|female|secretary|actress|wife|mother|daughter|she|her)\b", re.I)
+_RISKY = re.compile(r"\b(young|youthful|teen(age|ager)?s?|sexy|seductive|sensual|alluring|beautiful|gorgeous|attractive|"
+                    r"slim|lingerie|underwear|bikini|swimsuit|bra|nude|naked|topless|model)\b", re.I)
+
+
+def safe_prompt(prompt: str) -> str:
+    """Toglie le parole che spingono Flux verso immagini provocanti e veste esplicitamente le donne (il solo
+    "modest clothing" in coda non bastava: Esther, "segretaria ventunenne", è uscita in biancheria)."""
+    p = re.sub(r"\s{2,}", " ", _RISKY.sub("", prompt)).strip(" ,")
+    p = re.sub(r"\bgirls?\b", "woman", p, flags=re.I)
+    if _WOMAN.search(p):
+        p = f"{p}, she wears a high-necked long-sleeved blouse buttoned to the collar and a long skirt, fully covered"
+    return p
+
+
 _POLL_SEM: Optional[asyncio.Semaphore] = None  # il tier anonimo accetta una richiesta alla volta
 
 
@@ -61,14 +77,16 @@ async def ai_image(http: httpx.AsyncClient, prompt: str, style: str, fmt: str, s
         return None
     cache.mkdir(parents=True, exist_ok=True)
     safe = "any people fully clothed in modest everyday clothing, no text, no watermark"
-    full = f"{prompt}, {style}, {safe}, vertical composition" if fmt == "short" \
-        else f"{prompt}, {style}, {safe}, wide cinematic composition"
+    tail = f", {safe}, {'vertical' if fmt == 'short' else 'wide cinematic'} composition"
+    # la clausola di sicurezza non deve mai cadere col taglio a 600 caratteri: si accorcia lo stile, poi il soggetto
+    head = safe_prompt(prompt)[:420]
+    full = f"{head}, {style}"[:600 - len(tail)] + tail
     out = cache / f"ai_{hashlib.sha1(f'{fmt}:{seed}:{full}'.encode()).hexdigest()[:16]}.jpg"
     if out.exists():
         return out
     gw, gh = (768, 1408) if fmt == "short" else (1408, 768)
-    url = "https://image.pollinations.ai/prompt/" + urllib.parse.quote(full[:600])
-    params = {"width": gw, "height": gh + 64, "seed": seed, "model": "flux", "nologo": "true"}
+    url = "https://image.pollinations.ai/prompt/" + urllib.parse.quote(full)
+    params = {"width": gw, "height": gh + 64, "seed": seed, "model": "flux", "nologo": "true", "safe": "true"}
     if os.environ.get("POLLINATIONS_TOKEN"):  # opzionale: token gratuito = limiti più alti, niente filigrana
         params["token"] = os.environ["POLLINATIONS_TOKEN"]
     _POLL_SEM = _POLL_SEM or asyncio.Semaphore(int(os.environ.get("YTF_IMAGE_CONCURRENCY", "1")))
