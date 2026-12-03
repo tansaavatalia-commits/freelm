@@ -656,44 +656,61 @@ class Factory:
         stats = {"ok": 0, "fixed": 0, "unchecked": 0}
         cache = self.s.data_dir / "media"
 
+        async def verdict(img: Path, line: str, subject: str) -> Optional[Dict[str, Any]]:
+            async with sem:
+                v = await ask(f'Narration line heard while this image is on screen: "{line}"\n'
+                              f'It should show: {subject or "what the line describes"}.\n'
+                              "Does the image clearly show what the line is about (subject, era, action; people of the right sex, age "
+                              "and period clothing; relatives such as a husband and wife are both adults)? Be strict: "
+                              "generic mood images, wrong era or unrelated objects are NOT a match, and neither is a random "
+                              "person (a model-like young woman, a stranger posing) when the line is not about that person. "
+                              "graphic = it shows corpses, wounds, blood or gore. garbled_text = it shows large "
+                              "fake or misspelled writing (AI gibberish on paper, signs, screens).",
+                              img, schema=A.VISUAL_QA_SCHEMA)
+            return v if isinstance(v, dict) else None
+
+        def passes(v: Dict[str, Any]) -> bool:
+            bad = any(v.get(k) in (True, "true", "yes") for k in ("graphic", "garbled_text"))
+            return v.get("match") in (True, "true", "yes") and not bad
+
         async def check(i: int, a: Dict[str, Any]) -> None:
             img = a.get("image")
             if img is None:
                 return
             line = str(scenes[i].get("text", ""))
             subject = str(shots.get(i, {}).get("subject") or "")
-            async with sem:
-                v = await ask(f'Narration line heard while this image is on screen: "{line}"\n'
-                              f'It should show: {subject or "what the line describes"}.\n'
-                              "Does the image clearly show what the line is about (subject, era, action; people of the right sex, age "
-                              "and period clothing)? Be strict: "
-                              "generic mood images, wrong era or unrelated objects are NOT a match, and neither is a random "
-                              "person (a model-like young woman, a stranger posing) when the line is not about that person. "
-                              "graphic = it shows corpses, wounds, blood or gore. garbled_text = it shows large "
-                              "fake or misspelled writing (AI gibberish on paper, signs, screens).",
-                              Path(img), schema=A.VISUAL_QA_SCHEMA)
-            if not isinstance(v, dict):
+            v = await verdict(Path(img), line, subject)
+            if v is None:
                 stats["unchecked"] += 1
                 return
-            bad = any(v.get(k) in (True, "true", "yes") for k in ("graphic", "garbled_text"))
-            if v.get("match") in (True, "true", "yes") and not bad:
+            if passes(v):
                 stats["ok"] += 1
                 return
             if a.get("photo") and a.get("image2"):  # foto reale fuori tema: c'è già l'immagine AI della frase
                 a.update(image=a["image2"], image2=None, photo=False, credit="")
                 stats["fixed"] += 1
                 return
-            fix = str(v.get("fix_prompt") or shots.get(i, {}).get("image_prompt") or line)[:360]
-            if bad:  # niente corpi né ferite, niente scritte finte: si riprova senza
+            # fino a due rifacimenti, ognuno RIVERIFICATO: il secondo mostra solo l'oggetto o il luogo, senza persone
+            for attempt in range(2):
+                fix = str(v.get("fix_prompt") or shots.get(i, {}).get("image_prompt") or line)[:360]
+                if attempt == 1:
+                    fix = f"{subject or line}"[:300] + ", the object or place only, no people"
                 fix += ", no people injured, no bodies, no blood, no text, no writing"
-            new = await visuals.ai_image(self.http, fix, ch.visual_style, fmt, vid * 100 + i + 5000, cache)
-            if new:
-                a.update(image=new, photo=False, credit="")
-                stats["fixed"] += 1
+                new = await visuals.ai_image(self.http, fix, ch.visual_style, fmt, vid * 100 + i + 5000 + attempt * 1000,
+                                             cache)
+                if not new:
+                    continue
+                v2 = await verdict(Path(new), line, subject)
+                if v2 is None or passes(v2):
+                    a.update(image=new, photo=False, credit="")
+                    stats["fixed"] += 1
+                    return
+                v = v2
+            stats["failed"] = stats.get("failed", 0) + 1  # resta la migliore disponibile: l'originale
 
         await asyncio.gather(*(check(i, a) for i, a in enumerate(assets)), return_exceptions=True)
         _log(ch.id, "art", f"verifica visiva: {stats['ok']} immagini corrispondono alla frase, {stats['fixed']} rifatte, "
-                           f"{stats['unchecked']} non verificabili")
+                           f"{stats['unchecked']} non verificabili, {stats.get('failed', 0)} ancora imperfette")
 
     def description(self, ch: Channel, seo: Dict[str, Any], fmt: str, credits: Optional[List[str]] = None) -> str:
         body = str(seo.get("description", "")).strip()

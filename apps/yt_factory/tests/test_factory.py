@@ -652,7 +652,34 @@ def test_visual_qa_replaces_mismatched_images(tmp_path, monkeypatch):
     assert assets[0]["image"].name == "jet.jpg"                  # corrispondeva: resta
     assert assets[1]["image"].name == "regenerated_jet.jpg"      # nebbia generica: rifatta
     assert assets[2]["image"].name == "ai_jet.jpg" and not assets[2]["photo"]   # foto fuori tema -> immagine AI
-    assert len(calls) == 3 and "Radar saw the jet" in calls[2]
+    assert len(calls) == 4 and any("Radar saw the jet" in c for c in calls)   # la rifatta viene riverificata
+    f.db.close()
+
+
+def test_visual_qa_reverifies_and_falls_back_to_object_only(tmp_path, monkeypatch):
+    s = _settings(tmp_path)
+    prompts = []
+
+    class Brain(OfflineBrain):
+        async def ask_vision(self, prompt, image, *, schema, max_tokens=0):
+            return {"match": "object" in str(image), "shows": "a girl", "fix_prompt": "the Friedmans"}
+
+    f = pipeline.Factory(s, brain=Brain())
+
+    async def fake_ai(http, prompt, style, fmt, seed, cache):
+        prompts.append(prompt)
+        return tmp_path / ("object.jpg" if "no people," in prompt else "couple.jpg")
+
+    monkeypatch.setattr(pipeline.visuals, "ai_image", fake_ai)
+    assets = [{"image": tmp_path / "girl.jpg"}]
+
+    async def go():
+        import httpx
+        async with httpx.AsyncClient() as f.http:
+            await f.visual_qa(s.channel("mysteries"), [{"text": "The Friedmans cracked ciphers."}], {}, assets, "short", 1)
+
+    asyncio.run(go())
+    assert len(prompts) == 2 and assets[0]["image"].name == "object.jpg"
     f.db.close()
 
 
