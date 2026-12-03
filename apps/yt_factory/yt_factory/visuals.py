@@ -50,6 +50,19 @@ _PERSON = re.compile(r"\b(m[ae]n|person|people|students?|crowd|adults?|he|his|wo
                      r"participants?|subjects?|audience|group)\b", re.I)
 
 
+async def video_frame(clip: Path, out: Path) -> Optional[Path]:
+    """Un fotogramma (al secondo 1) di una clip, per farla vedere al controllo visivo."""
+    out.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        proc = await asyncio.create_subprocess_exec("ffmpeg", "-loglevel", "error", "-y", "-ss", "1", "-i", str(clip),
+                                                    "-frames:v", "1", str(out), stdout=asyncio.subprocess.DEVNULL,
+                                                    stderr=asyncio.subprocess.DEVNULL)
+        await asyncio.wait_for(proc.wait(), timeout=60)
+    except (OSError, asyncio.TimeoutError):
+        return None
+    return out if out.exists() and out.stat().st_size else None
+
+
 _POLL_SEM: Optional[asyncio.Semaphore] = None  # il tier anonimo accetta una richiesta alla volta
 
 

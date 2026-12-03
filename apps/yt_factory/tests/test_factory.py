@@ -1215,3 +1215,68 @@ def test_lines_without_people_ask_for_an_empty_scene(tmp_path, monkeypatch):
     assert "no people" in prompts[0] and "woman" not in prompts[0]
     assert "no people" not in prompts[1]
     f.db.close()
+
+
+def test_chip_goes_on_the_sentence_that_says_it():
+    beats = pipeline.split_beats([{"text": "That mattered because a bill could leave you squeezed. "
+                                           "It took effect 9 months later.", "on_screen": "9 months"}])
+    assert [b["on_screen"] for b in beats] == ["", "9 months"]
+    beats = pipeline.split_beats([{"text": "Lo chiamavano tutti con un soprannome strano. Galloping Gertie, dicevano.",
+                                   "on_screen": "Galloping Gertie"}])
+    assert [b["on_screen"] for b in beats] == ["", "Galloping Gertie"]
+
+
+def test_viewer_address_is_not_a_person_to_show():
+    assert not pipeline._about_people("Check your statement: when was it mailed?")
+    assert not pipeline._about_people("That bill could leave you squeezed.")
+    assert pipeline._about_people("She paid the bill late.")
+
+
+def test_long_short_is_trimmed_by_deleting_sentences_only(tmp_path):
+    s = _settings(tmp_path)
+
+    class Brain(OfflineBrain):
+        async def ask_json(self, system, user, *, schema, **k):
+            if '"delete"' in schema:
+                return {"delete": [0, 2, 99]}  # 0 (hook) e 99 (inesistente) si ignorano
+            return await super().ask_json(system, user, schema=schema, **k)
+
+    f = pipeline.Factory(s, brain=Brain())
+    filler = " ".join(["word"] * 18)
+    scenes = [{"text": "The hook line.", "on_screen": ""}] + \
+        [{"text": f"Fact {k} is here {filler}.", "on_screen": f"{k} facts"} for k in range(1, 9)] + \
+        [{"text": "The last line.", "on_screen": ""}]
+    out = asyncio.run(f.trim(s.channel("money"), scenes, "#1"))
+    text = [x["text"] for x in out]
+    assert text[0] == "The hook line." and text[-1] == "The last line."
+    assert sum(len(t.split()) for t in text) <= 118
+    assert not any("Fact 2 " in t for t in text)  # il Cutter l'ha tolta
+    assert all(set(t.split()) <= set(" ".join(x["text"] for x in scenes).split()) for t in text)  # nulla di nuovo
+    f.db.close()
+
+
+def test_stock_clip_with_a_stranger_is_dropped(tmp_path, monkeypatch):
+    s = _settings(tmp_path)
+
+    class Brain(OfflineBrain):
+        async def ask_vision(self, prompt, image, *, schema, max_tokens=0):
+            if "frames" in str(image):
+                return {"match": False, "shows": "an old woman standing in a crowd"}
+            return {"match": True, "shows": "a suspension bridge deck twisting"}
+
+    f = pipeline.Factory(s, brain=Brain())
+
+    async def frame(clip, out):
+        return out
+
+    monkeypatch.setattr(pipeline.visuals, "video_frame", frame)
+    assets = [{"image": tmp_path / "bridge.jpg", "stock": tmp_path / "crowd.mp4"}]
+
+    async def go():
+        import httpx
+        async with httpx.AsyncClient() as f.http:
+            await f.visual_qa(s.channel("fatti"), [{"text": "Il vento faceva torcere il ponte."}], {}, assets, "short", 1)
+
+    asyncio.run(go())
+    assert assets[0]["stock"] is None and assets[0]["image"].name == "bridge.jpg"
+    f.db.close()

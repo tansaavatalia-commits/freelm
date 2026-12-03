@@ -198,6 +198,15 @@ FACT_JUDGE = Agent(
     max_tokens=3000, temperature=0.2,
 )
 
+CUTTER = Agent(
+    "the Script Cutter", "quality desk",
+    "The Short is too long. You may ONLY delete whole sentences: never add, merge or rewrite. Pick the sentences to "
+    "delete so that what remains is still a clear story within the target: delete repetitions, background and the "
+    "weakest details first; keep the hook (sentence 0), the twist, the payoff and the last line.",
+    '{"delete": [3, 7]}',
+    max_tokens=800, temperature=0.2,
+)
+
 EDITOR = Agent(
     "the Retention Editor & Compliance lead", "quality desk",
     "You judge like a viewer first and a lawyer second. Score 0-10 on: would a stranger watch this to the END? Is the "
@@ -224,7 +233,7 @@ ART_DIRECTOR = Agent(
     "price tags in different currencies, not a woman in an office). A named real person comes from a real photo: put "
     "their name in photo_query, and in the image_prompt show what they did, not their face (a 1938 radio studio "
     "microphone and script for Orson Welles, the man seen from behind at a distance), because an invented face of a "
-    "real person is a fake portrait. Vary the pictures: no two lines get the same composition. For a line addressed to the viewer ('you', 'your'), show a first-person "
+    "real person is a fake portrait. Vary the pictures: no two lines get the same composition. A nickname is not literal: 'Galloping Gertie' is the bridge itself, not a horse; show the thing it names. For a line addressed to the viewer ('you', 'your'), show a first-person "
     "point of view: the viewer's own hands holding or using the thing the line is about (e.g. 'first-person view of "
     "a man's hands holding a credit card statement over a kitchen table'), no face; image models turn 'a person' "
     "into a random young woman, so for any other unnamed person state sex, age, ethnicity and setting explicitly. Never generic mood shots (fog, silhouettes, empty corridors) unless the line describes them. "

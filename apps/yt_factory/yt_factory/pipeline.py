@@ -322,6 +322,39 @@ class Factory:
                                 f"({' vs '.join(str(_score(r.get('score'))) for r in reviews)})")
         return drafts[best], reviews[best]
 
+    async def trim(self, ch: Channel, scenes: List[Dict[str, Any]], tag: str, limit: int = 118) -> List[Dict[str, Any]]:
+        """Short troppo lungo: il Cutter sceglie le frasi da TOGLIERE (non può aggiungere né riscrivere); se non basta,
+        via le frasi più lunghe senza cifre. Prima frase (hook) e ultima (chiusura) restano sempre."""
+        sents = [(si, x) for si, sc in enumerate(scenes) for x in _SENT_END.split(str(sc.get("text", "")).strip()) if x]
+        words = sum(len(x.split()) for _, x in sents)
+        if words <= limit or len(sents) < 4:
+            return scenes
+        keep = set(range(len(sents)))
+        try:
+            numbered = "\n".join(f"{k}. ({len(x.split())} words) {x}" for k, (_, x) in enumerate(sents))
+            r = await A.CUTTER.run(self.brain, ch, f"Total: {words} words. Target: at most {limit} words.\n{numbered}")
+            for k in r.get("delete") or []:
+                k = int(_num(k))
+                if 0 < k < len(sents) - 1:
+                    keep.discard(k)
+        except Exception:  # noqa: BLE001 - il taglio deterministico qui sotto basta comunque
+            pass
+
+        def total() -> int:
+            return sum(len(sents[k][1].split()) for k in keep)
+        while total() > limit and len(keep) > 4:
+            mid = [k for k in keep if 0 < k < len(sents) - 1]
+            k = max(mid, key=lambda k: (not re.search(r"\d", sents[k][1]), len(sents[k][1].split())))
+            keep.discard(k)
+        out: List[Dict[str, Any]] = []
+        for si, sc in enumerate(scenes):
+            text = " ".join(x for k, (sj, x) in enumerate(sents) if sj == si and k in keep)
+            if text:
+                chip = str(sc.get("on_screen") or "")
+                out.append({**sc, "text": text, "on_screen": chip if _numbers_spoken(chip, text) else ""})
+        _log(ch.id, "quality", f"{tag} tagliato: {words} -> {total()} parole")
+        return out
+
     async def edit(self, ch: Channel, script: Dict[str, Any], fmt: str, facts: List[Dict[str, Any]],
                    notes: str = "") -> Dict[str, Any]:
         spoken = " ".join(str(x.get("text", "")) for x in script.get("scenes", []))
@@ -425,6 +458,8 @@ class Factory:
                                 else self.write_long(ch, concept, fixes))
                 review = {}
             script["scenes"] = clean_scenes(script.get("scenes", []), hook)
+            if fmt == "short":  # chi riscrive allunga (142 -> 170 parole): si taglia togliendo frasi, mai aggiungendo
+                script["scenes"] = await self.trim(ch, script["scenes"], tag)
             if len(script["scenes"]) < 3:
                 fixes = "The script must have at least 6 beats with spoken text."
                 continue
@@ -782,9 +817,28 @@ class Factory:
                 failed.append(i)  # scritte finte ("Humvess" su una rivista) o immagine estranea: la scena vicina
             misses.append(f"{i}: {str(v.get('shows') or '?')[:60]}")
 
+        async def check_stock(i: int, a: Dict[str, Any]) -> None:
+            """Anche la clip stock passa dal controllo: una signora tra la folla su "il flusso d'aria" non va in onda."""
+            clip = a.get("stock")
+            if clip is None:
+                return
+            frame = await visuals.video_frame(Path(clip), cache / "frames" / f"{vid}_{i}.jpg")
+            if frame is None:
+                return
+            line = str(scenes[i].get("text", ""))
+            subject = str(shots.get(i, {}).get("subject") or "")
+            v = await verdict(frame, line, subject)
+            if v is None:
+                return
+            people = bool(_PEOPLE.search(str(v.get("shows") or "")))
+            if unsafe(v) or intruder(v, line, subject) or (people and v.get("match") not in (True, "true", "yes")):
+                a["stock"] = None
+                stats["stock_out"] = stats.get("stock_out", 0) + 1
+
         good: set = set()
         failed: List[int] = []
-        await asyncio.gather(*(check(i, a) for i, a in enumerate(assets)), return_exceptions=True)
+        await asyncio.gather(*(check(i, a) for i, a in enumerate(assets)),
+                             *(check_stock(i, a) for i, a in enumerate(assets)), return_exceptions=True)
         # un'immagine bocciata anche dopo i rifacimenti (un cucciolo per "you pick up the tab") non va in onda: meglio
         # ripetere l'immagine verificata della scena accanto (al massimo 2 scene di distanza)
         # ...ma solo se le immagini buone sono la maggioranza e ognuna si ripete al massimo una volta in più:
@@ -801,7 +855,7 @@ class Factory:
         _log(ch.id, "art", f"verifica visiva: {stats['ok']} immagini corrispondono alla frase, {stats['fixed']} rifatte, "
                            f"{stats['unchecked']} non verificabili, {stats['removed']} tolte (cruente/provocanti), "
                            f"{stats.get('failed', 0)} ancora imperfette ({stats.get('reused', 0)} sostituite dalla scena vicina, "
-                           f"{stats.get('intruders', 0)} con persone estranee tolte)" + (f" [{'; '.join(misses)}]" if misses else ""))
+                           f"{stats.get('intruders', 0)} con persone estranee tolte, {stats.get('stock_out', 0)} clip stock scartate)" + (f" [{'; '.join(misses)}]" if misses else ""))
 
     def description(self, ch: Channel, seo: Dict[str, Any], fmt: str, credits: Optional[List[str]] = None) -> str:
         body = str(seo.get("description", "")).strip()
@@ -908,12 +962,19 @@ def split_beats(scenes: List[Dict[str, Any]], min_words: int = 6) -> List[Dict[s
     for sc in scenes:
         parts = [p for p in _SENT_END.split(str(sc.get("text", "")).strip()) if p]
         buf: List[str] = []
-        first = True
+        mine: List[Dict[str, Any]] = []
         for k, p in enumerate(parts):
             buf.append(p)
             if len(" ".join(buf).split()) >= min_words or k == len(parts) - 1:
-                beats.append({**sc, "text": " ".join(buf), "on_screen": sc.get("on_screen", "") if first else ""})
-                buf, first = [], False
+                mine.append({**sc, "text": " ".join(buf), "on_screen": ""})
+                buf = []
+        # il testo a schermo va sulla frase che lo DICE ("9 MONTHS" su "It took effect 9 months later", non sulla
+        # frase prima): altrimenti compare in anticipo
+        chip = str(sc.get("on_screen") or "")
+        if mine and chip:
+            fits = [b for b in mine if _chip_fits(chip, b["text"])]
+            (fits or mine)[0]["on_screen"] = chip
+        beats.extend(mine)
     # una frase finale troppo corta si attacca alla precedente
     if len(beats) > 1 and len(beats[-1]["text"].split()) < 3:
         last = beats.pop()
@@ -926,10 +987,19 @@ _PEOPLE = re.compile(r"\b((?i:wom[ae]n|girls?|lady|ladies|m[ae]n|boys?|person|pe
                      r"senators?|lawyers?|participants?|fans?|customers?|buyers?|family|families|hikers?|climbers?|"
                      r"explorers?|soldiers?|sailors?|crew|figures?|silhouettes?|redhead|"
                      r"donn[ae]|ragazz[aeio]|uom[oi]ni|uomo|person[ae]|bambin[aeio]|gente|folla|studenti|"
-                     r"partecipanti|scienziat[aeio]|escursionist[aei]|esplorator[ei]|lui|lei|tu|you))\b")
+                     r"partecipanti|scienziat[aeio]|escursionist[aei]|esplorator[ei]|lui|lei))\b")
+# "you"/"tu" è lo spettatore, non qualcuno da mostrare: per quelle frasi l'oggetto (l'estratto conto), non una modella
 # una frase "parla di persone" anche con un mestiere o un gruppo qualsiasi (geologists, investigators, i soviet...):
 # qui si sbaglia volentieri per eccesso, al massimo si lascia passare una persona in più
-_HUMANISH = re.compile(r"\b\w{3,}(ers|ists|ians|ors|ists|eers|ant|ants|ent|ents|isti|iste|ori|tori|trici)\b", re.I)
+# -ant/-ent solo per mestieri veri: "statement", "payment", "moment" non sono persone (e lasciavano entrare la modella)
+_HUMANISH = re.compile(r"\b(?!(?:numbers|letters|papers|others|waters|centers|layers|fibers|computers|containers|towers|"
+                       r"meters|filters|chambers|members|doors|floors|colors|errors|factors|sensors|motors|mirrors|"
+                       r"monitors|corridors|interiors|sectors|rumors|tremors|vapors|odors|flavors|colori|valori|"
+                       r"motori|settori|errori|sensori|odori|rumori|fattori)\b)"
+                       r"\w{3,}(ers|ists|ians|ors|eers|isti|iste|ori|tori|trici)\b"
+                       r"|\b(president|resident|agent|patient|immigrant|merchant|servant|tenant|assistant|applicant|"
+                       r"client|parent|sergeant|lieutenant|accountant|consultant|attendant|defendant|occupant|"
+                       r"inhabitant|migrant|peasant|presidente|agente|paziente|cliente|genitori)s?\b", re.I)
 
 
 def _repeats(lines: List[str]) -> List[Tuple[str, str]]:
@@ -970,6 +1040,13 @@ _NUM_WORDS = {str(i): ws for i, ws in {
     12: ("twelve", "dodici"), 20: ("twenty", "venti"), 23: ("twenty-three", "ventitré", "ventitre"),
     30: ("thirty", "trenta"), 32: ("thirty-two", "trentadue"), 40: ("forty", "quaranta"), 50: ("fifty", "cinquanta"),
     80: ("eighty", "ottanta"), 100: ("hundred", "cento")}.items()}
+
+
+def _chip_fits(chip: str, text: str) -> bool:
+    if re.search(r"\d", chip):
+        return _numbers_spoken(chip, text)
+    stems = {w[:5] for w in _norm(chip).split() if len(w) > 3}
+    return bool(stems & {w[:5] for w in _norm(text).split() if len(w) > 3})
 
 
 def _about_people(text: str) -> bool:
