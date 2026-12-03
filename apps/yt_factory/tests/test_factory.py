@@ -1141,3 +1141,39 @@ def test_visual_qa_rejects_a_model_even_when_vision_says_match(tmp_path, monkeyp
     assert "no people" in prompts[0]
     assert assets[2]["image"].name == "hikers.jpg"  # la frase parla di persone: restano
     f.db.close()
+
+
+def test_on_screen_numbers_must_be_spoken():
+    sc = pipeline.clean_scenes([{"text": "Each hearer registered a different pitch.", "on_screen": "0.5-2 Hz"},
+                                {"text": "Welles a ventitré anni diventò famoso.", "on_screen": "23 anni"},
+                                {"text": "In 1938 the broadcast aired.", "on_screen": "1938"}])
+    assert [s["on_screen"] for s in sc] == ["", "23 anni", "1938"]
+
+
+def test_visual_qa_does_not_keep_garbled_text_as_a_near_miss(tmp_path, monkeypatch):
+    s = _settings(tmp_path)
+
+    class Brain(OfflineBrain):
+        async def ask_vision(self, prompt, image, *, schema, max_tokens=0):
+            if "desk" in str(image):
+                return {"match": True, "shows": "AI revenue chart on a desk"}
+            return {"match": False, "garbled_text": True, "shows": "AI revenue magazine with garbled title"}
+
+    f = pipeline.Factory(s, brain=Brain())
+
+    async def fake_ai(http, prompt, style, fmt, seed, cache):
+        return tmp_path / f"mag{seed}.jpg"
+
+    monkeypatch.setattr(pipeline.visuals, "ai_image", fake_ai)
+    assets = [{"image": tmp_path / "desk.jpg"}, {"image": tmp_path / "mag.jpg"}]
+
+    async def go():
+        import httpx
+        async with httpx.AsyncClient() as f.http:
+            await f.visual_qa(s.channel("money"), [{"text": "AI revenue did not budge."},
+                                                   {"text": "Most companies saw zero AI revenue."}],
+                              {}, assets, "short", 1)
+
+    asyncio.run(go())
+    assert assets[1]["image"].name == "desk.jpg"
+    f.db.close()

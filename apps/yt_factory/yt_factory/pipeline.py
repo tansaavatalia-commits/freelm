@@ -770,8 +770,9 @@ class Factory:
                 # una ragazza-modella comparsa dal nulla ("le ondulazioni dell'oceano"): via, meglio la scena vicina
                 a.update(image=None, image2=None, photo=False, credit="")
                 stats["intruders"] = stats.get("intruders", 0) + 1
-            elif not want & {w[:5] for w in _norm(shows).split() if len(w) > 3}:
-                failed.append(i)
+            elif v.get("garbled_text") in (True, "true", "yes") or not want & {w[:5] for w in _norm(shows).split()
+                                                                                if len(w) > 3}:
+                failed.append(i)  # scritte finte ("Humvess" su una rivista) o immagine estranea: la scena vicina
             misses.append(f"{i}: {str(v.get('shows') or '?')[:60]}")
 
         good: set = set()
@@ -880,7 +881,10 @@ def clean_scenes(scenes: Any, hook: str = "") -> List[Dict[str, Any]]:
         kept = [x for x in sentences if not (re.search(r"[A-Za-zÀ-ÿ]{2}", x) and x == x.upper() and len(x.split()) <= 4)]
         text = re.sub(r"\s+", " ", " ".join(kept)).strip()
         if text:
-            out.append({**sc, "text": text, "on_screen": str(sc.get("on_screen") or "")[:28]})
+            chip = str(sc.get("on_screen") or "")[:28]
+            if not _numbers_spoken(chip, text):  # "0.5-2 HZ" in sovrimpressione senza che nessuno lo dica: via
+                chip = ""
+            out.append({**sc, "text": text, "on_screen": chip})
     if hook and out and not _norm(out[0]["text"]).startswith(_norm(hook)[:25]):
         first = [w for w in _norm(out[0]["text"]).split() if len(w) > 3]
         hook_words = set(_norm(hook).split())
@@ -919,6 +923,30 @@ _PEOPLE = re.compile(r"\b((?i:wom[ae]n|girls?|lady|ladies|m[ae]n|boys?|person|pe
 # una frase "parla di persone" anche con un mestiere o un gruppo qualsiasi (geologists, investigators, i soviet...):
 # qui si sbaglia volentieri per eccesso, al massimo si lascia passare una persona in più
 _HUMANISH = re.compile(r"\b\w{3,}(ers|ists|ians|ors|ists|eers|ant|ants|ent|ents|isti|iste|ori|tori|trici)\b", re.I)
+
+
+def _numbers_spoken(chip: str, text: str) -> bool:
+    """Ogni cifra di una scritta in sovrimpressione è detta nella scena (anche in lettere: "ventitré" per 23)."""
+    nums = re.findall(r"\d+", chip)
+    if not nums:
+        return True
+    spoken = set(re.findall(r"\d+", text))
+    low = text.lower()
+    for n in nums:
+        if n in spoken or re.search(rf"\b{n}\b", text):
+            continue
+        words = _NUM_WORDS.get(n)
+        if not words or not any(w in low for w in words):
+            return False
+    return True
+
+
+_NUM_WORDS = {str(i): ws for i, ws in {
+    1: ("one", "uno", "una", "un "), 2: ("two", "due"), 3: ("three", "tre"), 4: ("four", "quattro"), 5: ("five", "cinque"),
+    6: ("six", "sei"), 7: ("seven", "sette"), 8: ("eight", "otto"), 9: ("nine", "nove"), 10: ("ten", "dieci"),
+    12: ("twelve", "dodici"), 20: ("twenty", "venti"), 23: ("twenty-three", "ventitré", "ventitre"),
+    30: ("thirty", "trenta"), 32: ("thirty-two", "trentadue"), 40: ("forty", "quaranta"), 50: ("fifty", "cinquanta"),
+    80: ("eighty", "ottanta"), 100: ("hundred", "cento")}.items()}
 
 
 def _about_people(text: str) -> bool:
