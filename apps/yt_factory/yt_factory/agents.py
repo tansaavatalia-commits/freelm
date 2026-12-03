@@ -228,7 +228,8 @@ ART_DIRECTOR = Agent(
     "an object, the aftermath at a distance or the investigators instead (graphic images get Shorts age-restricted "
     "and demonetized). Every person is fully clothed in ordinary, modest clothing for the setting (no bare "
     "shoulders, cleavage, swimwear or underwear) and never posed like a model: suggestive images get Shorts "
-    "restricted. Keep every person's sex and era as the line says: 'he', 'his', 'man' is a man, never a woman.",
+    "restricted. Picture what the line MEANS, never an idiom word by word ('pick up the tab' = a person paying a restaurant bill, not "
+    "someone picking something up; 'a red flag' = a warning sign in context). Keep every person's sex and era as the line says: 'he', 'his', 'man' is a man, never a woman.",
     '{"shots": [{"scene": 0, "subject": "what must be visible", "photo_query": "", '
     '"image_prompt": "literal description, then short style", "stock_query": "..."}]}',
     max_tokens=6000, temperature=0.5,

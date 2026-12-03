@@ -921,6 +921,11 @@ def test_initials_do_not_split_sentences():
                                           "They found them in blue-collar neighborhoods."]
 
 
+def test_exclamation_inside_a_name_does_not_split():
+    beats = pipeline.split_beats([{"text": "The Wow! signal lasted 72 seconds. Nobody heard it again.", "on_screen": ""}])
+    assert [b["text"] for b in beats] == ["The Wow! signal lasted 72 seconds.", "Nobody heard it again."]
+
+
 def test_proper_name_for_second_search():
     from yt_factory import factcheck
 
@@ -951,3 +956,36 @@ def test_article_notes_follows_redirect_and_uses_exact_title(monkeypatch):
     notes, missing = asyncio.run(go())
     assert notes.startswith("### False memory (Wikipedia en)") and "bystander" in notes
     assert missing == ""
+
+
+def test_broad_topics_are_tried_last():
+    assert pipeline._BROAD.search("The Science Behind Why We Overspend")
+    assert pipeline._BROAD.search("Why we overspend after payday")
+    assert not pipeline._BROAD.search("The 1968 Darley-Latane smoke-filled room experiment")
+    assert not pipeline._BROAD.search("Taos Hum: one mystery, many causes")
+
+
+def test_visual_qa_reuses_neighbour_when_image_still_wrong(tmp_path, monkeypatch):
+    s = _settings(tmp_path)
+
+    class Brain(OfflineBrain):
+        async def ask_vision(self, prompt, image, *, schema, max_tokens=0):
+            return {"match": "puppy" not in str(image), "shows": "a puppy"}
+
+    f = pipeline.Factory(s, brain=Brain())
+
+    async def fake_ai(http, prompt, style, fmt, seed, cache):
+        return tmp_path / f"puppy{seed}.jpg"
+
+    monkeypatch.setattr(pipeline.visuals, "ai_image", fake_ai)
+    assets = [{"image": tmp_path / "bill.jpg"}, {"image": tmp_path / "puppy.jpg"}]
+
+    async def go():
+        import httpx
+        async with httpx.AsyncClient() as f.http:
+            await f.visual_qa(s.channel("money"), [{"text": "The bill arrives."}, {"text": "You pick up the tab."}],
+                              {}, assets, "short", 1)
+
+    asyncio.run(go())
+    assert assets[1]["image"].name == "bill.jpg"
+    f.db.close()

@@ -215,7 +215,8 @@ class Factory:
         if vague:
             _log(ch.id, "creative", f"scartati {len(vague)} concetti vaghi: {'; '.join(str(c['topic'])[:50] for c in vague)}")
         fresh: List[Dict[str, Any]] = []
-        for c in sorted(concepts, key=lambda c: -_num(c.get("viral_score"))):
+        # un tema generico ("The Science Behind Why We Overspend") va in fondo: prima le storie specifiche
+        for c in sorted(concepts, key=lambda c: (bool(_BROAD.search(str(c["topic"]))), -_num(c.get("viral_score")))):
             if not any(_similar(c["topic"], t) for t in recent + [f["topic"] for f in fresh]):
                 fresh.append(c)
         _log(ch.id, "creative", f"{len(fresh)} concetti originali (scartate {len(concepts) - len(fresh)} ripetizioni)")
@@ -721,6 +722,7 @@ class Factory:
                 return
             if passes(v):
                 stats["ok"] += 1
+                good.add(i)
                 return
             if a.get("photo") and a.get("image2"):  # foto reale fuori tema: c'è già l'immagine AI della frase
                 a.update(image=a["image2"], image2=None, photo=False, credit="")
@@ -740,19 +742,33 @@ class Factory:
                 if v2 is None or passes(v2):
                     a.update(image=new, photo=False, credit="")
                     stats["fixed"] += 1
+                    if v2 is not None:
+                        good.add(i)
                     return
                 v = v2
             if unsafe(v):  # un'immagine sanguinosa o provocante non va in onda: meglio quella della scena vicina
                 a.update(image=None, image2=None, photo=False, credit="")
                 stats["removed"] += 1
                 return
-            stats["failed"] = stats.get("failed", 0) + 1  # resta la migliore disponibile: l'originale
+            stats["failed"] = stats.get("failed", 0) + 1
+            failed.append(i)
             misses.append(f"{i}: {str(v.get('shows') or '?')[:60]}")
 
+        good: set = set()
+        failed: List[int] = []
         await asyncio.gather(*(check(i, a) for i, a in enumerate(assets)), return_exceptions=True)
+        # un'immagine bocciata anche dopo i rifacimenti (un cucciolo per "you pick up the tab") non va in onda: meglio
+        # ripetere l'immagine verificata della scena accanto (al massimo 2 scene di distanza)
+        for i in failed:
+            near = sorted((j for j in good if abs(j - i) <= 2), key=lambda j: abs(j - i))
+            if near:
+                src = assets[near[0]]
+                assets[i].update(image=src.get("image"), image2=None, photo=bool(src.get("photo")),
+                                 credit=src.get("credit", ""))
+                stats["reused"] = stats.get("reused", 0) + 1
         _log(ch.id, "art", f"verifica visiva: {stats['ok']} immagini corrispondono alla frase, {stats['fixed']} rifatte, "
                            f"{stats['unchecked']} non verificabili, {stats['removed']} tolte (cruente/provocanti), "
-                           f"{stats.get('failed', 0)} ancora imperfette" + (f" [{'; '.join(misses)}]" if misses else ""))
+                           f"{stats.get('failed', 0)} ancora imperfette ({stats.get('reused', 0)} sostituite dalla scena vicina)" + (f" [{'; '.join(misses)}]" if misses else ""))
 
     def description(self, ch: Channel, seo: Dict[str, Any], fmt: str, credits: Optional[List[str]] = None) -> str:
         body = str(seo.get("description", "")).strip()
@@ -825,7 +841,7 @@ def _public(concept: Dict[str, Any]) -> Dict[str, Any]:
 
 
 # fine frase, ma non dopo un'iniziale o un titolo ("Thomas J. Stanley", "Dr. Watt", "U.S. Army")
-_SENT_END = re.compile(r"(?<!\b[A-Z]\.)(?<!\bMr\.)(?<!\bMs\.)(?<!\bDr\.)(?<!\bSt\.)(?<!\bMrs\.)(?<!\bvs\.)(?<=[.!?…])\s+")
+_SENT_END = re.compile(r"(?<!\b[A-Z]\.)(?<!\bMr\.)(?<!\bMs\.)(?<!\bDr\.)(?<!\bSt\.)(?<!\bMrs\.)(?<!\bvs\.)(?<=[.!?…])\s+(?=[\"'“‘(«¿¡]?[A-Z0-9À-ÖØ-Þ])")  # "The Wow! signal": niente taglio prima di una minuscola
 
 
 def clean_scenes(scenes: Any, hook: str = "") -> List[Dict[str, Any]]:
@@ -869,6 +885,10 @@ def split_beats(scenes: List[Dict[str, Any]], min_words: int = 6) -> List[Dict[s
     return beats
 
 
+_BROAD = re.compile(r"^\s*(the\s+)?(science|psychology|truth|secrets?|history|power|art|math)\s+(behind|of)\b"
+                    r"|^\s*why\s+(we|people|you|most)\b|^\s*how\s+.{0,40}\bworks?\b"
+                    r"|^\s*(la\s+)?(scienza|psicologia|verità|storia)\s+(dietro|del|della|di)\b|^\s*perché\s+(noi|la gente)\b",
+                    re.I)
 _VAGUE = re.compile(r"\b(a|an|one|some)\s+(famous|popular|well-known|major|big|certain|viral|hit|top)\b"
                     r"|\bun[ao']?\s*(famos|popolar|cert|celebre|nota\b|noto\b)", re.I)
 
