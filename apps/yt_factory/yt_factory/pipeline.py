@@ -486,6 +486,9 @@ class Factory:
             for line in _meta_lines(spoken):  # il pubblico sente la storia, non il nostro fact-checking
                 wrong.append({"claim": line, "verdict": "false",
                               "fix": "delete this line: never talk about sources, records or what is (not) established"})
+            for line in _cliches(spoken):  # "Debate continues to this day": riempitivo che non dice niente
+                wrong.append({"claim": line, "verdict": "false", "soft": True,
+                              "fix": "delete this filler cliché or replace it with a concrete detail from the notes"})
             for bit in _spelled_numbers(spoken):
                 wrong.append({"claim": bit, "verdict": "false", "soft": True,
                               "fix": "write numbers, years and units as digits/symbols (1977, 345 kV) or drop the jargon"})
@@ -1157,6 +1160,16 @@ _SPELLED = re.compile(
 def _spelled_numbers(text: str) -> List[str]:
     """Anni e unità scritti in lettere ("nineteen seventy-seven", "kay-vee"): sottotitoli illeggibili, cifre non verificabili."""
     return [m.group(0) for m in _SPELLED.finditer(text)]
+
+
+_CLICHE = re.compile(r"\b(continues? to this day|(remains?|is still) (a|an) (mystery|enigma|unsolved)|"
+                     r"no one (knows|will ever know) for sure|only time will tell|"
+                     r"ancora oggi (si discute|è un mistero|resta un mistero)|(rimane|resta) (un|tuttora un) (mistero|enigma)|"
+                     r"nessuno (lo )?saprà mai)", re.I)
+
+
+def _cliches(text: str) -> List[str]:
+    return [s.strip() for s in _SENT_END.split(text) if _CLICHE.search(s)]
 
 
 def _meta_lines(text: str) -> List[str]:

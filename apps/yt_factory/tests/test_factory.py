@@ -1324,3 +1324,8 @@ def test_image_prompts_never_name_what_must_not_appear():
     assert empty and "people" not in out and "calendar" in out
     out, empty = visuals.positive_prompt("lighthouse keepers at a table, no text, no writing")
     assert not empty and "text" not in out and "keepers" in out
+
+
+def test_filler_cliches_are_flagged():
+    t = "Sweden logged 2,000 sightings. Debate over their origins continues to this day. Il caso rimane un mistero."
+    assert len(pipeline._cliches(t)) == 2 and not pipeline._cliches("Sweden logged 2,000 sightings.")

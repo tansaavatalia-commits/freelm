@@ -124,7 +124,8 @@ async def ai_image(http: httpx.AsyncClient, prompt: str, style: str, fmt: str, s
     # c'è; la clausola sui vestiti solo se nel prompt c'è davvero una persona (prima la chiedeva per ogni tazza)
     safe = ("deserted, unoccupied, still life" if empty or not _HUMAN.search(head)
             else "fully clothed in modest everyday clothing")
-    tail = f", {safe}, {'vertical' if fmt == 'short' else 'wide cinematic'} composition"
+    # "unbranded": una scarpa da ginnastica usciva con lo swoosh Nike (marchio altrui in un video monetizzato)
+    tail = f", {safe}, generic unbranded objects, {'vertical' if fmt == 'short' else 'wide cinematic'} composition"
     # la clausola di sicurezza non deve mai cadere col taglio a 600 caratteri: si accorcia lo stile, poi il soggetto
     head = head[:420]
     full = f"{head}, {style}"[:600 - len(tail)] + tail
