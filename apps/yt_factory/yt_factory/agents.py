@@ -120,7 +120,9 @@ STORY_MINER = Agent(
 HOOK_LAB = Agent(
     "the Hook Lab", "creative desk",
     "You write the first line of a Short: it must stop the scroll in under 2 seconds. Mix mechanisms: bold claim, "
-    "curiosity gap, direct 'you' address, counter-intuitive fact, visual tease, stakes. Max 14 words each.",
+    "curiosity gap, direct 'you' address, counter-intuitive fact, visual tease, stakes. Max 14 words each. "
+    "State the surprising fact itself; never argue with a claim the viewer never heard ('The 401(k) didn't prove "
+    "saving first beats budgeting' is a rebuttal of nothing) and never open on a legend you then deny.",
     '{"hooks": ["hook 1", "hook 2", "..."]}',
     temperature=1.0,
 )

@@ -68,6 +68,10 @@ def validate(card: Dict[str, Any], scene_text: str) -> Optional[Dict[str, Any]]:
             return None
         if len(value.strip()) > 24:  # troppo lungo per la cifra grande: meglio nessuna card che "per secon"
             return None
+        if re.search(r"\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|genn|febbr|magg|giu|lug|ago|sett|ott|"
+                     r"dic)[a-z]*\.?\s+\d|\d\s+(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec|genn|febbr|magg|giu|"
+                     r"lug|ago|sett|ott|dic)", value, re.I):  # una data non "conta" (November 1... 6, 1978)
+            return None
         if re.fullmatch(r"\s*(1[0-9]|20)\d\d\s*", value):  # un anno non è una cifra da far "contare" (143... 2009)
             return None
         # etichetta e sottotitolo descrivono la FRASE in cui compare la cifra ("5 secondi" + "in gruppo" era il

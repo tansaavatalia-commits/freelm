@@ -1068,3 +1068,10 @@ def test_stat_card_label_must_describe_its_own_sentence():
 def test_men_are_dressed_too():
     from yt_factory import visuals
     assert "fully dressed" in visuals.safe_prompt("a man gazes at the smoke")
+
+
+def test_dates_are_not_counting_stats():
+    from yt_factory import motion
+    scene = "On November 6, 1978, Congress enacted Section 401(k)."
+    assert motion.validate({"kind": "stat", "value": "November 6, 1978", "label": "Congress enacted"}, scene) is None
+    assert motion.validate({"kind": "stat", "value": "15 dicembre 1900", "label": "x"}, "Il 15 dicembre 1900 x.") is None
