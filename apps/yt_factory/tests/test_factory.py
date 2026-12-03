@@ -1280,3 +1280,39 @@ def test_stock_clip_with_a_stranger_is_dropped(tmp_path, monkeypatch):
     asyncio.run(go())
     assert assets[0]["stock"] is None and assets[0]["image"].name == "bridge.jpg"
     f.db.close()
+
+
+def test_greedy_cutter_cannot_leave_a_skeleton(tmp_path):
+    s = _settings(tmp_path)
+
+    class Brain(OfflineBrain):
+        async def ask_json(self, system, user, *, schema, **k):
+            if '"delete"' in schema:
+                return {"delete": list(range(1, 9))}  # 157 -> 74: toglie tutto il centro
+            return await super().ask_json(system, user, schema=schema, **k)
+
+    f = pipeline.Factory(s, brain=Brain())
+    filler = " ".join(["word"] * 12)
+    scenes = [{"text": "The hook line.", "on_screen": ""}] + \
+        [{"text": f"Fact {k} is here {filler}.", "on_screen": ""} for k in range(1, 9)] + \
+        [{"text": "The last line.", "on_screen": ""}]
+    out = asyncio.run(f.trim(s.channel("money"), scenes, "#1"))
+    words = sum(len(x["text"].split()) for x in out)
+    assert 73 <= words <= 118  # resta una storia, non solo hook + chiusura
+    f.db.close()
+
+
+def test_unsourced_claim_is_cut_out_not_rewritten():
+    scenes = [{"text": "Star Dust vanished over the Andes in 1947.", "on_screen": "1947"},
+              {"text": "Its last Morse word was STENDEC, sent four minutes before landing. "
+                       "Locals later reported 50 strange lights over the glacier.", "on_screen": "50 LIGHTS"},
+              {"text": "In 1998 climbers found engine parts on Tupungato glacier.", "on_screen": ""},
+              {"text": "The ice had carried the wreck down for half a century.", "on_screen": ""},
+              {"text": "So what did STENDEC mean?", "on_screen": ""}]
+    out, n = pipeline._excise(scenes, ["the number '50'", "Locals reported strange lights over the glacier"], min_words=20)
+    text = " ".join(x["text"] for x in out)
+    assert n == 1 and "lights" not in text and "STENDEC, sent four minutes" in text
+    assert out[1]["on_screen"] == ""  # la scritta "50" non resta senza la frase che la dice
+    # una falsità nell'hook o nella chiusura non si toglie: lì serve la riscrittura
+    assert pipeline._excise(scenes, ["Star Dust vanished over the Andes in 1947"], min_words=20) is None
+    assert pipeline._excise(scenes, ["something nobody said at all here"], min_words=20) is None

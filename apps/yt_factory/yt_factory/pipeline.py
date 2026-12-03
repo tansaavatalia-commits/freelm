@@ -322,7 +322,8 @@ class Factory:
                                 f"({' vs '.join(str(_score(r.get('score'))) for r in reviews)})")
         return drafts[best], reviews[best]
 
-    async def trim(self, ch: Channel, scenes: List[Dict[str, Any]], tag: str, limit: int = 118) -> List[Dict[str, Any]]:
+    async def trim(self, ch: Channel, scenes: List[Dict[str, Any]], tag: str, limit: int = 118,
+                   floor: int = 88) -> List[Dict[str, Any]]:
         """Short troppo lungo: il Cutter sceglie le frasi da TOGLIERE (non può aggiungere né riscrivere); se non basta,
         via le frasi più lunghe senza cifre. Prima frase (hook) e ultima (chiusura) restano sempre."""
         sents = [(si, x) for si, sc in enumerate(scenes) for x in _SENT_END.split(str(sc.get("text", "")).strip()) if x]
@@ -332,11 +333,14 @@ class Factory:
         keep = set(range(len(sents)))
         try:
             numbered = "\n".join(f"{k}. ({len(x.split())} words) {x}" for k, (_, x) in enumerate(sents))
-            r = await A.CUTTER.run(self.brain, ch, f"Total: {words} words. Target: at most {limit} words.\n{numbered}")
+            r = await A.CUTTER.run(self.brain, ch, f"Total: {words} words. Target: {floor}-{limit} words "
+                                                   f"(never below {floor}).\n{numbered}")
             for k in r.get("delete") or []:
                 k = int(_num(k))
                 if 0 < k < len(sents) - 1:
                     keep.discard(k)
+            if sum(len(sents[k][1].split()) for k in keep) < floor:  # 157 -> 74: resta uno scheletro, non una storia
+                keep = set(range(len(sents)))
         except Exception:  # noqa: BLE001 - il taglio deterministico qui sotto basta comunque
             pass
 
@@ -345,6 +349,8 @@ class Factory:
         while total() > limit and len(keep) > 4:
             mid = [k for k in keep if 0 < k < len(sents) - 1]
             k = max(mid, key=lambda k: (not re.search(r"\d", sents[k][1]), len(sents[k][1].split())))
+            if total() - len(sents[k][1].split()) < floor - 15:
+                break
             keep.discard(k)
         out: List[Dict[str, Any]] = []
         for si, sc in enumerate(scenes):
@@ -490,6 +496,14 @@ class Factory:
             if fmt == "short" and words > 125:
                 wrong.append({"claim": f"{words} spoken words", "verdict": "false", "soft": True,
                               "fix": "cut to 85-115 spoken words: drop the weakest beats, keep hook, twist and payoff"})
+            bad = [w for w in wrong if not w.get("soft") and w.get("claim") != "fact-check not executed"]
+            cut = _excise(script["scenes"], [str(w.get("claim", "")) for w in bad]) if bad else None
+            if cut and len(bad) == len([w for w in wrong if not w.get("soft")]):
+                # un copione da 9/10 non si butta per una frase senza fonte: si toglie la frase, non si riscrive
+                script["scenes"], n = cut
+                wrong = [w for w in wrong if w.get("soft") and not str(w.get("claim", "")).endswith("spoken words")]
+                review = {}
+                _log(ch.id, "quality", f"{tag} tolte {n} frasi non verificate invece di riscrivere")
             if not review or wrong:
                 review = await self.edit(ch, script, fmt, facts, _notes(concept))
             soft = [w for w in wrong if w.get("soft")]
@@ -1016,6 +1030,40 @@ def _repeats(lines: List[str]) -> List[Tuple[str, str]]:
                 out.append((a.strip(), b.strip()))
                 break
     return out
+
+
+def _excise(scenes: List[Dict[str, Any]], claims: List[str], min_words: int = 60) -> Optional[tuple]:
+    """Toglie le frasi che portano un'affermazione falsa o senza fonte: togliere non può inventare nulla.
+    Ritorna (scene, n_frasi_tolte) se TUTTE le affermazioni stanno in frasi centrali (mai hook né chiusura) e resta
+    una storia (>= 4 frasi, >= min_words parole); altrimenti None e si passa alla riscrittura."""
+    sents = [(si, x) for si, sc in enumerate(scenes) for x in _SENT_END.split(str(sc.get("text", "")).strip()) if x]
+    if not claims or len(sents) < 5:
+        return None
+    drop = set()
+    for claim in claims:
+        m = re.match(r"the number '([^']+)'", claim)
+        if m:
+            hits = [k for k, (_, x) in enumerate(sents) if re.search(rf"(?<![\d.,]){re.escape(m.group(1))}(?![\d])", x)]
+        else:
+            words = {w for w in _norm(claim).split() if len(w) > 3}
+            if not words:
+                return None
+            ov = [(len(words & {w for w in _norm(x).split() if len(w) > 3}) / len(words), k) for k, (_, x) in enumerate(sents)]
+            best, k = max(ov)
+            hits = [k] if best >= 0.5 else []
+        if not hits or any(k in (0, len(sents) - 1) for k in hits):
+            return None
+        drop.update(hits)
+    keep = [k for k in range(len(sents)) if k not in drop]
+    if len(keep) < 4 or sum(len(sents[k][1].split()) for k in keep) < min_words:
+        return None
+    out: List[Dict[str, Any]] = []
+    for si, sc in enumerate(scenes):
+        text = " ".join(x for k, (sj, x) in enumerate(sents) if sj == si and k in keep)
+        if text:
+            chip = str(sc.get("on_screen") or "")
+            out.append({**sc, "text": text, "on_screen": chip if _numbers_spoken(chip, text) else ""})
+    return out, len(drop)
 
 
 def _numbers_spoken(chip: str, text: str) -> bool:

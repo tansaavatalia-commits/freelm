@@ -233,7 +233,7 @@ ART_DIRECTOR = Agent(
     "price tags in different currencies, not a woman in an office). A named real person comes from a real photo: put "
     "their name in photo_query, and in the image_prompt show what they did, not their face (a 1938 radio studio "
     "microphone and script for Orson Welles, the man seen from behind at a distance), because an invented face of a "
-    "real person is a fake portrait. Vary the pictures: no two lines get the same composition. A nickname is not literal: 'Galloping Gertie' is the bridge itself, not a horse; show the thing it names. For a line addressed to the viewer ('you', 'your'), show a first-person "
+    "real person is a fake portrait. Vary the pictures: no two lines get the same composition. A nickname is not literal: 'Galloping Gertie' is the bridge itself, not a horse; show the thing it names. Never frame a document, logbook, letter, screen or sign so that its text fills the picture: image models write gibberish letters; show the object from a distance or at an angle, or show the place or thing the text is about instead. For a line addressed to the viewer ('you', 'your'), show a first-person "
     "point of view: the viewer's own hands holding or using the thing the line is about (e.g. 'first-person view of "
     "a man's hands holding a credit card statement over a kitchen table'), no face; image models turn 'a person' "
     "into a random young woman, so for any other unnamed person state sex, age, ethnicity and setting explicitly. Never generic mood shots (fog, silhouettes, empty corridors) unless the line describes them. "
