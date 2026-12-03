@@ -331,10 +331,11 @@ class Factory:
             if not claims:
                 return []
             # con le fonti già raccolte si verifica su quelle: decine di ricerche in meno (e niente limiti di Wikipedia)
-            sourced = [{"claim": c.get("claim", "")} for c in claims[:6]] if notes else \
+            sourced = [{"claim": c.get("claim", "")} for c in claims[:12]] if notes else \
                 await factcheck.gather_sources(self.http, claims)
             verdict = await A.FACT_JUDGE.run(self.brain, ch, f"Claims:\n{A.dumps(sourced)}\n\n"
-                                                             f"Encyclopedia source notes:\n{notes[:7000] or '(none)'}")
+                                                             f"Encyclopedia source notes:\n{notes[:12000] or '(none)'}",
+                                             model="openai|large")
         except Exception as e:
             _log(ch.id, "quality", f"{tag} fact-check non riuscito ({e}): lo script non può essere approvato")
             return None

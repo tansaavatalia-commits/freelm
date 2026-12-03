@@ -180,8 +180,11 @@ FACT_EXTRACT = Agent(
 FACT_JUDGE = Agent(
     "the Fact Checker", "quality desk",
     "Compare each claim with the encyclopedia excerpts provided. Mark a claim 'false' only if the sources clearly "
-    "contradict it, 'unverified' if they say nothing, 'ok' if they support it. For false or shaky claims give the "
-    "corrected wording.",
+    "contradict it, 'unverified' if they say nothing, 'ok' if they support it. Check the CONTEXT, not just the words: "
+    "a real number attached to the wrong group, condition, year or person is 'false' (e.g. the sources give 38% for "
+    "groups of three subjects and 10% with two passive confederates -> 'with two confederates it stays 38%' is false); "
+    "a detail the sources call a myth or legend stated as fact is 'false'; an exaggerated generalisation ('3 out of 4 "
+    "people deny reality') of a narrower finding is 'false'. For false or shaky claims give the corrected wording.",
     '{"results": [{"claim": "...", "verdict": "ok|unverified|false", "fix": "corrected wording or empty"}]}',
     max_tokens=3000, temperature=0.2,
 )
