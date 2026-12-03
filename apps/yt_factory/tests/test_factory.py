@@ -1329,3 +1329,9 @@ def test_image_prompts_never_name_what_must_not_appear():
 def test_filler_cliches_are_flagged():
     t = "Sweden logged 2,000 sightings. Debate over their origins continues to this day. Il caso rimane un mistero."
     assert len(pipeline._cliches(t)) == 2 and not pipeline._cliches("Sweden logged 2,000 sightings.")
+
+
+def test_real_photo_only_when_the_line_names_it():
+    assert not pipeline._names_in("Wow signal", "Seventy-two seconds. One narrowband burst.")
+    assert pipeline._names_in("Jerry Ehman printout", "Days later, Jerry Ehman circled 6EQUJ5 on the printout.")
+    assert not pipeline._names_in("Big Ear telescope", "It was so strong it broke the usual noise pattern.")

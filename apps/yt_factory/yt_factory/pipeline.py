@@ -697,7 +697,7 @@ class Factory:
                 # "a credit card only works if stores accept it")
                 prompt = re.sub(_PEOPLE, "", prompt)[:300] + ", the object or place only, empty scene, no people"
             pq = str(spec.get("photo_query") or "")
-            named = any(w in _norm(str(scene.get("text", ""))) for w in _norm(pq).split() if len(w) > 3)
+            named = _names_in(pq, str(scene.get("text", "")))
             photo, img, stock = await asyncio.gather(
                 visuals.real_photo(self.http, pq if named else "", fmt, cache, pick=i),
                 visuals.ai_image(self.http, prompt, ch.visual_style, fmt, vid * 100 + i, cache)
@@ -776,7 +776,7 @@ class Factory:
 
         def passes(v: Dict[str, Any], line: str = "", subject: str = "", photo: bool = False) -> bool:
             bad = unsafe(v) or v.get("garbled_text") in (True, "true", "yes")
-            if not photo and intruder(v, line, subject):
+            if intruder(v, line, subject):  # anche una foto vera: due signore su "più l'aria è umida" restano estranee
                 return False
             return v.get("match") in (True, "true", "yes") and not bad
 
@@ -1098,6 +1098,17 @@ def _chip_fits(chip: str, text: str) -> bool:
         return _numbers_spoken(chip, text)
     stems = {w[:5] for w in _norm(chip).split() if len(w) > 3}
     return bool(stems & {w[:5] for w in _norm(text).split() if len(w) > 3})
+
+
+def _names_in(query: str, text: str) -> bool:
+    """La foto reale si cerca solo se la frase nomina il soggetto: i nomi propri della query (Ehman, Big Ear) devono
+    comparire nella frase. "Wow signal" su "Seventy-two seconds" portava un manoscritto cinese da Wikimedia."""
+    names = [w for w in re.findall(r"\b[A-Z][\w'-]{3,}", query) if w.lower() not in {"what", "this", "that", "the"}]
+    low = _norm(text)
+    if names:
+        return all(_norm(w) in low for w in names[:2])
+    words = [w for w in _norm(query).split() if len(w) > 3]
+    return len(words) >= 2 and sum(w in low for w in words) >= 2
 
 
 def _about_people(text: str) -> bool:
