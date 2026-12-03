@@ -60,8 +60,9 @@ async def ai_image(http: httpx.AsyncClient, prompt: str, style: str, fmt: str, s
     if not prompt or os.environ.get("YTF_NO_AI_IMAGES"):
         return None
     cache.mkdir(parents=True, exist_ok=True)
-    full = f"{prompt}, {style}, no text, no watermark, vertical composition" if fmt == "short" \
-        else f"{prompt}, {style}, no text, no watermark, wide cinematic composition"
+    safe = "any people fully clothed in modest everyday clothing, no text, no watermark"
+    full = f"{prompt}, {style}, {safe}, vertical composition" if fmt == "short" \
+        else f"{prompt}, {style}, {safe}, wide cinematic composition"
     out = cache / f"ai_{hashlib.sha1(f'{fmt}:{seed}:{full}'.encode()).hexdigest()[:16]}.jpg"
     if out.exists():
         return out

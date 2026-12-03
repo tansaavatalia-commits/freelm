@@ -120,7 +120,10 @@ class Factory:
 
             async def worker(job: Dict[str, Any]) -> None:
                 async with sem:
-                    while (concept := await next_concept()) is not None:
+                    tries = 0
+                    # ogni concetto scartato brucia quota gratuita (testo e vista): oltre 6 si rimanda lo slot
+                    while tries < 6 and (concept := await next_concept()) is not None:
+                        tries += 1
                         try:
                             out = await self.produce(ch, concept, job["format"], job["slot"], day, insights)
                         except factcheck.SourcesUnavailable as e:  # senza fonti non si produce: si rimanda
@@ -654,24 +657,35 @@ class Factory:
         if ask is None or not self.s.ai_images:
             return
         sem = asyncio.Semaphore(3)
-        stats = {"ok": 0, "fixed": 0, "unchecked": 0}
+        stats = {"ok": 0, "fixed": 0, "unchecked": 0, "removed": 0}
+        down = [False]  # modello con vista esaurito: inutile aspettarlo per ogni immagine
+        misses: List[str] = []
         cache = self.s.data_dir / "media"
 
         async def verdict(img: Path, line: str, subject: str) -> Optional[Dict[str, Any]]:
             async with sem:
+                if down[0]:
+                    return None
                 v = await ask(f'Narration line heard while this image is on screen: "{line}"\n'
                               f'It should show: {subject or "what the line describes"}.\n'
                               "Does the image clearly show what the line is about (subject, era, action; people of the right sex, age "
                               "and period clothing; relatives such as a husband and wife are both adults)? Be strict: "
                               "generic mood images, wrong era or unrelated objects are NOT a match, and neither is a random "
                               "person (a model-like young woman, a stranger posing) when the line is not about that person. "
-                              "graphic = it shows corpses, wounds, blood or gore. garbled_text = it shows large "
+                              "graphic = it shows corpses, wounds, blood or gore. revealing = a person is nude, topless, in underwear "
+                              "or swimwear, shows bare shoulders/cleavage or poses suggestively. garbled_text = it shows large "
                               "fake or misspelled writing (AI gibberish on paper, signs, screens).",
                               img, schema=A.VISUAL_QA_SCHEMA)
-            return v if isinstance(v, dict) else None
+            if not isinstance(v, dict):
+                down[0] = True
+                return None
+            return v
+
+        def unsafe(v: Dict[str, Any]) -> bool:
+            return any(v.get(k) in (True, "true", "yes") for k in ("graphic", "revealing"))
 
         def passes(v: Dict[str, Any]) -> bool:
-            bad = any(v.get(k) in (True, "true", "yes") for k in ("graphic", "garbled_text"))
+            bad = unsafe(v) or v.get("garbled_text") in (True, "true", "yes")
             return v.get("match") in (True, "true", "yes") and not bad
 
         async def check(i: int, a: Dict[str, Any]) -> None:
@@ -707,11 +721,17 @@ class Factory:
                     stats["fixed"] += 1
                     return
                 v = v2
+            if unsafe(v):  # un'immagine sanguinosa o provocante non va in onda: meglio quella della scena vicina
+                a.update(image=None, image2=None, photo=False, credit="")
+                stats["removed"] += 1
+                return
             stats["failed"] = stats.get("failed", 0) + 1  # resta la migliore disponibile: l'originale
+            misses.append(f"{i}: {str(v.get('shows') or '?')[:60]}")
 
         await asyncio.gather(*(check(i, a) for i, a in enumerate(assets)), return_exceptions=True)
         _log(ch.id, "art", f"verifica visiva: {stats['ok']} immagini corrispondono alla frase, {stats['fixed']} rifatte, "
-                           f"{stats['unchecked']} non verificabili, {stats.get('failed', 0)} ancora imperfette")
+                           f"{stats['unchecked']} non verificabili, {stats['removed']} tolte (cruente/provocanti), "
+                           f"{stats.get('failed', 0)} ancora imperfette" + (f" [{'; '.join(misses)}]" if misses else ""))
 
     def description(self, ch: Channel, seo: Dict[str, Any], fmt: str, credits: Optional[List[str]] = None) -> str:
         body = str(seo.get("description", "")).strip()

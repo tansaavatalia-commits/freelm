@@ -683,6 +683,40 @@ def test_visual_qa_reverifies_and_falls_back_to_object_only(tmp_path, monkeypatc
     f.db.close()
 
 
+def test_visual_qa_removes_revealing_images_and_stops_when_vision_is_down(tmp_path, monkeypatch):
+    s = _settings(tmp_path)
+    calls = []
+
+    class Brain(OfflineBrain):
+        async def ask_vision(self, prompt, image, *, schema, max_tokens=0):
+            calls.append(str(image))
+            if "down" in str(image):
+                return None
+            return {"match": True, "revealing": True, "shows": "topless woman"}
+
+    f = pipeline.Factory(s, brain=Brain())
+
+    async def fake_ai(http, prompt, style, fmt, seed, cache):
+        return tmp_path / "again_bare.jpg"
+
+    monkeypatch.setattr(pipeline.visuals, "ai_image", fake_ai)
+    bare = [{"image": tmp_path / "bare.jpg"}, {"image": tmp_path / "desk.jpg"}]
+
+    async def go(assets, lines):
+        import httpx
+        async with httpx.AsyncClient() as f.http:
+            await f.visual_qa(s.channel("fatti"), [{"text": t} for t in lines], {}, assets, "short", 1)
+
+    asyncio.run(go(bare[:1], ["Il cervello sceglie la velocita."]))
+    assert bare[0]["image"] is None                                  # mai in onda: la riempie la scena vicina
+    assert pipeline.fill_gaps(bare)[0]["image"].name == "desk.jpg"
+    calls.clear()
+    seq = [{"image": tmp_path / f"down{i}.jpg"} for i in range(4)]
+    asyncio.run(go(seq, ["a", "b", "c", "d"]))
+    assert len(calls) <= 3                                           # vista esaurita: niente attese per ogni immagine
+    f.db.close()
+
+
 def test_scene_times_align_on_the_exact_words_spoken():
     # la voce legge "350" come una parola sola nel boundary ma la durata è lunga: conta la posizione nel testo
     scenes = [{"text": "An estimated 350 ships vanished."}, {"text": "The Mi'kmaq called it where the land ends."},

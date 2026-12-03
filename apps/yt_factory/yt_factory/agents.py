@@ -96,7 +96,7 @@ CONCEPTS = Agent(
     "a named event, place, person, study, law, phenomenon or concept. NEVER invent anecdotes about unnamed people "
     "('a teacher who...', 'a man who earned...'), case studies, experiments, documents, logs or statistics; for money "
     "topics use documented phenomena, studies, laws, historical events or well-known rules (e.g. 'the endowment effect', "
-    "'the Rule of 72', 'the 2009 CARD Act'). Never repeat a topic the channel already covered. Serve the channel's audience: an audience in the US needs US-relevant rules, laws, prices and institutions (no UK/EU laws unless the story is universal).",
+    "'the Rule of 72', 'the 2009 CARD Act'). Never repeat a topic the channel already covered. A whole field or theory ('why the brain prefers speed', 'cognitive psychology', 'what bias means') is NOT a concept: pick one dated event, experiment, person, place or object inside it (e.g. 'the 1968 Darley-Latane smoke-filled room'). Serve the channel's audience: an audience in the US needs US-relevant rules, laws, prices and institutions (no UK/EU laws unless the story is universal).",
     '{"concepts": [{"topic": "specific story, not a broad subject", "inspired_by": "demand/blueprint it serves", '
     '"upgrade": "why ours beats what exists", "twist": "the one-sentence surprise", "payoff": "the true reveal", '
     '"saturation": "low|medium|high", "search_query": "2-5 word encyclopedia query for the real subject", '
@@ -221,13 +221,15 @@ ART_DIRECTOR = Agent(
     "line mentions, else empty) and a 2-4 word 'stock_query'. No text, logos or real celebrities' faces in AI prompts. "
     "Never show dead bodies, corpses, wounds, blood or injuries, even when the line mentions death: show the place, "
     "an object, the aftermath at a distance or the investigators instead (graphic images get Shorts age-restricted "
-    "and demonetized).",
+    "and demonetized). Every person is fully clothed in ordinary, modest clothing for the setting (no bare "
+    "shoulders, cleavage, swimwear or underwear) and never posed like a model: suggestive images get Shorts "
+    "restricted.",
     '{"shots": [{"scene": 0, "subject": "what must be visible", "photo_query": "", '
     '"image_prompt": "literal description, then short style", "stock_query": "..."}]}',
     max_tokens=6000, temperature=0.5,
 )
 
-VISUAL_QA_SCHEMA = ('{"match": true, "graphic": false, "garbled_text": false, '
+VISUAL_QA_SCHEMA = ('{"match": true, "graphic": false, "revealing": false, "garbled_text": false, '
                     '"shows": "what the image actually shows, 8 words", '
                     '"fix_prompt": "if no match: a literal image prompt that would show the line"}')
 
