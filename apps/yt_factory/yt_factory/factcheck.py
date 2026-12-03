@@ -107,6 +107,30 @@ async def research_notes(http: httpx.AsyncClient, query: str, lang: str = "en", 
     return ""
 
 
+async def article_notes(http: httpx.AsyncClient, title: str, limit: int = 6000) -> str:
+    """Testo della voce inglese col titolo esatto scelto dall'ideatore ("Bystander effect"): la ricerca a parole
+    chiave su un concetto descrittivo porta a voci vicine ma sbagliate ("Esperimento" -> Michelson-Morley)."""
+    title = re.sub(r"\s+", " ", str(title or "")).strip()
+    if os.environ.get("YTF_OFFLINE") or not title or len(title) > 120:
+        return ""
+    key = title.replace(" ", "_")
+    for _ in range(2):  # una voce-redirect ("#REDIRECT [[Bystander effect]]") si segue una volta
+        try:
+            r = await _get(http, f"https://en.wikipedia.org/w/rest.php/v1/page/{key}", {"redirect": "no"})
+        except (httpx.HTTPError, SourcesUnavailable):
+            return ""
+        if r.status_code != 200:
+            return ""
+        data = r.json()
+        src = str(data.get("source", ""))
+        m = re.match(r"\s*#REDIRECT\s*\[\[([^\]|#]+)", src, re.I)
+        if not m:
+            text = clean_wikitext(src)[:limit]
+            return f"### {data.get('title') or title} (Wikipedia en)\n{text}" if len(text) > 200 else ""
+        key = m.group(1).strip().replace(" ", "_")
+    return ""
+
+
 def proper_name(topic: str) -> str:
     """La sequenza di parole maiuscole più lunga del concetto ("The 1908 Tunguska event..." -> "Tunguska")."""
     runs = re.findall(r"(?:\b[A-Z][\w'’-]+(?:\s+(?:of|de|di|del|la|von|van)\s+|\s+)?)+", topic)

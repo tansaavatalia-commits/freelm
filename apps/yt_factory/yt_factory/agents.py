@@ -100,6 +100,7 @@ CONCEPTS = Agent(
     '{"concepts": [{"topic": "specific story, not a broad subject", "inspired_by": "demand/blueprint it serves", '
     '"upgrade": "why ours beats what exists", "twist": "the one-sentence surprise", "payoff": "the true reveal", '
     '"saturation": "low|medium|high", "search_query": "2-5 word encyclopedia query for the real subject", '
+    '"wiki_title": "exact title of the English Wikipedia article about this exact subject, e.g. Bystander effect", '
     '"viral_score": 8}]}',
     temperature=0.9,
 )
@@ -154,6 +155,8 @@ SCRIPTWRITER = Agent(
     "the table'), never state it as fact: either drop it or make the myth itself the twist. "
     "Write numbers, years and times as digits (1977, 300 million, 8:34 PM); never spell them out or write units "
     "phonetically ('nineteen seventy-seven', 'kay-vee'): the voice reads digits correctly and subtitles show them. "
+    "Name things: never say 'this fee', 'this trick', 'one rule' or 'it' without naming exactly what it is by the "
+    "second line at the latest - a viewer left guessing scrolls away; a filler line ('What?', 'Here's why.') is wasted. "
     "Leave out technical jargon a viewer wouldn't know (kV ratings, part names) unless it IS the twist. "
     "on_screen is optional: use it only for a key number, name or the twist (max 3 words), otherwise an empty string.",
     '{"title_idea": "working title", "scenes": [{"text": "spoken line(s) for this beat", "on_screen": ""}], '

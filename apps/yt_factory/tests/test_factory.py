@@ -927,3 +927,27 @@ def test_proper_name_for_second_search():
     assert factcheck.proper_name("The Taos Hum: a sound many residents report") == "Taos Hum"
     assert factcheck.proper_name("The 1930s discovery of the Kensington Runestone—and the debate") == "Kensington Runestone"
     assert factcheck.proper_name("why people overspend on weddings") == ""
+
+
+def test_article_notes_follows_redirect_and_uses_exact_title(monkeypatch):
+    import httpx
+
+    from yt_factory import factcheck
+    monkeypatch.delenv("YTF_OFFLINE", raising=False)
+    body = "The bystander effect occurs when the presence of others discourages an individual from intervening. " * 4
+    pages = {"Mandela_effect": "#REDIRECT [[False memory]]", "False_memory": body}
+
+    def handler(req: httpx.Request) -> httpx.Response:
+        key = urllib.parse.unquote(req.url.path.rsplit("/", 1)[1])
+        if key not in pages:
+            return httpx.Response(404, json={})
+        return httpx.Response(200, json={"title": key.replace("_", " "), "source": pages[key]})
+
+    async def go():
+        factcheck._CACHE.clear()
+        async with httpx.AsyncClient(transport=httpx.MockTransport(handler)) as h:
+            return await factcheck.article_notes(h, "Mandela effect"), await factcheck.article_notes(h, "Nope")
+
+    notes, missing = asyncio.run(go())
+    assert notes.startswith("### False memory (Wikipedia en)") and "bystander" in notes
+    assert missing == ""

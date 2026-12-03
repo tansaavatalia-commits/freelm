@@ -360,8 +360,12 @@ class Factory:
         _log(ch.id, "creative", f"{tag} concetto: {concept['topic']}  (meglio perché: {concept.get('upgrade', '-')})")
         # fonti prima di scrivere: niente fonti = niente video (meglio scartare che inventare)
         try:
-            notes = await factcheck.research_notes(self.http, str(concept.get("search_query") or concept["topic"]),
-                                                   ch.language, pages=3 if fmt == "long" else 2)
+            # prima la voce esatta indicata dall'ideatore; la ricerca a parole chiave solo come ripiego
+            notes = await factcheck.article_notes(self.http, str(concept.get("wiki_title") or ""))
+            exact = bool(notes)
+            if not notes:
+                notes = await factcheck.research_notes(self.http, str(concept.get("search_query") or concept["topic"]),
+                                                       ch.language, pages=3 if fmt == "long" else 2)
         except factcheck.SourcesUnavailable:
             self.db.update_video(vid, status="failed", error="fonti non raggiungibili")
             raise
@@ -370,7 +374,7 @@ class Factory:
             _log(ch.id, "research", f"{tag} SCARTATO: nessuna fonte affidabile per questo concetto")
             return None
         query = str(concept.get("search_query") or "")
-        if notes and not factcheck.notes_on_topic(notes, query, str(concept["topic"])):
+        if notes and not exact and not factcheck.notes_on_topic(notes, query, str(concept["topic"])):
             # secondo tentativo col nome proprio del concetto ("Taos Hum", "Kensington Runestone"): la ricerca a frase
             # intera porta spesso a voci vicine ma sbagliate (Mantra, Humsaya)
             name = factcheck.proper_name(str(concept["topic"]))
@@ -381,7 +385,7 @@ class Factory:
                     alt = ""
                 if alt and factcheck.notes_on_topic(alt, name, str(concept["topic"])):
                     notes = alt
-        if notes and not factcheck.notes_on_topic(notes, query, str(concept["topic"])) and \
+        if notes and not exact and not factcheck.notes_on_topic(notes, query, str(concept["topic"])) and \
                 not factcheck.notes_on_topic(notes, factcheck.proper_name(str(concept["topic"])), str(concept["topic"])):
             self.db.update_video(vid, status="rejected", error="fonti fuori tema")
             _log(ch.id, "research", f"{tag} SCARTATO: le fonti trovate parlano d'altro ({', '.join(factcheck.source_titles(notes))})")
