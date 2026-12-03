@@ -710,8 +710,15 @@ class Factory:
         def unsafe(v: Dict[str, Any]) -> bool:
             return any(v.get(k) in (True, "true", "yes") for k in ("graphic", "revealing"))
 
-        def passes(v: Dict[str, Any]) -> bool:
+        def intruder(v: Dict[str, Any], line: str, subject: str) -> bool:
+            """Persone in un'immagine di una frase che non parla di persone (la ragazza dai capelli rossi per
+            "ossido di ferro: in pratica, ruggine"): anche se il modello con vista dice "match", non va in onda."""
+            return bool(_PEOPLE.search(str(v.get("shows") or ""))) and not _about_people(f"{line} {subject}")
+
+        def passes(v: Dict[str, Any], line: str = "", subject: str = "", photo: bool = False) -> bool:
             bad = unsafe(v) or v.get("garbled_text") in (True, "true", "yes")
+            if not photo and intruder(v, line, subject):
+                return False
             return v.get("match") in (True, "true", "yes") and not bad
 
         async def check(i: int, a: Dict[str, Any]) -> None:
@@ -724,7 +731,7 @@ class Factory:
             if v is None:
                 stats["unchecked"] += 1
                 return
-            if passes(v):
+            if passes(v, line, subject, bool(a.get("photo"))):
                 stats["ok"] += 1
                 good.add(i)
                 return
@@ -735,7 +742,7 @@ class Factory:
             # fino a due rifacimenti, ognuno RIVERIFICATO: il secondo mostra solo l'oggetto o il luogo, senza persone
             for attempt in range(2):
                 fix = str(v.get("fix_prompt") or shots.get(i, {}).get("image_prompt") or line)[:360]
-                if attempt == 1:
+                if attempt == 1 or not _about_people(f"{line} {subject}"):
                     fix = f"{subject or line}"[:300] + ", the object or place only, no people"
                 fix += ", no people injured, no bodies, no blood, no text, no writing"
                 new = await visuals.ai_image(self.http, fix, ch.visual_style, fmt, vid * 100 + i + 5000 + attempt * 1000,
@@ -743,7 +750,7 @@ class Factory:
                 if not new:
                     continue
                 v2 = await verdict(Path(new), line, subject)
-                if v2 is None or passes(v2):
+                if v2 is None or passes(v2, line, subject):
                     a.update(image=new, photo=False, credit="")
                     stats["fixed"] += 1
                     if v2 is not None:
@@ -759,7 +766,7 @@ class Factory:
             # che è comunque in tema; solo un'immagine estranea alla frase cede il posto alla scena vicina
             want = {w[:5] for w in _norm(f"{line} {subject}").split() if len(w) > 3}  # radice: senator ~ senate
             shows = str(v.get("shows") or "")
-            if _PEOPLE.search(shows) and not _PEOPLE.search(f"{line} {subject}") and not a.get("photo"):
+            if intruder(v, line, subject) and not a.get("photo"):
                 # una ragazza-modella comparsa dal nulla ("le ondulazioni dell'oceano"): via, meglio la scena vicina
                 a.update(image=None, image2=None, photo=False, credit="")
                 stats["intruders"] = stats.get("intruders", 0) + 1
@@ -903,11 +910,21 @@ def split_beats(scenes: List[Dict[str, Any]], min_words: int = 6) -> List[Dict[s
     return beats
 
 
-_PEOPLE = re.compile(r"\b(wom[ae]n|girls?|lady|ladies|m[ae]n|boys?|person|people|child(ren)?|kids?|crowd|"
+_PEOPLE = re.compile(r"\b((?i:wom[ae]n|girls?|lady|ladies|m[ae]n|boys?|person|people|child(ren)?|kids?|crowd|"
                      r"teenagers?|he|she|his|her|they|astronomers?|scientists?|keepers?|workers?|students?|"
-                     r"senators?|lawyers?|participants?|fans?|customers?|buyers?|family|families|"
+                     r"senators?|lawyers?|participants?|fans?|customers?|buyers?|family|families|hikers?|climbers?|"
+                     r"explorers?|soldiers?|sailors?|crew|figures?|silhouettes?|redhead|"
                      r"donn[ae]|ragazz[aeio]|uom[oi]ni|uomo|person[ae]|bambin[aeio]|gente|folla|studenti|"
-                     r"partecipanti|scienziat[aeio]|lui|lei|tu|you|[A-Z][a-z]+ [A-Z][a-z]+)\b")
+                     r"partecipanti|scienziat[aeio]|escursionist[aei]|esplorator[ei]|lui|lei|tu|you))\b")
+# una frase "parla di persone" anche con un mestiere o un gruppo qualsiasi (geologists, investigators, i soviet...):
+# qui si sbaglia volentieri per eccesso, al massimo si lascia passare una persona in più
+_HUMANISH = re.compile(r"\b\w{3,}(ers|ists|ians|ors|ists|eers|ant|ants|ent|ents|isti|iste|ori|tori|trici)\b", re.I)
+
+
+def _about_people(text: str) -> bool:
+    return bool(_PEOPLE.search(text) or _HUMANISH.search(text) or re.search(r"\b[A-Z][a-z]+ [A-Z][a-z]+\b", text))
+
+
 _BROAD = re.compile(r"^\s*(the\s+)?(science|psychology|truth|secrets?|history|power|art|math)\s+(behind|of)\b"
                     r"|^\s*why\s+(we|people|you|most)\b|^\s*how\s+.{0,40}\bworks?\b"
                     r"|^\s*(la\s+)?(scienza|psicologia|verità|storia)\s+(dietro|del|della|di)\b|^\s*perché\s+(noi|la gente)\b",

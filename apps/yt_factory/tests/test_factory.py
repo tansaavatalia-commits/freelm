@@ -1082,7 +1082,9 @@ def test_visual_qa_drops_people_who_do_not_belong(tmp_path, monkeypatch):
 
     class Brain(OfflineBrain):
         async def ask_vision(self, prompt, image, *, schema, max_tokens=0):
-            return {"match": "rock" in str(image), "shows": "a young woman in a white dress by the sea"}
+            if "rock" in str(image):
+                return {"match": True, "shows": "layered rock strata on a coast"}
+            return {"match": False, "shows": "a young woman in a white dress by the sea"}
 
     f = pipeline.Factory(s, brain=Brain())
 
@@ -1102,4 +1104,40 @@ def test_visual_qa_drops_people_who_do_not_belong(tmp_path, monkeypatch):
     asyncio.run(go())
     assert assets[1]["image"] is None
     assert pipeline.fill_gaps(assets)[1]["image"].name == "rock.jpg"
+    f.db.close()
+
+
+def test_visual_qa_rejects_a_model_even_when_vision_says_match(tmp_path, monkeypatch):
+    """Blood Falls: per "ossido di ferro: in pratica, ruggine" è andata in onda una ragazza dai capelli rossi."""
+    s = _settings(tmp_path)
+    prompts = []
+
+    class Brain(OfflineBrain):
+        async def ask_vision(self, prompt, image, *, schema, max_tokens=0):
+            if "rust" in str(image) or "falls" in str(image):
+                return {"match": True, "shows": "Rust-red iron deposits on ice"}
+            return {"match": True, "shows": "Woman with red hair in a white dress"}
+
+    f = pipeline.Factory(s, brain=Brain())
+
+    async def fake_ai(http, prompt, style, fmt, seed, cache):
+        prompts.append(prompt)
+        return tmp_path / f"rust{seed}.jpg"
+
+    monkeypatch.setattr(pipeline.visuals, "ai_image", fake_ai)
+    assets = [{"image": tmp_path / "falls.jpg"}, {"image": tmp_path / "redhead.jpg"},
+              {"image": tmp_path / "hikers.jpg"}]
+
+    async def go():
+        import httpx
+        async with httpx.AsyncClient() as f.http:
+            await f.visual_qa(s.channel("fatti"), [{"text": "Le Blood Falls scendono dal ghiacciaio."},
+                                                   {"text": "Si ossida: in pratica, ruggine."},
+                                                   {"text": "Nine experienced hikers fled into the cold."}],
+                              {}, assets, "short", 1)
+
+    asyncio.run(go())
+    assert assets[1]["image"].name.startswith("rust")  # rifatta, senza persone
+    assert "no people" in prompts[0]
+    assert assets[2]["image"].name == "hikers.jpg"  # la frase parla di persone: restano
     f.db.close()
