@@ -80,9 +80,13 @@ def validate(card: Dict[str, Any], scene_text: str) -> Optional[Dict[str, Any]]:
         c["points"] = [{"year": str(p["year"])[:12], "label": str(p.get("label") or "")[:40]} for p in pts]
     elif kind == "quote":
         text = str(card.get("text") or "")
-        if not text or not _words_ok(text, scene_text, 0.8):
+        author = str(card.get("author") or "").strip()
+        # solo una vera citazione: la scena la riporta tra virgolette e nomina chi l'ha detta (niente "— Olala")
+        if not text or not _words_ok(text, scene_text, 0.8) or not re.search('["\u201c\u201d\u00ab\u00bb]', scene_text):
             return None
-        c.update(text=text[:140], author=str(card.get("author") or "")[:50])
+        if not author or not _words_ok(author, scene_text, 1.0):
+            return None
+        c.update(text=text[:140], author=author[:50])
     if not _numbers_ok([c["title"]], scene_text):
         c["title"] = ""
     return c

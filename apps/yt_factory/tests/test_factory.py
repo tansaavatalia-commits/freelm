@@ -843,3 +843,20 @@ def test_year_is_not_a_counting_stat_card():
 
     assert validate({"kind": "stat", "value": "2009", "title": "CARD Act"}, "In 2009, Congress passed it.") is None
     assert validate({"kind": "stat", "value": "$80 billion", "title": "x"}, "Americans spent $80 billion.") is not None
+
+
+def test_quote_card_needs_a_real_quotation_and_its_author():
+    from yt_factory.motion import validate
+    real = 'Anton Philips: "Non ricadiamo nella palude delle lampadine longeve".'
+    card = {"kind": "quote", "text": "Non ricadiamo nella palude delle lampadine longeve", "author": "Anton Philips"}
+    assert validate(card, real)["author"] == "Anton Philips"
+    assert validate(dict(card, author="Olala"), real) is None                    # autore inventato
+    narration = "E questa stranezza racconta perché l'evoluzione non costruisce animali perfetti."
+    assert validate({"kind": "quote", "text": narration, "author": "Gould"}, narration) is None  # non è una citazione
+
+
+def test_vague_concepts_are_caught():
+    from yt_factory.pipeline import _VAGUE
+    assert _VAGUE.search("A famous music contract lawsuit that dragged on")
+    assert _VAGUE.search("Il caso di un famoso processo")
+    assert not _VAGUE.search("The 1925 Phoebus cartel")

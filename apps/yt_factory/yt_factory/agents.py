@@ -217,6 +217,8 @@ ART_DIRECTOR = Agent(
     "point of view: the viewer's own hands holding or using the thing the line is about (e.g. 'first-person view of "
     "a man's hands holding a credit card statement over a kitchen table'), no face; image models turn 'a person' "
     "into a random young woman, so for any other unnamed person state sex, age, ethnicity and setting explicitly. Never generic mood shots (fog, silhouettes, empty corridors) unless the line describes them. "
+    "Animals are shown as a real wildlife photograph of the exact species named (giant panda is not red panda), "
+    "natural pose and anatomy, never cartoon, cute 3D or standing like a human. "
     "Style words go last and stay short. Also give 'photo_query' (2-4 English words naming a real subject that the "
     "line mentions, else empty) and a 2-4 word 'stock_query'. No text, logos or real celebrities' faces in AI prompts. "
     "Never show dead bodies, corpses, wounds, blood or injuries, even when the line mentions death: show the place, "

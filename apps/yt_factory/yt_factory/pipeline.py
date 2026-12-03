@@ -210,6 +210,10 @@ class Factory:
         concepts = [c for c in items if isinstance(c, dict) and c.get("topic")]
         for c in concepts:  # alcuni modelli gratuiti mettono ogni parola tra apici: 'The' 'Secret' 'City'
             c["topic"] = re.sub(r"'([^'\s]+)'", r"\1", str(c["topic"])).strip(" '\"")
+        vague = [c for c in concepts if _VAGUE.search(str(c["topic"]))]  # "a famous lawsuit": nessuna voce da verificare
+        concepts = [c for c in concepts if c not in vague]
+        if vague:
+            _log(ch.id, "creative", f"scartati {len(vague)} concetti vaghi: {'; '.join(str(c['topic'])[:50] for c in vague)}")
         fresh: List[Dict[str, Any]] = []
         for c in sorted(concepts, key=lambda c: -_num(c.get("viral_score"))):
             if not any(_similar(c["topic"], t) for t in recent + [f["topic"] for f in fresh]):
@@ -838,6 +842,10 @@ def split_beats(scenes: List[Dict[str, Any]], min_words: int = 6) -> List[Dict[s
         last = beats.pop()
         beats[-1] = {**beats[-1], "text": beats[-1]["text"] + " " + last["text"]}
     return beats
+
+
+_VAGUE = re.compile(r"\b(a|an|one|some)\s+(famous|popular|well-known|major|big|certain|viral|hit|top)\b"
+                    r"|\bun[ao']?\s*(famos|popolar|cert|celebre|nota\b|noto\b)", re.I)
 
 
 def fill_gaps(assets: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
