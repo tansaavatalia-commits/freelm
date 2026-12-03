@@ -28,6 +28,9 @@ POLICY = """YouTube rules that protect monetization (always follow):
 - No mass-produced/repetitive content: every video must carry its own information and point of view.
 - Titles and thumbnails must keep their promise (no misleading clickbait).
 - No medical/financial misinformation, no personalized investment advice, no get-rich-quick promises.
+- No figures that change every year (tax thresholds, contribution limits, interest rates, prices) unless the source
+  states they are current for this year: encyclopedia numbers go stale and a wrong dollar figure is misinformation.
+  Prefer evergreen stories: money psychology, history, how a rule came to be, famous cases.
 - No hate, graphic violence, recent real crime victims, or content aimed at children.
 - Advertiser-friendly only: no sexual topics, genitals, body-size or sex-related statistics, no drugs, no
   suicide or self-harm (these get Shorts age-restricted or demonetized even when educational).
