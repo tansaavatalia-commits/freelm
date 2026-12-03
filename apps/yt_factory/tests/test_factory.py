@@ -993,7 +993,7 @@ def test_visual_qa_reuses_neighbour_when_image_still_wrong(tmp_path, monkeypatch
 
 def test_people_are_adults_and_candid():
     from yt_factory import visuals
-    assert "adults aged 25 to 60" in visuals.safe_prompt("students fill in a questionnaire as smoke enters")
+    assert "adults aged 35 to 60" in visuals.safe_prompt("students fill in a questionnaire as smoke enters")
     assert "candid" in visuals.safe_prompt("a young woman at a desk") and "young" not in visuals.safe_prompt("a young woman")
     assert "adults" not in visuals.safe_prompt("a radio telescope at night")
 
@@ -1053,7 +1053,7 @@ def test_visual_qa_keeps_a_near_miss_instead_of_a_neighbour(tmp_path, monkeypatc
 def test_no_children_in_ai_prompts():
     from yt_factory import visuals
     p = visuals.safe_prompt("a child sits on the beach after a day at the sea")
-    assert "child" not in p and "adult" in p and "adults aged 25 to 60" in p
+    assert "child" not in p and "adult" in p and "adults aged 35 to 60" in p
     assert "kids" not in visuals.safe_prompt("two kids playing with a little girl")
 
 
@@ -1176,4 +1176,42 @@ def test_visual_qa_does_not_keep_garbled_text_as_a_near_miss(tmp_path, monkeypat
 
     asyncio.run(go())
     assert assets[1]["image"].name == "desk.jpg"
+    f.db.close()
+
+
+def test_repeated_facts_are_flagged():
+    lines = ["You saw a UFO crash.", "Still, the Navy sent divers to search the seafloor for 3 days.",
+             "Navy divers searched for three days.", "What vanished beneath Shag Harbour?"]
+    assert [b for _, b in pipeline._repeats(lines)] == ["Navy divers searched for three days."]
+    assert pipeline._repeats(["The CARD Act blocked hikes.", "Read the notice.", "The CARD Act blocked hikes."]) == []
+
+
+def test_lines_without_people_ask_for_an_empty_scene(tmp_path, monkeypatch):
+    s = _settings(tmp_path)
+    f = pipeline.Factory(s, brain=OfflineBrain())
+    prompts = []
+
+    async def fake_ai(http, prompt, style, fmt, seed, cache):
+        prompts.append(prompt)
+        return None
+
+    async def none(*a, **k):
+        return None
+
+    monkeypatch.setattr(pipeline.visuals, "ai_image", fake_ai)
+    monkeypatch.setattr(pipeline.visuals, "real_photo", none)
+    monkeypatch.setattr(pipeline.visuals, "pexels_clip", none)
+    art = {"shots": [{"scene": 0, "image_prompt": "a woman behind a store counter holding a credit card"},
+                     {"scene": 1, "image_prompt": "two RCMP officers on a pier, 1967"}]}
+
+    async def go():
+        import httpx
+        async with httpx.AsyncClient() as f.http:
+            await f.acquire_assets(s.channel("money"), [{"text": "A credit card only works if stores accept it."},
+                                                        {"text": "About 15 minutes later, 2 RCMP officers arrived."}],
+                                   art, "short", 1)
+
+    asyncio.run(go())
+    assert "no people" in prompts[0] and "woman" not in prompts[0]
+    assert "no people" not in prompts[1]
     f.db.close()

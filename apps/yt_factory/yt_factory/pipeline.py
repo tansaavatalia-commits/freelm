@@ -25,7 +25,7 @@ import time
 from dataclasses import dataclass, field
 from datetime import datetime, timedelta
 from pathlib import Path
-from typing import Any, Dict, List, Optional
+from typing import Any, Dict, List, Optional, Tuple
 from zoneinfo import ZoneInfo
 
 import httpx
@@ -448,6 +448,9 @@ class Factory:
             for bit in _spelled_numbers(spoken):
                 wrong.append({"claim": bit, "verdict": "false", "soft": True,
                               "fix": "write numbers, years and units as digits/symbols (1977, 345 kV) or drop the jargon"})
+            for a, b in _repeats([str(x.get("text", "")) for x in script["scenes"]]):
+                wrong.append({"claim": f"'{b}' repeats '{a}'", "verdict": "false", "soft": True,
+                              "fix": "say each fact once: delete the repeated line and use the time for the next beat"})
             words = len(spoken.split())
             if fmt == "short" and words > 125:
                 wrong.append({"claim": f"{words} spoken words", "verdict": "false", "soft": True,
@@ -637,6 +640,10 @@ class Factory:
         async def one(i: int, scene: Dict[str, Any]) -> Dict[str, Any]:
             spec = shots.get(i, {})
             prompt = str(spec.get("image_prompt") or scene.get("text", ""))[:400]
+            if not _about_people(str(scene.get("text", ""))):
+                # la frase non parla di persone: Flux altrimenti ci mette una ragazza-modella (la commessa per
+                # "a credit card only works if stores accept it")
+                prompt = re.sub(_PEOPLE, "", prompt)[:300] + ", the object or place only, empty scene, no people"
             pq = str(spec.get("photo_query") or "")
             named = any(w in _norm(str(scene.get("text", ""))) for w in _norm(pq).split() if len(w) > 3)
             photo, img, stock = await asyncio.gather(
@@ -713,7 +720,7 @@ class Factory:
         def intruder(v: Dict[str, Any], line: str, subject: str) -> bool:
             """Persone in un'immagine di una frase che non parla di persone (la ragazza dai capelli rossi per
             "ossido di ferro: in pratica, ruggine"): anche se il modello con vista dice "match", non va in onda."""
-            return bool(_PEOPLE.search(str(v.get("shows") or ""))) and not _about_people(f"{line} {subject}")
+            return bool(_PEOPLE.search(str(v.get("shows") or ""))) and not _about_people(line)
 
         def passes(v: Dict[str, Any], line: str = "", subject: str = "", photo: bool = False) -> bool:
             bad = unsafe(v) or v.get("garbled_text") in (True, "true", "yes")
@@ -742,7 +749,7 @@ class Factory:
             # fino a due rifacimenti, ognuno RIVERIFICATO: il secondo mostra solo l'oggetto o il luogo, senza persone
             for attempt in range(2):
                 fix = str(v.get("fix_prompt") or shots.get(i, {}).get("image_prompt") or line)[:360]
-                if attempt == 1 or not _about_people(f"{line} {subject}"):
+                if attempt == 1 or not _about_people(line):
                     fix = f"{subject or line}"[:300] + ", the object or place only, no people"
                 fix += ", no people injured, no bodies, no blood, no text, no writing"
                 new = await visuals.ai_image(self.http, fix, ch.visual_style, fmt, vid * 100 + i + 5000 + attempt * 1000,
@@ -923,6 +930,22 @@ _PEOPLE = re.compile(r"\b((?i:wom[ae]n|girls?|lady|ladies|m[ae]n|boys?|person|pe
 # una frase "parla di persone" anche con un mestiere o un gruppo qualsiasi (geologists, investigators, i soviet...):
 # qui si sbaglia volentieri per eccesso, al massimo si lascia passare una persona in più
 _HUMANISH = re.compile(r"\b\w{3,}(ers|ists|ians|ors|ists|eers|ant|ants|ent|ents|isti|iste|ori|tori|trici)\b", re.I)
+
+
+def _repeats(lines: List[str]) -> List[Tuple[str, str]]:
+    """Frasi che ripetono un fatto già detto ("Navy divers searched for three days" dopo "the Navy sent divers to
+    search the seafloor for 3 days"). L'ultima frase è esclusa: il richiamo finale all'hook è voluto."""
+    sents = [x for line in lines[:-1] for x in _SENT_END.split(line) if x.strip()]
+    stem = lambda t: {w[:5] for w in _norm(t).split() if len(w) > 3}  # noqa: E731
+    out: List[Tuple[str, str]] = []
+    for j, b in enumerate(sents):
+        wb = stem(b)
+        for a in sents[:j]:
+            wa = stem(a)
+            if len(wb) >= 3 and len(wa & wb) / len(wb) >= 0.6:
+                out.append((a.strip(), b.strip()))
+                break
+    return out
 
 
 def _numbers_spoken(chip: str, text: str) -> bool:
