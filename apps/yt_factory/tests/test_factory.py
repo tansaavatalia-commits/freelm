@@ -893,3 +893,22 @@ def test_vague_concepts_are_caught():
     assert _VAGUE.search("A famous music contract lawsuit that dragged on")
     assert _VAGUE.search("Il caso di un famoso processo")
     assert not _VAGUE.search("The 1925 Phoebus cartel")
+
+
+def test_card_text_is_cut_at_word_boundaries():
+    from yt_factory import motion
+
+    c = motion.validate({"kind": "stat", "value": "80 millimeters per second", "label": "Rock speed"},
+                        "they slid at 80 millimeters per second")
+    assert c is None                                    # cifra troppo lunga: niente card monca
+    assert motion._cut("two hamburgers and special sauce on a bun", 30) == "two hamburgers and special"
+
+
+def test_hook_is_not_said_twice():
+    hook = "Durante i lavori, Tacoma Narrows oscillava già: e i cavi d'acciaio non riuscirono a fermarlo."
+    out = pipeline.clean_scenes([{"text": "Tacoma Narrows oscillava già durante la costruzione."},
+                                 {"text": "La soluzione? Cavi ancorati alla riva."},
+                                 {"text": "Poi arrivò il vento."}], hook)
+    assert [x["text"] for x in out][:2] == [hook, "La soluzione? Cavi ancorati alla riva."]
+    kept = pipeline.clean_scenes([{"text": "Nel 1940 un ponte nuovo crollò nello stretto."}, {"text": "Poi."}], hook)
+    assert len(kept) == 3

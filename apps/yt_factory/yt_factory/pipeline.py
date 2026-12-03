@@ -820,6 +820,10 @@ def clean_scenes(scenes: Any, hook: str = "") -> List[Dict[str, Any]]:
         if text:
             out.append({**sc, "text": text, "on_screen": str(sc.get("on_screen") or "")[:28]})
     if hook and out and not _norm(out[0]["text"]).startswith(_norm(hook)[:25]):
+        first = [w for w in _norm(out[0]["text"]).split() if len(w) > 3]
+        hook_words = set(_norm(hook).split())
+        if first and sum(w in hook_words for w in first) / len(first) >= 0.6:
+            out.pop(0)  # la prima scena ripete l'hook con altre parole ("Tacoma oscillava già..." due volte)
         out.insert(0, {"text": hook, "on_screen": ""})
     return out
 

@@ -48,6 +48,14 @@ def _words_ok(text: str, scene: str, need: float = 0.5) -> bool:
     return sum(w in hay for w in words) / len(words) >= need
 
 
+def _cut(t: str, n: int) -> str:
+    """Accorcia al confine di parola: mai "80 millimeters per secon" troncato a metà."""
+    t = str(t).strip()
+    if len(t) <= n:
+        return t
+    return t[:n + 1].rsplit(" ", 1)[0].rstrip(" ,.;:-") or t[:n]
+
+
 def validate(card: Dict[str, Any], scene_text: str) -> Optional[Dict[str, Any]]:
     """Card pulita e verificata, oppure None se usa dati che la scena non contiene."""
     kind = str(card.get("kind", ""))
@@ -58,18 +66,20 @@ def validate(card: Dict[str, Any], scene_text: str) -> Optional[Dict[str, Any]]:
         value = str(card.get("value") or "")
         if not _numbers(value) or not _numbers_ok([value, str(card.get("sub") or "")], scene_text):
             return None
+        if len(value.strip()) > 24:  # troppo lungo per la cifra grande: meglio nessuna card che "per secon"
+            return None
         if re.fullmatch(r"\s*(1[0-9]|20)\d\d\s*", value):  # un anno non è una cifra da far "contare" (143... 2009)
             return None
-        c.update(value=value[:24], label=str(card.get("label") or "")[:50], sub=str(card.get("sub") or "")[:60])
+        c.update(value=_cut(value, 24), label=_cut(card.get("label") or "", 50), sub=_cut(card.get("sub") or "", 60))
     elif kind == "compare":
         a, b = card.get("a") or {}, card.get("b") or {}
         vals = [str(a.get("value") or ""), str(b.get("value") or "")]
         if not all(_numbers(v) for v in vals) or not _numbers_ok(vals, scene_text):
             return None
-        c.update(a={"value": vals[0][:20], "label": str(a.get("label") or "")[:30]},
-                 b={"value": vals[1][:20], "label": str(b.get("label") or "")[:30]})
+        c.update(a={"value": _cut(vals[0], 20), "label": _cut(a.get("label") or "", 30)},
+                 b={"value": _cut(vals[1], 20), "label": _cut(b.get("label") or "", 30)})
     elif kind == "list":
-        items = [str(i)[:40] for i in card.get("items") or [] if str(i).strip()][:4]
+        items = [_cut(i, 40) for i in card.get("items") or [] if str(i).strip()][:4]
         if len(items) < 2 or not all(_words_ok(i, scene_text) for i in items) or not _numbers_ok(items, scene_text):
             return None
         c["items"] = items
@@ -77,7 +87,7 @@ def validate(card: Dict[str, Any], scene_text: str) -> Optional[Dict[str, Any]]:
         pts = [p for p in card.get("points") or [] if isinstance(p, dict) and p.get("year")][:4]
         if len(pts) < 2 or not _numbers_ok([str(p["year"]) for p in pts], scene_text):
             return None
-        c["points"] = [{"year": str(p["year"])[:12], "label": str(p.get("label") or "")[:40]} for p in pts]
+        c["points"] = [{"year": str(p["year"])[:12], "label": _cut(p.get("label") or "", 40)} for p in pts]
     elif kind == "quote":
         text = str(card.get("text") or "")
         author = str(card.get("author") or "").strip()
@@ -86,7 +96,7 @@ def validate(card: Dict[str, Any], scene_text: str) -> Optional[Dict[str, Any]]:
             return None
         if not author or not _words_ok(author, scene_text, 1.0):
             return None
-        c.update(text=text[:140], author=author[:50])
+        c.update(text=_cut(text, 140), author=_cut(author, 50))
     if not _numbers_ok([c["title"]], scene_text):
         c["title"] = ""
     return c
