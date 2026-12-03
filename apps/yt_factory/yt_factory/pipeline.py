@@ -758,7 +758,12 @@ class Factory:
             # quasi giusta (bocciata "Older man in suit at podium" per il senatore Coburn): resta la sua immagine,
             # che è comunque in tema; solo un'immagine estranea alla frase cede il posto alla scena vicina
             want = {w[:5] for w in _norm(f"{line} {subject}").split() if len(w) > 3}  # radice: senator ~ senate
-            if not want & {w[:5] for w in _norm(str(v.get("shows") or "")).split() if len(w) > 3}:
+            shows = str(v.get("shows") or "")
+            if _PEOPLE.search(shows) and not _PEOPLE.search(f"{line} {subject}") and not a.get("photo"):
+                # una ragazza-modella comparsa dal nulla ("le ondulazioni dell'oceano"): via, meglio la scena vicina
+                a.update(image=None, image2=None, photo=False, credit="")
+                stats["intruders"] = stats.get("intruders", 0) + 1
+            elif not want & {w[:5] for w in _norm(shows).split() if len(w) > 3}:
                 failed.append(i)
             misses.append(f"{i}: {str(v.get('shows') or '?')[:60]}")
 
@@ -780,7 +785,8 @@ class Factory:
                 stats["reused"] = stats.get("reused", 0) + 1
         _log(ch.id, "art", f"verifica visiva: {stats['ok']} immagini corrispondono alla frase, {stats['fixed']} rifatte, "
                            f"{stats['unchecked']} non verificabili, {stats['removed']} tolte (cruente/provocanti), "
-                           f"{stats.get('failed', 0)} ancora imperfette ({stats.get('reused', 0)} sostituite dalla scena vicina)" + (f" [{'; '.join(misses)}]" if misses else ""))
+                           f"{stats.get('failed', 0)} ancora imperfette ({stats.get('reused', 0)} sostituite dalla scena vicina, "
+                           f"{stats.get('intruders', 0)} con persone estranee tolte)" + (f" [{'; '.join(misses)}]" if misses else ""))
 
     def description(self, ch: Channel, seo: Dict[str, Any], fmt: str, credits: Optional[List[str]] = None) -> str:
         body = str(seo.get("description", "")).strip()
@@ -897,6 +903,11 @@ def split_beats(scenes: List[Dict[str, Any]], min_words: int = 6) -> List[Dict[s
     return beats
 
 
+_PEOPLE = re.compile(r"\b(wom[ae]n|girls?|lady|ladies|m[ae]n|boys?|person|people|child(ren)?|kids?|crowd|"
+                     r"teenagers?|he|she|his|her|they|astronomers?|scientists?|keepers?|workers?|students?|"
+                     r"senators?|lawyers?|participants?|fans?|customers?|buyers?|family|families|"
+                     r"donn[ae]|ragazz[aeio]|uom[oi]ni|uomo|person[ae]|bambin[aeio]|gente|folla|studenti|"
+                     r"partecipanti|scienziat[aeio]|lui|lei|tu|you|[A-Z][a-z]+ [A-Z][a-z]+)\b")
 _BROAD = re.compile(r"^\s*(the\s+)?(science|psychology|truth|secrets?|history|power|art|math)\s+(behind|of)\b"
                     r"|^\s*why\s+(we|people|you|most)\b|^\s*how\s+.{0,40}\bworks?\b"
                     r"|^\s*(la\s+)?(scienza|psicologia|verità|storia)\s+(dietro|del|della|di)\b|^\s*perché\s+(noi|la gente)\b",

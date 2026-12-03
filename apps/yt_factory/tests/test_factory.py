@@ -1075,3 +1075,31 @@ def test_dates_are_not_counting_stats():
     scene = "On November 6, 1978, Congress enacted Section 401(k)."
     assert motion.validate({"kind": "stat", "value": "November 6, 1978", "label": "Congress enacted"}, scene) is None
     assert motion.validate({"kind": "stat", "value": "15 dicembre 1900", "label": "x"}, "Il 15 dicembre 1900 x.") is None
+
+
+def test_visual_qa_drops_people_who_do_not_belong(tmp_path, monkeypatch):
+    s = _settings(tmp_path)
+
+    class Brain(OfflineBrain):
+        async def ask_vision(self, prompt, image, *, schema, max_tokens=0):
+            return {"match": "rock" in str(image), "shows": "a young woman in a white dress by the sea"}
+
+    f = pipeline.Factory(s, brain=Brain())
+
+    async def fake_ai(http, prompt, style, fmt, seed, cache):
+        return tmp_path / f"girl{seed}.jpg"
+
+    monkeypatch.setattr(pipeline.visuals, "ai_image", fake_ai)
+    assets = [{"image": tmp_path / "rock.jpg"}, {"image": tmp_path / "girl.jpg"}]
+
+    async def go():
+        import httpx
+        async with httpx.AsyncClient() as f.http:
+            await f.visual_qa(s.channel("fatti"), [{"text": "Strati di roccia sulla costa."},
+                                                   {"text": "Le ondulazioni provano un antico fondale oceanico."}],
+                              {}, assets, "short", 1)
+
+    asyncio.run(go())
+    assert assets[1]["image"] is None
+    assert pipeline.fill_gaps(assets)[1]["image"].name == "rock.jpg"
+    f.db.close()
