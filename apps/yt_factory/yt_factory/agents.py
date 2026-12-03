@@ -159,6 +159,8 @@ SCRIPTWRITER = Agent(
     "phonetically ('nineteen seventy-seven', 'kay-vee'): the voice reads digits correctly and subtitles show them. "
     "Name things: never say 'this fee', 'this trick', 'one rule' or 'it' without naming exactly what it is by the "
     "second line at the latest - a viewer left guessing scrolls away; a filler line ('What?', 'Here's why.') is wasted. "
+    "One story to the end: the last line pays off the hook's story; never switch to a different topic or a "
+    "generic tip at the end (a video about a gun amendment must not end on gift-card fees). "
     "Leave out technical jargon a viewer wouldn't know (kV ratings, part names) unless it IS the twist. "
     "on_screen is optional: use it only for a key number, name or the twist (max 3 words), otherwise an empty string.",
     '{"title_idea": "working title", "scenes": [{"text": "spoken line(s) for this beat", "on_screen": ""}], '

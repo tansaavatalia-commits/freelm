@@ -33,6 +33,8 @@ def safe_prompt(prompt: str) -> str:
     """Toglie le parole che spingono Flux verso immagini provocanti e veste esplicitamente le donne (il solo
     "modest clothing" in coda non bastava: Esther, "segretaria ventunenne", è uscita in biancheria)."""
     p = re.sub(r"\s{2,}", " ", _RISKY.sub("", prompt)).strip(" ,")
+    # niente bambini nelle immagini AI (un bimbo in spiaggia per "una giornata al mare"): sempre adulti
+    p = _CHILD.sub("adult", p)
     p = re.sub(r"\bgirls?\b", "woman", p, flags=re.I)
     if _WOMAN.search(p):
         p = f"{p}, she wears a high-necked long-sleeved blouse buttoned to the collar and a long skirt, fully covered"
@@ -41,7 +43,9 @@ def safe_prompt(prompt: str) -> str:
     return p
 
 
-_PERSON = re.compile(r"\b(m[ae]n|person|people|students?|crowd|boy|he|his|workers?|scientists?|psychologists?|"
+_CHILD = re.compile(r"\b(child(ren)?|kids?|toddlers?|bab(y|ies)|little (boy|girl)s?|boys?|schoolchildren|"
+                    r"minors?|teenagers?)\b", re.I)
+_PERSON = re.compile(r"\b(m[ae]n|person|people|students?|crowd|adults?|he|his|workers?|scientists?|psychologists?|"
                      r"participants?|subjects?|audience|group)\b", re.I)
 
 

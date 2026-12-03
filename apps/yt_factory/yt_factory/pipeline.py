@@ -751,7 +751,11 @@ class Factory:
                 stats["removed"] += 1
                 return
             stats["failed"] = stats.get("failed", 0) + 1
-            failed.append(i)
+            # quasi giusta (bocciata "Older man in suit at podium" per il senatore Coburn): resta la sua immagine,
+            # che è comunque in tema; solo un'immagine estranea alla frase cede il posto alla scena vicina
+            want = {w[:5] for w in _norm(f"{line} {subject}").split() if len(w) > 3}  # radice: senator ~ senate
+            if not want & {w[:5] for w in _norm(str(v.get("shows") or "")).split() if len(w) > 3}:
+                failed.append(i)
             misses.append(f"{i}: {str(v.get('shows') or '?')[:60]}")
 
         good: set = set()

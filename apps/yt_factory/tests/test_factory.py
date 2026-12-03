@@ -1021,3 +1021,37 @@ def test_visual_qa_does_not_spread_one_image_when_most_fail(tmp_path, monkeypatc
     asyncio.run(go())
     assert [a["image"].name for a in assets[1:]] == ["orig0.jpg", "orig1.jpg", "orig2.jpg"]
     f.db.close()
+
+
+def test_visual_qa_keeps_a_near_miss_instead_of_a_neighbour(tmp_path, monkeypatch):
+    s = _settings(tmp_path)
+
+    class Brain(OfflineBrain):
+        async def ask_vision(self, prompt, image, *, schema, max_tokens=0):
+            return {"match": "card" in str(image), "shows": "older man in suit at a senate podium"}
+
+    f = pipeline.Factory(s, brain=Brain())
+
+    async def fake_ai(http, prompt, style, fmt, seed, cache):
+        return tmp_path / f"senator{seed}.jpg"
+
+    monkeypatch.setattr(pipeline.visuals, "ai_image", fake_ai)
+    assets = [{"image": tmp_path / "card.jpg"}, {"image": tmp_path / "senator.jpg"}]
+
+    async def go():
+        import httpx
+        async with httpx.AsyncClient() as f.http:
+            await f.visual_qa(s.channel("money"), [{"text": "You swipe the card."},
+                                                   {"text": "Then a senator slipped in an amendment."}],
+                              {}, assets, "short", 1)
+
+    asyncio.run(go())
+    assert assets[1]["image"].name.startswith("senator")
+    f.db.close()
+
+
+def test_no_children_in_ai_prompts():
+    from yt_factory import visuals
+    p = visuals.safe_prompt("a child sits on the beach after a day at the sea")
+    assert "child" not in p and "adult" in p and "adults aged 25 to 60" in p
+    assert "kids" not in visuals.safe_prompt("two kids playing with a little girl")
