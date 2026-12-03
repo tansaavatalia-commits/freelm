@@ -369,7 +369,20 @@ class Factory:
             self.db.update_video(vid, status="rejected", error="nessuna fonte trovata")
             _log(ch.id, "research", f"{tag} SCARTATO: nessuna fonte affidabile per questo concetto")
             return None
-        if notes and not factcheck.notes_on_topic(notes, str(concept.get("search_query") or ""), str(concept["topic"])):
+        query = str(concept.get("search_query") or "")
+        if notes and not factcheck.notes_on_topic(notes, query, str(concept["topic"])):
+            # secondo tentativo col nome proprio del concetto ("Taos Hum", "Kensington Runestone"): la ricerca a frase
+            # intera porta spesso a voci vicine ma sbagliate (Mantra, Humsaya)
+            name = factcheck.proper_name(str(concept["topic"]))
+            if name and name.lower() != query.lower():
+                try:
+                    alt = await factcheck.research_notes(self.http, name, ch.language, pages=3 if fmt == "long" else 2)
+                except factcheck.SourcesUnavailable:
+                    alt = ""
+                if alt and factcheck.notes_on_topic(alt, name, str(concept["topic"])):
+                    notes = alt
+        if notes and not factcheck.notes_on_topic(notes, query, str(concept["topic"])) and \
+                not factcheck.notes_on_topic(notes, factcheck.proper_name(str(concept["topic"])), str(concept["topic"])):
             self.db.update_video(vid, status="rejected", error="fonti fuori tema")
             _log(ch.id, "research", f"{tag} SCARTATO: le fonti trovate parlano d'altro ({', '.join(factcheck.source_titles(notes))})")
             return None
@@ -807,6 +820,10 @@ def _public(concept: Dict[str, Any]) -> Dict[str, Any]:
     return {k: v for k, v in concept.items() if not k.startswith("_")}
 
 
+# fine frase, ma non dopo un'iniziale o un titolo ("Thomas J. Stanley", "Dr. Watt", "U.S. Army")
+_SENT_END = re.compile(r"(?<!\b[A-Z]\.)(?<!\bMr\.)(?<!\bMs\.)(?<!\bDr\.)(?<!\bSt\.)(?<!\bMrs\.)(?<!\bvs\.)(?<=[.!?…])\s+")
+
+
 def clean_scenes(scenes: Any, hook: str = "") -> List[Dict[str, Any]]:
     """Ripulisce il parlato da etichette in MAIUSCOLO/indicazioni di regia e garantisce che il video apra con l'hook."""
     out: List[Dict[str, Any]] = []
@@ -814,7 +831,7 @@ def clean_scenes(scenes: Any, hook: str = "") -> List[Dict[str, Any]]:
         if not isinstance(sc, dict):
             continue
         text = re.sub(r"\[[^\]]*\]|\([^)]*(?:pause|beat|music|sfx|cut)[^)]*\)", " ", str(sc.get("text", "")), flags=re.I)
-        sentences = re.split(r"(?<=[.!?])\s+", text.strip())
+        sentences = _SENT_END.split(text.strip())
         kept = [x for x in sentences if not (re.search(r"[A-Za-zÀ-ÿ]{2}", x) and x == x.upper() and len(x.split()) <= 4)]
         text = re.sub(r"\s+", " ", " ".join(kept)).strip()
         if text:
@@ -833,7 +850,7 @@ def split_beats(scenes: List[Dict[str, Any]], min_words: int = 6) -> List[Dict[s
     non si legge. Il testo a schermo resta sulla prima frase della scena."""
     beats: List[Dict[str, Any]] = []
     for sc in scenes:
-        parts = [p for p in re.split(r"(?<=[.!?…])\s+", str(sc.get("text", "")).strip()) if p]
+        parts = [p for p in _SENT_END.split(str(sc.get("text", "")).strip()) if p]
         buf: List[str] = []
         first = True
         for k, p in enumerate(parts):
@@ -904,7 +921,7 @@ def _spelled_numbers(text: str) -> List[str]:
 
 def _meta_lines(text: str) -> List[str]:
     """Frasi che raccontano il nostro lavoro di verifica invece della storia ("the record supports...")."""
-    return [s.strip() for s in re.split(r"(?<=[.!?])\s+", text) if _META.search(s)]
+    return [s.strip() for s in _SENT_END.split(text) if _META.search(s)]
 
 
 def _similar(a: str, b: str) -> bool:

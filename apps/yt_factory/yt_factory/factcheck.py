@@ -107,6 +107,14 @@ async def research_notes(http: httpx.AsyncClient, query: str, lang: str = "en", 
     return ""
 
 
+def proper_name(topic: str) -> str:
+    """La sequenza di parole maiuscole più lunga del concetto ("The 1908 Tunguska event..." -> "Tunguska")."""
+    runs = re.findall(r"(?:\b[A-Z][\w'’-]+(?:\s+(?:of|de|di|del|la|von|van)\s+|\s+)?)+", topic)
+    runs = [r.strip() for r in runs]
+    runs = [" ".join(w for w in r.split() if w.lower() not in _STOP) for r in runs]
+    return max(runs, key=lambda r: len(r.split()), default="").strip()
+
+
 def _short_query(q: str) -> str:
     """La ricerca di Wikipedia rende meglio con poche parole chiave che con una frase intera."""
     words = [w for w in re.findall(r"[\w'-]+", q) if w.lower() not in _STOP]

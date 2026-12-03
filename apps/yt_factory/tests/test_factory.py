@@ -912,3 +912,18 @@ def test_hook_is_not_said_twice():
     assert [x["text"] for x in out][:2] == [hook, "La soluzione? Cavi ancorati alla riva."]
     kept = pipeline.clean_scenes([{"text": "Nel 1940 un ponte nuovo crollò nello stretto."}, {"text": "Poi."}], hook)
     assert len(kept) == 3
+
+
+def test_initials_do_not_split_sentences():
+    beats = pipeline.split_beats([{"text": "In their 1996 book, Thomas J. Stanley and William D. Danko studied "
+                                           "millionaires. They found them in blue-collar neighborhoods.", "on_screen": ""}])
+    assert [b["text"] for b in beats] == ["In their 1996 book, Thomas J. Stanley and William D. Danko studied millionaires.",
+                                          "They found them in blue-collar neighborhoods."]
+
+
+def test_proper_name_for_second_search():
+    from yt_factory import factcheck
+
+    assert factcheck.proper_name("The Taos Hum: a sound many residents report") == "Taos Hum"
+    assert factcheck.proper_name("The 1930s discovery of the Kensington Runestone—and the debate") == "Kensington Runestone"
+    assert factcheck.proper_name("why people overspend on weddings") == ""
