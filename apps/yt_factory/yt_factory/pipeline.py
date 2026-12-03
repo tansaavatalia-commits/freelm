@@ -525,7 +525,7 @@ class Factory:
             good = score >= self.s.min_quality_score and review.get("verdict") != "rewrite"
             if good and not wrong:
                 break
-            if attempt == self.s.max_rewrites and best and best[0] >= self.s.min_quality_score - 1:
+            if attempt == self.s.max_rewrites and best and best[0] >= self.s.min_quality_score:  # un 6/10 non va in onda: meglio un altro concetto
                 score, script, review, facts = best
                 _log(ch.id, "quality", f"{tag} tengo la versione migliore ({score}/10)")
                 break

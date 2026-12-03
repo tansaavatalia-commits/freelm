@@ -326,7 +326,7 @@ def test_keeps_best_version_when_revisions_get_worse(tmp_path, monkeypatch):
     monkeypatch.setenv("YTF_OFFLINE", "1")
     s = _settings(tmp_path)
     s.writer_models = ["chat"]
-    s.min_quality_score = 8
+    s.min_quality_score = 7  # il migliore (7) raggiunge la soglia anche se arriva come "rewrite"
     scores = iter([7, 5, 4])
 
     class Brain(OfflineBrain):

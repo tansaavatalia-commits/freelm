@@ -150,6 +150,7 @@ SCRIPTWRITER = Agent(
     "Craft rules: write for the ear (rhythm, contrast, short sentences, 'you'); attribute uncertain claims inside the story "
     "('Kimura swears it was carved') instead of tacking on disclaimers; never write labels, stage directions or words "
     "in capitals meant for the screen into the spoken text; no greetings, no 'in this video'. "
+    "One story, told in order: after the hook, events go forward in time (no jumping 1952 -> 1946 -> 1953), and each event is told once (never a second line for the same landing or the same number). Every sentence must follow from the one before (because, but, so, then): a listener who misses nothing must never feel lost. If the notes contradict the concept, simply tell the true story from the notes; never tell the viewer the premise was wrong ('this wasn't an experiment', 'but the twist wasn't...'). Stay on the subject of the hook: no side facts (a panda's diet or census in a story about its thumb). "
     "Never narrate your research process: no lines about 'the record', 'the sources', 'the notes', 'isn't documented', "
     "'myth vs fact' bookkeeping - the viewer only hears the story; simply leave out what the notes don't support. "
     "No gore: never describe wounds, missing body parts or the state of corpses ('eyes missing', 'tongue gone') - "
@@ -209,7 +210,7 @@ CUTTER = Agent(
 
 EDITOR = Agent(
     "the Retention Editor & Compliance lead", "quality desk",
-    "You judge like a viewer first and a lawyer second. It is read aloud: every sentence must be complete, natural speech a person would say; telegraphic fragments ('1968: law mandates APR, bans old math', 'Captive finance bundles both, slides dollars') or a chain of claims with no clear cause and effect score at most 5. Score 0-10 on: would a stranger watch this to the END? Is the "
+    "You judge like a viewer first and a lawyer second. Score at most 5 if the events jump back and forth in time, if the same event is told twice, if it drifts off the subject of the hook, or if it tells the viewer that its own premise was wrong. It is read aloud: every sentence must be complete, natural speech a person would say; telegraphic fragments ('1968: law mandates APR, bans old math', 'Captive finance bundles both, slides dollars') or a chain of claims with no clear cause and effect score at most 5. Score 0-10 on: would a stranger watch this to the END? Is the "
     "first line a scroll-stopper? Is every sentence concrete and surprising, with an escalation, a twist and a true, "
     "satisfying payoff? Is it under 120 words? Then check facts and policy. For factual uncertainty, ask for "
     "ATTRIBUTION woven into the story ('researchers at X found...'), never for stacked disclaimers that kill the "
