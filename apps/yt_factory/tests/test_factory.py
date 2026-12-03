@@ -1316,3 +1316,11 @@ def test_unsourced_claim_is_cut_out_not_rewritten():
     # una falsità nell'hook o nella chiusura non si toglie: lì serve la riscrittura
     assert pipeline._excise(scenes, ["Star Dust vanished over the Andes in 1947"], min_words=20) is None
     assert pipeline._excise(scenes, ["something nobody said at all here"], min_words=20) is None
+
+
+def test_image_prompts_never_name_what_must_not_appear():
+    from yt_factory import visuals
+    out, empty = visuals.positive_prompt("a 1582 Julian calendar on a desk, the object or place only, empty scene, no people")
+    assert empty and "people" not in out and "calendar" in out
+    out, empty = visuals.positive_prompt("lighthouse keepers at a table, no text, no writing")
+    assert not empty and "text" not in out and "keepers" in out

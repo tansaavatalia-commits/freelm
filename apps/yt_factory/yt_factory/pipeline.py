@@ -800,7 +800,7 @@ class Factory:
                 fix = str(v.get("fix_prompt") or shots.get(i, {}).get("image_prompt") or line)[:360]
                 if attempt == 1 or not _about_people(line):
                     fix = f"{subject or line}"[:300] + ", the object or place only, no people"
-                fix += ", no people injured, no bodies, no blood, no text, no writing"
+                fix += ", calm and intact, plain unmarked surfaces"  # mai negazioni: Flux disegna ciò che nomini
                 new = await visuals.ai_image(self.http, fix, ch.visual_style, fmt, vid * 100 + i + 5000 + attempt * 1000,
                                              cache)
                 if not new:

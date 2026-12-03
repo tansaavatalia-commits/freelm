@@ -94,16 +94,39 @@ def generated_background(fmt: str, palette: Sequence[str], seed: str, out: Path)
     return out
 
 
+_HUMAN = re.compile(r"\b(wom[ae]n|girls?|lady|m[ae]n|boys?|person|people|child(ren)?|kids?|crowd|figures?|"
+                    r"keepers?|workers?|students?|soldiers?|sailors?|crew|hands?|face|portrait|astronomers?|"
+                    r"scientists?|investigators?|priests?|monks?|pope|king|queen)\b", re.I)
+_NEG = re.compile(r",?\s*\b(?:no|without|not any|never)\s+([^,.;]+)", re.I)
+
+
+def positive_prompt(prompt: str) -> tuple:
+    """Toglie le clausole negative ("no people, no text"), che un modello di diffusione legge al contrario.
+    Ritorna (prompt, chiedeva_nessuna_persona)."""
+    empty = False
+    for m in _NEG.finditer(prompt):
+        if _HUMAN.search(m.group(1)) or re.search(r"\b(humans?|faces?|bodies|body)\b", m.group(1), re.I):
+            empty = True
+    out = re.sub(r"\s{2,}", " ", _NEG.sub("", prompt)).strip(" ,")
+    if empty:  # "the object or place only, no people": via anche i sostantivi-persona rimasti
+        out = re.sub(r"\s{2,}", " ", _HUMAN.sub("", out)).strip(" ,")
+    return out, empty
+
+
 async def ai_image(http: httpx.AsyncClient, prompt: str, style: str, fmt: str, seed: int, cache: Path) -> Optional[Path]:
     """Immagine originale da Pollinations (modello Flux). Ritaglia la filigrana in basso e porta alla risoluzione video."""
     global _POLL_SEM
     if not prompt or os.environ.get("YTF_NO_AI_IMAGES"):
         return None
     cache.mkdir(parents=True, exist_ok=True)
-    safe = "any people fully clothed in modest everyday clothing, no text, no watermark"
+    head, empty = positive_prompt(safe_prompt(prompt))
+    # Flux non capisce le negazioni: "no people" gli fa disegnare persone, "no text" scritte. Si descrive solo ciò che
+    # c'è; la clausola sui vestiti solo se nel prompt c'è davvero una persona (prima la chiedeva per ogni tazza)
+    safe = ("deserted, unoccupied, still life" if empty or not _HUMAN.search(head)
+            else "fully clothed in modest everyday clothing")
     tail = f", {safe}, {'vertical' if fmt == 'short' else 'wide cinematic'} composition"
     # la clausola di sicurezza non deve mai cadere col taglio a 600 caratteri: si accorcia lo stile, poi il soggetto
-    head = safe_prompt(prompt)[:420]
+    head = head[:420]
     full = f"{head}, {style}"[:600 - len(tail)] + tail
     out = cache / f"ai_{hashlib.sha1(f'{fmt}:{seed}:{full}'.encode()).hexdigest()[:16]}.jpg"
     if out.exists():

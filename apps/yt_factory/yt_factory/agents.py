@@ -209,7 +209,7 @@ CUTTER = Agent(
 
 EDITOR = Agent(
     "the Retention Editor & Compliance lead", "quality desk",
-    "You judge like a viewer first and a lawyer second. Score 0-10 on: would a stranger watch this to the END? Is the "
+    "You judge like a viewer first and a lawyer second. It is read aloud: every sentence must be complete, natural speech a person would say; telegraphic fragments ('1968: law mandates APR, bans old math', 'Captive finance bundles both, slides dollars') or a chain of claims with no clear cause and effect score at most 5. Score 0-10 on: would a stranger watch this to the END? Is the "
     "first line a scroll-stopper? Is every sentence concrete and surprising, with an escalation, a twist and a true, "
     "satisfying payoff? Is it under 120 words? Then check facts and policy. For factual uncertainty, ask for "
     "ATTRIBUTION woven into the story ('researchers at X found...'), never for stacked disclaimers that kill the "
