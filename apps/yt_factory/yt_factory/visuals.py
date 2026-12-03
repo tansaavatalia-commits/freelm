@@ -36,7 +36,13 @@ def safe_prompt(prompt: str) -> str:
     p = re.sub(r"\bgirls?\b", "woman", p, flags=re.I)
     if _WOMAN.search(p):
         p = f"{p}, she wears a high-necked long-sleeved blouse buttoned to the collar and a long skirt, fully covered"
+    if _WOMAN.search(p) or _PERSON.search(p):  # niente ragazze-modella che fissano l'obiettivo: adulti colti sul fatto
+        p = f"{p}, adults aged 25 to 60, candid documentary photo, not posing, not looking at the camera"
     return p
+
+
+_PERSON = re.compile(r"\b(m[ae]n|person|people|students?|crowd|boy|he|his|workers?|scientists?|psychologists?|"
+                     r"participants?|subjects?|audience|group)\b", re.I)
 
 
 _POLL_SEM: Optional[asyncio.Semaphore] = None  # il tier anonimo accetta una richiesta alla volta

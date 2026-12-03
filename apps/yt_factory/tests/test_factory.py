@@ -989,3 +989,10 @@ def test_visual_qa_reuses_neighbour_when_image_still_wrong(tmp_path, monkeypatch
     asyncio.run(go())
     assert assets[1]["image"].name == "bill.jpg"
     f.db.close()
+
+
+def test_people_are_adults_and_candid():
+    from yt_factory import visuals
+    assert "adults aged 25 to 60" in visuals.safe_prompt("students fill in a questionnaire as smoke enters")
+    assert "candid" in visuals.safe_prompt("a young woman at a desk") and "young" not in visuals.safe_prompt("a young woman")
+    assert "adults" not in visuals.safe_prompt("a radio telescope at night")
