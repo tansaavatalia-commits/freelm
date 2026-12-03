@@ -996,3 +996,28 @@ def test_people_are_adults_and_candid():
     assert "adults aged 25 to 60" in visuals.safe_prompt("students fill in a questionnaire as smoke enters")
     assert "candid" in visuals.safe_prompt("a young woman at a desk") and "young" not in visuals.safe_prompt("a young woman")
     assert "adults" not in visuals.safe_prompt("a radio telescope at night")
+
+
+def test_visual_qa_does_not_spread_one_image_when_most_fail(tmp_path, monkeypatch):
+    s = _settings(tmp_path)
+
+    class Brain(OfflineBrain):
+        async def ask_vision(self, prompt, image, *, schema, max_tokens=0):
+            return {"match": "good" in str(image), "shows": "something else"}
+
+    f = pipeline.Factory(s, brain=Brain())
+
+    async def fake_ai(http, prompt, style, fmt, seed, cache):
+        return tmp_path / f"bad{seed}.jpg"
+
+    monkeypatch.setattr(pipeline.visuals, "ai_image", fake_ai)
+    assets = [{"image": tmp_path / "good.jpg"}] + [{"image": tmp_path / f"orig{i}.jpg"} for i in range(3)]
+
+    async def go():
+        import httpx
+        async with httpx.AsyncClient() as f.http:
+            await f.visual_qa(s.channel("money"), [{"text": f"line {i}"} for i in range(4)], {}, assets, "short", 1)
+
+    asyncio.run(go())
+    assert [a["image"].name for a in assets[1:]] == ["orig0.jpg", "orig1.jpg", "orig2.jpg"]
+    f.db.close()

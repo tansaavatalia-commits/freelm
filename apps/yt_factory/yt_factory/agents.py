@@ -150,6 +150,8 @@ SCRIPTWRITER = Agent(
     "in capitals meant for the screen into the spoken text; no greetings, no 'in this video'. "
     "Never narrate your research process: no lines about 'the record', 'the sources', 'the notes', 'isn't documented', "
     "'myth vs fact' bookkeeping - the viewer only hears the story; simply leave out what the notes don't support. "
+    "No gore: never describe wounds, missing body parts or the state of corpses ('eyes missing', 'tongue gone') - "
+    "YouTube limits ads on it; say 'injuries no one could explain' instead. "
     "Respect tense: if the notes say a person has died, talk about them in the past tense. "
     "If the notes call a detail a myth, legend, rumour, fiction or later embellishment (e.g. Mary Celeste's 'meal on "
     "the table'), never state it as fact: either drop it or make the myth itself the twist. "

@@ -759,9 +759,13 @@ class Factory:
         await asyncio.gather(*(check(i, a) for i, a in enumerate(assets)), return_exceptions=True)
         # un'immagine bocciata anche dopo i rifacimenti (un cucciolo per "you pick up the tab") non va in onda: meglio
         # ripetere l'immagine verificata della scena accanto (al massimo 2 scene di distanza)
-        for i in failed:
-            near = sorted((j for j in good if abs(j - i) <= 2), key=lambda j: abs(j - i))
+        # ...ma solo se le immagini buone sono la maggioranza e ognuna si ripete al massimo una volta in più:
+        # con quasi tutto bocciato (visione troppo severa) si finirebbe con la stessa foto per mezzo video
+        used: set = set()
+        for i in (failed if len(good) >= len(failed) else []):
+            near = sorted((j for j in good - used if abs(j - i) <= 2), key=lambda j: abs(j - i))
             if near:
+                used.add(near[0])
                 src = assets[near[0]]
                 assets[i].update(image=src.get("image"), image2=None, photo=bool(src.get("photo")),
                                  credit=src.get("credit", ""))
