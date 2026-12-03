@@ -802,3 +802,10 @@ def test_topic_check_acronyms_and_long_concept_titles():
     assert notes_on_topic(panda, "", "Il falso pollice del panda è un osso del polso riciclato per afferrare il bambù")
     assert not notes_on_topic("### Ossido di zirconio (Wikipedia it)\nUn ceramico bianco.\n", "",
                               "Il mare che brilla di notte e che un satellite ha fotografato dallo spazio")
+
+
+def test_year_is_not_a_counting_stat_card():
+    from yt_factory.motion import validate
+
+    assert validate({"kind": "stat", "value": "2009", "title": "CARD Act"}, "In 2009, Congress passed it.") is None
+    assert validate({"kind": "stat", "value": "$80 billion", "title": "x"}, "Americans spent $80 billion.") is not None

@@ -58,6 +58,8 @@ def validate(card: Dict[str, Any], scene_text: str) -> Optional[Dict[str, Any]]:
         value = str(card.get("value") or "")
         if not _numbers(value) or not _numbers_ok([value, str(card.get("sub") or "")], scene_text):
             return None
+        if re.fullmatch(r"\s*(1[0-9]|20)\d\d\s*", value):  # un anno non è una cifra da far "contare" (143... 2009)
+            return None
         c.update(value=value[:24], label=str(card.get("label") or "")[:50], sub=str(card.get("sub") or "")[:60])
     elif kind == "compare":
         a, b = card.get("a") or {}, card.get("b") or {}
