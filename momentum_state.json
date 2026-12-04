@@ -1,14 +1,12 @@
 {
  "cash0": 100.0,
- "equity": 99.9704972223384,
+ "equity": 99.92854023666825,
  "peak": 100.0,
- "last_day": 1796083200000,
+ "last_day": 1796256000000,
  "start_day": 1794960000000,
  "halted": false,
  "books": {
-  "tsmom·20": {
-   "SOLUSDT": 0.0793699022675807
-  },
+  "tsmom·20": {},
   "tsmom·50": {},
   "tsmom·100": {},
   "tsmom·150": {},
@@ -19,11 +17,9 @@
   "xsmom·56": {},
   "xsmom·90": {}
  },
- "weights": {
-  "SOLUSDT": 0.00793699022675807
- },
- "turnover": 0.02357233673605396,
- "days": 13,
+ "weights": {},
+ "turnover": 0.03110400210708376,
+ "days": 14,
  "basket0": {
   "BTCUSDT": 63068.22,
   "ETHUSDT": 1777.19,
