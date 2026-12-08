@@ -1,0 +1,134 @@
+import { router } from 'expo-router';
+import { useState } from 'react';
+import { Alert, Linking, Switch, View } from 'react-native';
+
+import { Button, Card, Chip, Field, Row, Screen, T, brand, haptic } from '@/components/ui';
+import { describeStatus, PROVIDER_INFO } from '@/lib/ai';
+import { PLATFORM_IDS, PLATFORMS } from '@/lib/platforms';
+import { useStore } from '@/lib/store';
+import type { AiProviderConfig, PlatformId } from '@/lib/types';
+
+async function testProvider(p: AiProviderConfig): Promise<string> {
+  const info = PROVIDER_INFO[p.id];
+  const res = await fetch(info.url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${p.apiKey.trim()}` },
+    body: JSON.stringify({ model: p.model || info.defaultModel, messages: [{ role: 'user', content: 'Rispondi solo: ok' }], max_tokens: 5 }),
+  });
+  if (res.ok) return 'Funziona ✓';
+  return describeStatus(res.status, await res.text());
+}
+
+export default function SettingsScreen() {
+  const { settings, updateSettings } = useStore();
+  const [testing, setTesting] = useState<string | null>(null);
+
+  const setProvider = (id: AiProviderConfig['id'], patch: Partial<AiProviderConfig>) =>
+    updateSettings({ providers: settings.providers.map((p) => (p.id === id ? { ...p, ...patch } : p)) });
+
+  const move = (index: number, dir: -1 | 1) => {
+    const next = settings.providers.slice();
+    const j = index + dir;
+    if (j < 0 || j >= next.length) return;
+    [next[index], next[j]] = [next[j], next[index]];
+    updateSettings({ providers: next });
+    haptic();
+  };
+
+  const togglePlatform = (id: PlatformId) => {
+    const on = settings.platforms.includes(id);
+    if (on && settings.platforms.length === 1) return;
+    updateSettings({ platforms: on ? settings.platforms.filter((p) => p !== id) : PLATFORM_IDS.filter((p) => p === id || settings.platforms.includes(p)) });
+  };
+
+  return (
+    <Screen>
+      <T kind="title">Impostazioni</T>
+
+      <Card>
+        <T kind="h2">🔑 AI gratuita</T>
+        <T kind="muted">
+          Crea una chiave gratuita (bastano 2 minuti, nessuna carta di credito). Se un servizio è al limite, l'app passa da sola al successivo, nell'ordine qui sotto. Le chiavi restano nel portachiavi dell'iPhone.
+        </T>
+      </Card>
+
+      {settings.providers.map((p, i) => {
+        const info = PROVIDER_INFO[p.id];
+        return (
+          <Card key={p.id}>
+            <Row style={{ justifyContent: 'space-between' }}>
+              <T kind="h2">{i + 1}. {info.name}</T>
+              <Row gap={4}>
+                <Button title="↑" variant="ghost" onPress={() => move(i, -1)} style={{ paddingVertical: 4, paddingHorizontal: 10 }} />
+                <Button title="↓" variant="ghost" onPress={() => move(i, 1)} style={{ paddingVertical: 4, paddingHorizontal: 10 }} />
+                <Switch value={p.enabled} onValueChange={(enabled) => setProvider(p.id, { enabled })} trackColor={{ true: brand.primary }} />
+              </Row>
+            </Row>
+            <Field label="Chiave API" value={p.apiKey} onChangeText={(apiKey) => setProvider(p.id, { apiKey })} secureTextEntry autoCapitalize="none" autoCorrect={false} placeholder="incolla qui la chiave" />
+            <Field label="Modello" value={p.model} onChangeText={(model) => setProvider(p.id, { model })} autoCapitalize="none" autoCorrect={false} placeholder={info.defaultModel} />
+            <Row>
+              <Button title="Ottieni chiave gratis" variant="secondary" onPress={() => Linking.openURL(info.signup)} style={{ flex: 1 }} />
+              <Button
+                title="Prova"
+                loading={testing === p.id}
+                disabled={!p.apiKey.trim()}
+                onPress={async () => {
+                  setTesting(p.id);
+                  try {
+                    Alert.alert(info.name, await testProvider(p));
+                  } catch (e) {
+                    Alert.alert(info.name, e instanceof Error ? e.message : String(e));
+                  } finally {
+                    setTesting(null);
+                  }
+                }}
+                style={{ flex: 1 }}
+              />
+            </Row>
+          </Card>
+        );
+      })}
+
+      <Card>
+        <T kind="h2">🛍️ Dove vendi</T>
+        <Row gap={8} style={{ flexWrap: 'wrap' }}>
+          {PLATFORM_IDS.map((id) => (
+            <Chip key={id} label={PLATFORMS[id].name} color={PLATFORMS[id].color} active={settings.platforms.includes(id)} onPress={() => togglePlatform(id)} />
+          ))}
+        </Row>
+        <T kind="small">Accedi una volta per piattaforma: l'app ricorda l'accesso.</T>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
+          {settings.platforms.map((id) => (
+            <Button key={id} title={`Accedi a ${PLATFORMS[id].name}`} variant="secondary" onPress={() => router.push({ pathname: '/publish/[id]', params: { id: '-', platform: id, mode: 'login' } })} style={{ paddingVertical: 10 }} />
+          ))}
+        </View>
+      </Card>
+
+      <Card>
+        <T kind="h2">💶 Prezzi</T>
+        <Row style={{ justifyContent: 'space-between' }}>
+          <View style={{ flex: 1 }}>
+            <T>Compensa le commissioni</T>
+            <T kind="small">Su eBay e Depop alza un po' il prezzo per incassare lo stesso netto.</T>
+          </View>
+          <Switch value={settings.feeMarkup} onValueChange={(feeMarkup) => updateSettings({ feeMarkup })} trackColor={{ true: brand.primary }} />
+        </Row>
+        <Field
+          label="Proponi un ribasso dopo (giorni)"
+          keyboardType="number-pad"
+          value={String(settings.staleDays)}
+          onChangeText={(v) => updateSettings({ staleDays: Math.max(1, parseInt(v, 10) || 30) })}
+        />
+      </Card>
+
+      <Card>
+        <T kind="h2">✍️ Firma degli annunci</T>
+        <Field label="Aggiunta in fondo a ogni descrizione" value={settings.signature} onChangeText={(signature) => updateSettings({ signature })} multiline style={{ minHeight: 80 }} />
+      </Card>
+
+      <T kind="small" style={{ textAlign: 'center' }}>
+        Rivendo · nessun abbonamento, nessun server: articoli, foto e chiavi restano su questo iPhone.
+      </T>
+    </Screen>
+  );
+}

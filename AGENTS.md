@@ -10,6 +10,10 @@ breaking, quota-aware routing, and live model discovery.
 - Python package `freelm` → `src/freelm/` (PyPI), tests in `tests/`
 - TypeScript package `freelm` → `js/src/` (npm), tests in `js/test/`
 
+**Separate app:** `mobile/` is Rivendo, an Expo iPhone app for cross-listing
+second-hand items (own `package.json`, tests and `AGENTS.md`). It is not part of the
+library and the parity rule below does not apply to it.
+
 ## The parity rule (most important)
 
 The TS port mirrors the Python implementation file-for-file and

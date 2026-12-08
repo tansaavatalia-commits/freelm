@@ -1,0 +1,81 @@
+export type PlatformId =
+  | 'vinted'
+  | 'ebay'
+  | 'subito'
+  | 'depop'
+  | 'wallapop'
+  | 'facebook';
+
+export type Condition =
+  | 'nuovo_con_cartellino'
+  | 'nuovo_senza_cartellino'
+  | 'ottime'
+  | 'buone'
+  | 'discrete';
+
+export type ItemStatus = 'bozza' | 'in_vendita' | 'venduto';
+
+/** State of one item on one marketplace. */
+export interface PlatformListing {
+  title: string;
+  description: string;
+  price: number;
+  /** Has the user published it there? */
+  published: boolean;
+  publishedAt?: number;
+  /** Must be removed there because the item sold elsewhere. */
+  needsRemoval?: boolean;
+  removedAt?: number;
+}
+
+export interface Item {
+  id: string;
+  createdAt: number;
+  updatedAt: number;
+  /** Last price drop: restarts the "stale" timer without touching createdAt. */
+  repricedAt?: number;
+  /** Local file URIs (app document directory). The first one is the cover. */
+  photos: string[];
+  title: string;
+  description: string;
+  category: string;
+  brand: string;
+  size: string;
+  color: string;
+  material: string;
+  condition: Condition;
+  keywords: string[];
+  /** What the user paid for it (EUR). */
+  cost: number;
+  /** Suggested / chosen base price (EUR). */
+  price: number;
+  priceMin?: number;
+  priceMax?: number;
+  /** Shipping parcel size hint for Vinted-style platforms. */
+  parcel: 'piccolo' | 'medio' | 'grande';
+  status: ItemStatus;
+  listings: Partial<Record<PlatformId, PlatformListing>>;
+  soldOn?: PlatformId;
+  soldPrice?: number;
+  soldAt?: number;
+  notes: string;
+}
+
+export interface AiProviderConfig {
+  id: 'gemini' | 'openrouter' | 'groq';
+  apiKey: string;
+  model: string;
+  enabled: boolean;
+}
+
+export interface Settings {
+  providers: AiProviderConfig[];
+  /** Platforms the user sells on (shown in the publish flow). */
+  platforms: PlatformId[];
+  /** Mark-up applied per platform on top of the base price, to absorb fees. */
+  feeMarkup: boolean;
+  /** Free-text style hints for every description ("spedisco in 24h", ...). */
+  signature: string;
+  /** Days without a sale before the app proposes a price drop. */
+  staleDays: number;
+}
