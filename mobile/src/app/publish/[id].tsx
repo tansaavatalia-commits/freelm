@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { Button, Row, T, brand, haptic, useColors } from '@/components/ui';
 import { buildAutofillScript, type FieldKind } from '@/lib/autofill';
-import { CONDITION_LABELS, markPublished, markRemoved } from '@/lib/listing';
+import { CONDITION_LABELS, LISTING_WORDS, markPublished, markRemoved } from '@/lib/listing';
 import { saveToCameraRoll, toBase64 } from '@/lib/photos';
 import { PLATFORMS } from '@/lib/platforms';
 import { useStore } from '@/lib/store';
@@ -55,6 +55,10 @@ export default function PublishScreen() {
   const [status, setStatus] = useState<{ filled: string[]; missing: string[]; finished: boolean } | null>(null);
   const [showInfo, setShowInfo] = useState(Platform.OS === 'web');
   const [loading, setLoading] = useState(true);
+  /** Auto-publish progress for the current platform. */
+  const [auto, setAuto] = useState<'idle' | 'submitting' | 'published' | 'needs-user'>('idle');
+  const autoSubmit = mode === 'publish' && settings.autoPublish && !!WebView;
+  const advanceTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const webRef = useRef<{ injectJavaScript(js: string): void } | null>(null);
 
   useEffect(() => {
@@ -73,8 +77,14 @@ export default function PublishScreen() {
       size: item.size,
       color: item.color,
       photos: photos64,
+    }, {
+      autoSubmit,
+      // The sites are in Spanish whatever the listing language: tap their own words.
+      choices: [LISTING_WORDS.es.conditions[item.condition], item.size],
     });
-  }, [mode, item, platform, listing, photos64]);
+  }, [mode, item, platform, listing, photos64, autoSubmit]);
+
+  useEffect(() => () => { if (advanceTimer.current) clearTimeout(advanceTimer.current); }, []);
 
   const inject = () => {
     if (script && webRef.current) {
@@ -101,16 +111,36 @@ export default function PublishScreen() {
 
   const url = mode === 'publish' ? info.sellUrl : mode === 'login' ? info.loginUrl : `https://${new URL(info.sellUrl).host}/`;
 
-  const next = () => {
-    haptic('success');
-    if (item && mode === 'publish') saveItem(markPublished(item, platform, nowMs()));
-    if (item && mode === 'remove') saveItem(markRemoved(item, platform, nowMs()));
-    if (index + 1 < queue.length) {
-      setIndex(index + 1);
+  const goTo = (i: number) => {
+    if (advanceTimer.current) clearTimeout(advanceTimer.current);
+    advanceTimer.current = null;
+    setAuto('idle');
+    if (i < queue.length) {
+      setIndex(i);
       setStatus(null);
       setLoading(true);
     } else {
       router.back();
+    }
+  };
+
+  const next = () => {
+    haptic('success');
+    if (item && mode === 'publish') saveItem(markPublished(item, platform, nowMs()));
+    if (item && mode === 'remove') saveItem(markRemoved(item, platform, nowMs()));
+    goTo(index + 1);
+  };
+
+  const onAutoMessage = (msg: { type: string; reason?: string }) => {
+    if (msg.type === 'needs-user' && msg.reason === 'no-form') return; // e.g. a login page: wait for the next load
+    if (msg.type === 'submit') setAuto('submitting');
+    if (msg.type === 'needs-user') { setAuto('needs-user'); haptic('warning'); }
+    if (msg.type === 'published' && auto !== 'published') {
+      setAuto('published');
+      haptic('success');
+      if (item) saveItem(markPublished(item, platform, nowMs()));
+      // A human-looking pause before the next site.
+      advanceTimer.current = setTimeout(() => goTo(index + 1), 2500 + Math.round(Math.random() * 2500));
     }
   };
 
@@ -166,6 +196,15 @@ export default function PublishScreen() {
             )}
           </ScrollView>
         )}
+        {autoSubmit && auto !== 'idle' && (
+          <View style={{ borderRadius: 8, padding: 8, backgroundColor: auto === 'needs-user' ? brand.warning + '22' : brand.success + '22' }}>
+            <Text style={{ fontSize: 13, fontWeight: '700', color: auto === 'needs-user' ? brand.warning : brand.success }}>
+              {auto === 'submitting' && 'Premo "Pubblica"…'}
+              {auto === 'published' && (index + 1 < queue.length ? `Pubblicato su ${info.name} ✓ Passo a ${PLATFORMS[queue[index + 1]].name}…` : `Pubblicato su ${info.name} ✓`)}
+              {auto === 'needs-user' && `${info.name} chiede un dato che non so scegliere (categoria, taglia…): completalo, premi "Pubblica" sul sito e poi conferma qui sotto.`}
+            </Text>
+          </View>
+        )}
         {mode === 'remove' && <T kind="small">Apri il tuo profilo, trova l'annuncio e cancellalo o segnalo come venduto.</T>}
         {mode === 'login' && <T kind="small">Accedi una volta: l'app ricorda l'accesso per le prossime pubblicazioni.</T>}
 
@@ -212,12 +251,14 @@ export default function PublishScreen() {
             onLoadStart={() => setLoading(true)}
             onLoadEnd={() => {
               setLoading(false);
-              if (mode === 'publish') inject();
+              // Never re-run on the page shown after publishing, nor while the user finishes by hand.
+              if (mode === 'publish' && auto === 'idle') inject();
             }}
             onMessage={(e: { nativeEvent: { data: string } }) => {
               try {
                 const msg = JSON.parse(e.nativeEvent.data);
                 if (msg.type === 'autofill') setStatus({ filled: msg.filled, missing: msg.missing, finished: msg.finished });
+                else onAutoMessage(msg);
               } catch {
                 // not ours
               }
@@ -254,7 +295,11 @@ export default function PublishScreen() {
       <View style={{ padding: 12, paddingBottom: insets.bottom + 8, backgroundColor: c.card, borderTopWidth: 1, borderColor: c.border, gap: 8 }}>
         {mode === 'publish' && (
           <T kind="small" style={{ textAlign: 'center' }}>
-            {WebView ? 'Controlla categoria e taglia, poi premi "Pubblica" sul sito. Infine conferma qui sotto.' : "Quando l'annuncio è online, conferma qui sotto."}
+            {!WebView
+              ? "Quando l'annuncio è online, conferma qui sotto."
+              : autoSubmit
+                ? 'Pubblicazione automatica attiva: non serve toccare nulla, a meno che il sito non chieda un dato.'
+                : 'Controlla categoria e taglia, poi premi "Pubblica" sul sito. Infine conferma qui sotto.'}
           </T>
         )}
         <Row>
@@ -271,7 +316,7 @@ export default function PublishScreen() {
           )}
         </Row>
         {queue.length > 1 && index + 1 < queue.length && (
-          <Button title={`Salta ${info.name}`} variant="ghost" onPress={() => { setIndex(index + 1); setStatus(null); setLoading(true); }} style={{ paddingVertical: 6 }} />
+          <Button title={`Salta ${info.name}`} variant="ghost" onPress={() => goTo(index + 1)} style={{ paddingVertical: 6 }} />
         )}
       </View>
     </View>

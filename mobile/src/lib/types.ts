@@ -77,6 +77,8 @@ export interface Settings {
   platforms: PlatformId[];
   /** Mark-up applied per platform on top of the base price, to absorb fees. */
   feeMarkup: boolean;
+  /** Press Publish on the sites automatically and move on to the next one. */
+  autoPublish: boolean;
   listingLanguage: ListingLang;
   /** Free-text style hints for every description ("spedisco in 24h", ...). */
   signature: string;

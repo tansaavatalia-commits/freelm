@@ -14,6 +14,7 @@ export const DEFAULT_SETTINGS: Settings = {
   providers: DEFAULT_PROVIDERS,
   platforms: PLATFORM_IDS,
   feeMarkup: true,
+  autoPublish: true,
   listingLanguage: 'es',
   signature: 'Envío en 24/48 h, bien embalado. ¡Cualquier duda, escríbeme!',
   staleDays: 30,

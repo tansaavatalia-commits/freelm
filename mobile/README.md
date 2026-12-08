@@ -18,10 +18,12 @@ da sola al successivo.
 3. **Scrive un annuncio diverso per ogni piattaforma**: rispetta i limiti di caratteri,
    usa il tono adatto (Wallapop breve e pratico, Vinted amichevole con hashtag, Milanuncios
    ricco di parole chiave, Todocoleccion da collezionista, …) e aggiunge la tua firma.
-4. **Pubblica con compilazione automatica**: dentro l'app si apre il sito della piattaforma
-   con il tuo account; Rivendo carica le foto e compila titolo, descrizione, prezzo, marca,
-   taglia e colore. Controlli categoria e taglia nei menu, premi "Pubblica" sul sito, poi
-   "Pubblicato ✓ Avanti" passa alla piattaforma successiva.
+4. **Pubblica da sola**: un tocco su "Pubblica su N piattaforme" e Rivendo apre i siti uno
+   dopo l'altro con il tuo account, carica le foto, compila titolo, descrizione, prezzo,
+   marca, taglia e colore, sceglie lo stato, preme "Siguiente"/"Publicar", controlla che
+   l'annuncio sia online, lo segna pubblicato e passa al sito successivo. Se un sito chiede un
+   dato che non sa scegliere (di solito la categoria) si ferma, te lo dice e aspetta che lo
+   completi. Si disattiva in Impostazioni → Pubblicazione.
 5. **Niente doppie vendite**: quando segni "Venduto!", l'app ti elenca le altre piattaforme
    da cui togliere l'annuncio e te le apre una per una.
 6. **Statistiche**: profitto del mese e totale, ROI, giorni medi di vendita, valore del
@@ -99,8 +101,10 @@ l'account sviluppatore.
   piattaforma e, come ripiego, riconosce le etichette ("Titolo", "Prezzo", …). Se un sito
   cambia grafica e un campo non viene compilato, l'intestazione lo mostra (✗) e il pulsante
   **Dettagli** permette di copiarlo con un tocco. I selettori sono in `src/lib/autofill.ts`.
-- **Il tasto "Pubblica" lo premi sempre tu**: l'app non pubblica né cancella nulla di
-  nascosto, così il tuo account resta in regola.
+- **Pubblicazione automatica**: avviene sul tuo telefono, dentro il tuo account già aperto,
+  un sito alla volta e con una pausa tra l'uno e l'altro, come faresti tu. I regolamenti di
+  alcune piattaforme vietano gli strumenti automatici: l'uso è a tuo rischio. Per non
+  rischiare, disattivala in Impostazioni e premi tu "Pubblica". Le rimozioni restano manuali.
 - Le commissioni per piattaforma (`src/lib/platforms.ts`) sono stime aggiornate a 12/2026
   (su Wallapop, Vinted e Milanuncios vendere è gratis per chi vende; Todocoleccion e Depop
   trattengono una percentuale): verificale ogni tanto.

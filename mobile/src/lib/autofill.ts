@@ -1,9 +1,12 @@
 /**
  * Auto-fill for marketplace "sell" pages opened in the in-app browser.
  *
- * The user is logged in to their own account inside the WebView; this script only
- * types into the form what they would type themselves (photos, title, description,
- * price, brand, size, colour) and never presses "Publish": the final tap is theirs.
+ * The user is logged in to their own account inside the WebView; this script types
+ * into the form what they would type themselves (photos, title, description, price,
+ * brand, size, colour), taps matching options (condition, size) and — only when
+ * `autoSubmit` is on — presses "Next"/"Publish" itself, then watches for the page to
+ * change to report the listing as published. If the site refuses (a required menu
+ * it could not fill, a captcha) it reports `needs-user` and leaves the page to them.
  *
  * Selectors per platform are tried first, then a generic heuristic that reads
  * name / id / placeholder / aria-label / <label> text, so a redesign of a site
@@ -24,6 +27,15 @@ export interface AutofillPayload {
   color: string;
   /** base64 JPEGs, cover first. */
   photos: string[];
+}
+
+export interface AutofillOptions {
+  maxTries?: number;
+  intervalMs?: number;
+  /** Press Next/Publish automatically once the form is filled. */
+  autoSubmit?: boolean;
+  /** Visible option texts to tap if found (e.g. the condition label, the size). */
+  choices?: string[];
 }
 
 export type FieldKind = 'title' | 'description' | 'price' | 'brand' | 'size' | 'color';
@@ -61,6 +73,15 @@ export const PLATFORM_SELECTORS: Record<PlatformId, Partial<Record<FieldKind | '
   },
 };
 
+/** Button texts that publish the listing (es/ca/en/it). Exact, case-insensitive. */
+export const SUBMIT_PATTERN =
+  '^(publicar|publicar anuncio|publicar producto|publicar ahora|subir|subir producto|subir anuncio|poner a la venta|publica|publicar article|publish|post|list item|list now|pubblica|carica)$';
+/** Button texts that move a multi-step form forward. */
+export const NEXT_PATTERN = '^(siguiente|continuar|seg[uü]ent|continua|next|continue|avanti)$';
+/** Page text that confirms the listing went live. */
+export const SUCCESS_PATTERN =
+  'anuncio publicado|ya est[aá] (en venta|publicado)|producto (subido|publicado)|enhorabuena|art[ií]culo (subido|publicado)|your item is (live|listed)|listing (is )?live|annuncio pubblicato';
+
 /** Words that identify a field in Spanish, Catalan, English and Italian. */
 export const FIELD_PATTERNS: Record<FieldKind, string> = {
   title: 't[ií]tulo|t[ií]tol|title|summary|qu[eé] vendes|nombre del art|what are you selling|nome articolo',
@@ -75,6 +96,10 @@ const RUNTIME = String.raw`
 (function (CFG) {
   if (window.__rivendoAutofill) { window.__rivendoAutofill.stop(); }
   var done = {}; var tries = 0; var timer = null; var finished = false;
+  var phase = 'fill'; var readyTicks = 0; var nextClicks = 0; var submitTries = 0;
+  var clickedAt = 0; var hrefAtClick = ''; var successBefore = false; var chosen = {};
+  var SUBMIT = new RegExp(CFG.submitPattern, 'i'); var NEXT = new RegExp(CFG.nextPattern, 'i');
+  var SUCCESS = new RegExp(CFG.successPattern, 'i');
   function post(msg) {
     try { window.ReactNativeWebView && window.ReactNativeWebView.postMessage(JSON.stringify(msg)); } catch (e) {}
   }
@@ -147,8 +172,65 @@ const RUNTIME = String.raw`
     input.dispatchEvent(new Event('change', { bubbles: true }));
     return true;
   }
+  function norm(t) { return (t || '').replace(/\s+/g, ' ').trim(); }
+  function enabled(el) {
+    return el && !el.disabled && el.getAttribute('aria-disabled') !== 'true' && visible(el);
+  }
+  function findButton(re) {
+    var nodes = document.querySelectorAll('button, [role=button], input[type=submit], a[role=link][href="#"]');
+    for (var i = nodes.length - 1; i >= 0; i--) {
+      var b = nodes[i];
+      var text = norm(b.tagName === 'INPUT' ? b.value : (b.innerText || b.textContent || b.getAttribute('aria-label')));
+      if (re.test(text) && enabled(b)) return b;
+    }
+    return null;
+  }
+  function pickChoices() {
+    (CFG.choices || []).forEach(function (want) {
+      if (!want || chosen[want]) return;
+      var w = norm(want).toLowerCase();
+      var nodes = document.querySelectorAll('[role=option], [role=radio], [role=menuitem], li, label, button');
+      for (var i = 0; i < nodes.length; i++) {
+        var n = nodes[i];
+        if (norm(n.innerText || n.textContent).toLowerCase() === w && visible(n)) { n.click(); chosen[want] = true; return; }
+      }
+    });
+  }
+  function bodyText() { return document.body ? (document.body.innerText || document.body.textContent || '') : ''; }
+  function submitStep(coreDone) {
+    if (phase === 'fill') {
+      if (!coreDone) return;
+      readyTicks++;
+      if (readyTicks < CFG.settleTicks) return; // let photo uploads finish
+      phase = 'submit';
+    }
+    if (phase === 'submit') {
+      var pub = findButton(SUBMIT);
+      if (pub) {
+        successBefore = SUCCESS.test(bodyText());
+        hrefAtClick = location.href; clickedAt = tries; submitTries++;
+        pub.click(); phase = 'submitted';
+        post({ type: 'submit', attempt: submitTries });
+        return;
+      }
+      var nx = findButton(NEXT);
+      if (nx && nextClicks < 6) { nx.click(); nextClicks++; readyTicks = 0; phase = 'fill'; return; }
+      if (tries - CFG.settleTicks > 15) { phase = 'stopped'; post({ type: 'needs-user', reason: 'no-button' }); }
+      return;
+    }
+    if (phase === 'submitted') {
+      var moved = location.href !== hrefAtClick;
+      var ok = !successBefore && SUCCESS.test(bodyText());
+      if (moved || ok) { phase = 'published'; post({ type: 'published', url: location.href }); stop(); return; }
+      if (tries - clickedAt >= 12) {
+        if (submitTries < 2) { phase = 'submit'; return; }
+        phase = 'stopped'; post({ type: 'needs-user', reason: 'refused' });
+      }
+    }
+  }
   function step() {
     tries++;
+    try { pickChoices(); } catch (e) {}
     var kinds = ['title', 'description', 'price', 'brand', 'size', 'color'];
     kinds.forEach(function (kind) {
       var v = CFG.values[kind];
@@ -162,8 +244,17 @@ const RUNTIME = String.raw`
     var filled = wanted.filter(function (k) { return done[k]; });
     var core = ['title', 'description', 'price', 'photos'].filter(function (k) { return wanted.indexOf(k) >= 0; });
     var coreDone = core.every(function (k) { return done[k]; });
-    post({ type: 'autofill', filled: filled, missing: wanted.filter(function (k) { return !done[k]; }), finished: coreDone || tries >= CFG.maxTries });
-    if (coreDone || tries >= CFG.maxTries) { stop(); }
+    var out = coreDone || tries >= CFG.maxTries;
+    if (phase === 'fill' || !CFG.autoSubmit) {
+      post({ type: 'autofill', filled: filled, missing: wanted.filter(function (k) { return !done[k]; }), finished: out });
+    }
+    if (CFG.autoSubmit) {
+      if (phase !== 'stopped') submitStep(coreDone);
+      if (phase === 'stopped' || tries >= CFG.maxTries + 60) {
+        if (phase !== 'stopped' && phase !== 'published') post({ type: 'needs-user', reason: filled.length ? 'timeout' : 'no-form' });
+        stop();
+      }
+    } else if (out) { stop(); }
   }
   function stop() { finished = true; if (timer) { clearInterval(timer); timer = null; } }
   window.__rivendoAutofill = { stop: stop, step: step };
@@ -175,7 +266,7 @@ const RUNTIME = String.raw`
 export function buildAutofillScript(
   platform: PlatformId,
   payload: AutofillPayload,
-  opts: { maxTries?: number; intervalMs?: number } = {},
+  opts: AutofillOptions = {},
 ): string {
   const values: Partial<Record<FieldKind, string>> = {
     title: payload.title,
@@ -194,6 +285,12 @@ export function buildAutofillScript(
     patterns: FIELD_PATTERNS,
     maxTries: opts.maxTries ?? 30,
     intervalMs: opts.intervalMs ?? 1000,
+    autoSubmit: !!opts.autoSubmit,
+    choices: (opts.choices ?? []).filter(Boolean),
+    settleTicks: 3,
+    submitPattern: SUBMIT_PATTERN,
+    nextPattern: NEXT_PATTERN,
+    successPattern: SUCCESS_PATTERN,
   };
   // `true;` at the end is required by react-native-webview's injectJavaScript.
   return `${RUNTIME}(${JSON.stringify(cfg)});\ntrue;`;

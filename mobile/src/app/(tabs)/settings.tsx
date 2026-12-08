@@ -126,6 +126,17 @@ export default function SettingsScreen() {
       </Card>
 
       <Card>
+        <T kind="h2">🤖 Pubblicazione</T>
+        <Row style={{ justifyContent: 'space-between' }}>
+          <View style={{ flex: 1 }}>
+            <T>Pubblica in automatico</T>
+            <T kind="small">L'app compila il modulo, preme lei "Pubblica" e passa alla piattaforma successiva. Se un sito chiede qualcosa che non sa compilare, si ferma e ti lascia finire.</T>
+          </View>
+          <Switch value={settings.autoPublish} onValueChange={(autoPublish) => updateSettings({ autoPublish })} trackColor={{ true: brand.primary }} />
+        </Row>
+      </Card>
+
+      <Card>
         <T kind="h2">💶 Prezzi</T>
         <Row style={{ justifyContent: 'space-between' }}>
           <View style={{ flex: 1 }}>

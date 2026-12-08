@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { buildAutofillScript, type AutofillPayload } from '../src/lib/autofill';
 
@@ -127,5 +127,79 @@ describe('autofill script', () => {
 
   it('produces a script that ends with true; for react-native-webview', () => {
     expect(buildAutofillScript('vinted', payload).trim().endsWith('true;')).toBe(true);
+  });
+});
+
+describe('auto publish', () => {
+  function auto(platform: Parameters<typeof buildAutofillScript>[0], choices: string[] = []) {
+    // eslint-disable-next-line no-eval
+    (0, eval)(buildAutofillScript(platform, payload, { maxTries: 5, intervalMs: 10, autoSubmit: true, choices }));
+  }
+  const tick = (ms: number) => vi.advanceTimersByTime(ms);
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    history.replaceState(null, '', '/items/new');
+  });
+  afterEach(() => {
+    (window as any).__rivendoAutofill?.stop();
+    vi.useRealTimers();
+  });
+
+  const form = (button: string) => `
+    <input type="file" multiple accept="image/*">
+    <input name="title"><textarea name="description"></textarea><input name="price">
+    <ul><li>Nuevo con etiquetas</li><li id="cond">Muy bueno</li></ul>
+    <button id="go">${button}</button>`;
+
+  it('fills, taps the condition, presses Publicar and reports the new page', () => {
+    document.body.innerHTML = form('Publicar');
+    let picked = false;
+    document.getElementById('cond')!.addEventListener('click', () => { picked = true; });
+    document.getElementById('go')!.addEventListener('click', () => history.pushState(null, '', '/items/123-maglione'));
+    auto('vinted', ['Muy bueno']);
+    tick(200);
+    expect(picked).toBe(true);
+    expect(messages.some((m) => m.type === 'submit')).toBe(true);
+    expect(messages.find((m) => m.type === 'published')?.url).toContain('/items/123');
+  });
+
+  it('walks a multi-step form with Siguiente before publishing', () => {
+    document.body.innerHTML = form('Siguiente');
+    const go = document.getElementById('go')!;
+    go.addEventListener('click', () => {
+      if (go.textContent === 'Siguiente') { go.textContent = 'Subir producto'; return; }
+      document.body.insertAdjacentHTML('beforeend', '<p>¡Enhorabuena! Tu producto ya está en venta</p>');
+    });
+    auto('wallapop');
+    tick(300);
+    expect(messages.some((m) => m.type === 'published')).toBe(true);
+  });
+
+  it('hands over to the user when the site refuses to publish', () => {
+    document.body.innerHTML = form('Publicar'); // click does nothing: e.g. a required menu is empty
+    auto('vinted');
+    tick(1000);
+    expect(messages.filter((m) => m.type === 'submit')).toHaveLength(2); // retried once
+    expect(messages.at(-1)).toMatchObject({ type: 'needs-user', reason: 'refused' });
+    expect(messages.some((m) => m.type === 'published')).toBe(false);
+  });
+
+  it('on a page with no form (login) waits instead of asking the user', () => {
+    document.body.innerHTML = '<input type="email" name="email"><button>Iniciar sesión</button>';
+    auto('vinted');
+    tick(2000);
+    expect(messages.at(-1)).toMatchObject({ type: 'needs-user', reason: 'no-form' });
+    expect(messages.some((m) => m.type === 'submit')).toBe(false);
+  });
+
+  it('never presses anything without autoSubmit', () => {
+    document.body.innerHTML = form('Publicar');
+    let clicked = false;
+    document.getElementById('go')!.addEventListener('click', () => { clicked = true; });
+    // eslint-disable-next-line no-eval
+    (0, eval)(buildAutofillScript('vinted', payload, { maxTries: 5, intervalMs: 10 }));
+    tick(500);
+    expect(clicked).toBe(false);
   });
 });
