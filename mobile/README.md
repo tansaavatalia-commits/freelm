@@ -29,21 +29,38 @@ da sola al successivo.
 7. **Articoli fermi**: dopo N giorni senza vendita propone un ribasso del 10%.
 8. **Esporta** l'inventario in CSV (si apre in Excel o Numbers).
 
-## Provarla sull'iPhone (gratis, senza Mac)
+## Provarla sull'iPhone senza computer (gratis)
 
-1. Installa **Expo Go** dall'App Store sull'iPhone.
-2. Su un computer con Node.js 20 o più recente:
-   ```bash
-   cd mobile
-   npm install
-   npx expo start --tunnel
-   ```
-3. Inquadra il QR code con la Fotocamera dell'iPhone: l'app si apre in Expo Go.
-4. Nell'app vai su **Impostazioni → AI gratuita** e incolla almeno una chiave gratuita:
-   - Google Gemini (consigliata): https://aistudio.google.com/apikey
-   - OpenRouter: https://openrouter.ai/settings/keys
-   - Groq: https://console.groq.com/keys
-5. Sempre in Impostazioni, tocca **Accedi a …** per ogni piattaforma (una volta sola).
+Lo fa GitHub per te: a ogni modifica il workflow **Rivendo (iPhone app)** testa l'app e la
+pubblica su Expo; tu la apri in Expo Go. Da configurare una volta sola, tutto dal telefono:
+
+1. Crea un account gratuito su https://expo.dev/signup
+2. Su expo.dev vai su **Account settings → Access tokens → Create token**, chiamalo
+   `github` e copia il token.
+3. Su GitHub, nel repository: **Settings → Secrets and variables → Actions → New repository
+   secret**. Nome: `EXPO_TOKEN`, valore: il token copiato.
+4. Installa **Expo Go** dall'App Store e accedi con lo stesso account Expo.
+5. Su GitHub apri **Actions → Rivendo (iPhone app) → Run workflow** (oppure aspetta la
+   prossima modifica). A fine esecuzione, nel riepilogo trovi il link: aprilo dall'iPhone
+   e tocca *Open with Expo Go*.
+
+Da quel momento Rivendo compare in Expo Go sotto **Projects → rivendo → preview** e le
+nuove versioni arrivano da sole.
+
+Poi, nell'app:
+
+- **Impostazioni → AI gratuita**: incolla almeno una chiave gratuita (Google Gemini
+  consigliata: https://aistudio.google.com/apikey; in alternativa OpenRouter
+  https://openrouter.ai/settings/keys o Groq https://console.groq.com/keys).
+- **Impostazioni → Dove vendi**: tocca **Accedi a …** per ogni piattaforma (una volta sola).
+
+### Con un computer (alternativa)
+
+```bash
+cd mobile
+npm install
+npx expo start --tunnel   # inquadra il QR code con la Fotocamera dell'iPhone
+```
 
 ## Pubblicarla sull'App Store (quando vorrai)
 
@@ -52,7 +69,7 @@ nel cloud con EAS, senza Mac:
 
 ```bash
 npx eas-cli@latest login
-npx eas-cli@latest build --platform ios --profile production
+npx eas-cli@latest build --platform ios --profile production   # profili già pronti in eas.json
 npx eas-cli@latest submit --platform ios
 ```
 

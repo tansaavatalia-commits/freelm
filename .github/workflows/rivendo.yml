@@ -1,0 +1,101 @@
+name: Rivendo (iPhone app)
+
+# Tests the app on every change under mobile/ and, when the EXPO_TOKEN secret is
+# set, publishes it with EAS Update so it opens in Expo Go on the iPhone — no
+# computer needed. The link is printed in the run summary.
+
+on:
+  push:
+    paths: ["mobile/**", ".github/workflows/rivendo.yml"]
+  pull_request:
+    paths: ["mobile/**", ".github/workflows/rivendo.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: rivendo-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npx expo lint
+      - run: npm test
+      - name: Bundle for iOS (catches anything Metro/Hermes rejects)
+        run: npx expo export --platform ios --output-dir /tmp/ios-bundle
+
+  publish:
+    needs: test
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mobile
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+    steps:
+      - name: Skip when Expo is not connected
+        if: env.EXPO_TOKEN == ''
+        working-directory: .
+        run: |
+          {
+            echo "### Rivendo: pubblicazione saltata"
+            echo "Aggiungi il secret **EXPO_TOKEN** al repository per ricevere qui il link da aprire in Expo Go."
+            echo "Istruzioni: mobile/README.md, sezione *Provarla sull'iPhone senza computer*."
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/checkout@v7
+        if: env.EXPO_TOKEN != ''
+      - uses: actions/setup-node@v7
+        if: env.EXPO_TOKEN != ''
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: mobile/package-lock.json
+      - if: env.EXPO_TOKEN != ''
+        run: npm ci
+      - name: Link the Expo project (created on first run)
+        if: env.EXPO_TOKEN != ''
+        run: npx eas-cli@latest init --non-interactive --force
+      - name: Configure EAS Update
+        if: env.EXPO_TOKEN != ''
+        run: npx eas-cli@latest update:configure --platform ios --environment preview --non-interactive
+      - name: Publish the update
+        if: env.EXPO_TOKEN != ''
+        run: |
+          MSG="$(git log -1 --pretty=%s | cut -c1-100)"
+          npx eas-cli@latest update --branch preview --platform ios --environment preview \
+            --message "$MSG" --json --non-interactive > /tmp/update.json
+          cat /tmp/update.json
+      - name: Print the link for the iPhone
+        if: env.EXPO_TOKEN != ''
+        run: |
+          OWNER="$(npx eas-cli@latest whoami 2>/dev/null | head -1 | tr -d '[:space:]')"
+          PROJECT_ID="$(node -p "require('./app.json').expo.extra.eas.projectId")"
+          GROUP="$(node -p "JSON.parse(require('fs').readFileSync('/tmp/update.json','utf8'))[0].group")"
+          PAGE="https://expo.dev/accounts/${OWNER}/projects/rivendo/updates/${GROUP}"
+          {
+            echo "### Rivendo è pronta da aprire sull'iPhone 📱"
+            echo ""
+            echo "1. Installa **Expo Go** dall'App Store e accedi con il tuo account Expo."
+            echo "2. Apri questa pagina dall'iPhone e tocca *Open with Expo Go* (o inquadra il QR):"
+            echo ""
+            echo "   ${PAGE}"
+            echo ""
+            echo "Link diretto per Expo Go: \`exp://u.expo.dev/${PROJECT_ID}/group/${GROUP}\`"
+            echo ""
+            echo "In Expo Go trovi Rivendo anche in *Projects → rivendo → preview*: le prossime versioni arrivano lì da sole."
+          } >> "$GITHUB_STEP_SUMMARY"
