@@ -2,7 +2,7 @@
  * Pure business logic: no I/O, time is injected. Everything here is unit-tested.
  */
 import { PLATFORMS } from './platforms';
-import type { Condition, Item, PlatformId, PlatformListing, Settings } from './types';
+import type { Condition, Item, ListingLang, PlatformId, PlatformListing, Settings } from './types';
 
 export const CONDITION_LABELS: Record<Condition, string> = {
   nuovo_con_cartellino: 'Nuovo con cartellino',
@@ -48,7 +48,7 @@ export function hashtagsFrom(keywords: string[], limit = 8): string {
     const tag = k
       .toLowerCase()
       .normalize('NFD')
-      .replace(/[̀-ͯ]/g, '')
+      .replace(/[\u0300-\u036f]/g, '')
       .replace(/[^a-z0-9]/g, '');
     if (tag.length < 2 || seen.has(tag)) continue;
     seen.add(tag);
@@ -58,14 +58,56 @@ export function hashtagsFrom(keywords: string[], limit = 8): string {
   return tags.join(' ');
 }
 
+/** Words used inside the listings, per listing language (Vinted ES condition names for es). */
+export const LISTING_WORDS: Record<
+  ListingLang,
+  { brand: string; size: string; color: string; material: string; condition: string; conditions: Record<Condition, string> }
+> = {
+  es: {
+    brand: 'Marca', size: 'Talla', color: 'Color', material: 'Material', condition: 'Estado',
+    conditions: {
+      nuovo_con_cartellino: 'Nuevo con etiquetas',
+      nuovo_senza_cartellino: 'Nuevo sin etiquetas',
+      ottime: 'Muy bueno',
+      buone: 'Bueno',
+      discrete: 'Satisfactorio',
+    },
+  },
+  ca: {
+    brand: 'Marca', size: 'Talla', color: 'Color', material: 'Material', condition: 'Estat',
+    conditions: {
+      nuovo_con_cartellino: 'Nou amb etiquetes',
+      nuovo_senza_cartellino: 'Nou sense etiquetes',
+      ottime: 'Molt bo',
+      buone: 'Bo',
+      discrete: 'Acceptable',
+    },
+  },
+  en: {
+    brand: 'Brand', size: 'Size', color: 'Colour', material: 'Material', condition: 'Condition',
+    conditions: {
+      nuovo_con_cartellino: 'New with tags',
+      nuovo_senza_cartellino: 'New without tags',
+      ottime: 'Very good',
+      buone: 'Good',
+      discrete: 'Satisfactory',
+    },
+  },
+  it: {
+    brand: 'Marca', size: 'Taglia', color: 'Colore', material: 'Materiale', condition: 'Condizioni',
+    conditions: CONDITION_LABELS,
+  },
+};
+
 /** Details block that every description ends with (only the fields we know). */
-export function detailsBlock(item: Item): string {
+export function detailsBlock(item: Item, lang: ListingLang = 'es'): string {
+  const w = LISTING_WORDS[lang];
   const rows: string[] = [];
-  if (item.brand) rows.push(`Marca: ${item.brand}`);
-  if (item.size) rows.push(`Taglia: ${item.size}`);
-  if (item.color) rows.push(`Colore: ${item.color}`);
-  if (item.material) rows.push(`Materiale: ${item.material}`);
-  rows.push(`Condizioni: ${CONDITION_LABELS[item.condition]}`);
+  if (item.brand) rows.push(`${w.brand}: ${item.brand}`);
+  if (item.size) rows.push(`${w.size}: ${item.size}`);
+  if (item.color) rows.push(`${w.color}: ${item.color}`);
+  if (item.material) rows.push(`${w.material}: ${item.material}`);
+  rows.push(`${w.condition}: ${w.conditions[item.condition]}`);
   return rows.join('\n');
 }
 
@@ -81,14 +123,17 @@ export interface AiPlatformText {
 export function buildListing(
   item: Item,
   platform: PlatformId,
-  settings: Pick<Settings, 'feeMarkup' | 'signature'>,
+  settings: Pick<Settings, 'feeMarkup' | 'signature'> & Partial<Pick<Settings, 'listingLanguage'>>,
   ai?: AiPlatformText,
 ): PlatformListing {
   const p = PLATFORMS[platform];
   const title = fitTitle(ai?.title || item.title, p.titleMax || 80);
   let body = (ai?.description || item.description).trim();
-  if (!/marca:|taglia:|condizioni:/i.test(body)) {
-    body = `${body}\n\n${detailsBlock(item)}`.trim();
+  const lang = settings.listingLanguage ?? 'es';
+  const w = LISTING_WORDS[lang];
+  // The AI usually lists the details itself; add our block only when it did not.
+  if (!new RegExp(`(${w.brand}|${w.size}|${w.condition}):`, 'i').test(body)) {
+    body = `${body}\n\n${detailsBlock(item, lang)}`.trim();
   }
   if (settings.signature.trim()) body += `\n\n${settings.signature.trim()}`;
   if (p.hashtags) {

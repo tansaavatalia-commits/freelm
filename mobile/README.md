@@ -1,7 +1,10 @@
 # Rivendo — vendi ovunque scattando una foto
 
-App per iPhone (Expo / React Native) per chi rivende usato su più piattaforme in contemporanea:
-**Vinted, eBay, Subito, Depop, Wallapop, Facebook Marketplace**.
+App per iPhone (Expo / React Native) per chi rivende usato **in Spagna** su più piattaforme in
+contemporanea: **Wallapop, Vinted, Milanuncios, Facebook Marketplace, Depop, Todocoleccion**.
+
+L'app è in italiano; gli annunci vengono scritti in **spagnolo** (oppure in catalano, inglese o
+italiano, a scelta nelle Impostazioni) e i prezzi sono stimati sul mercato spagnolo.
 
 Nessun abbonamento, nessun server: articoli, foto e chiavi restano sul telefono. L'AI usa
 solo livelli gratuiti (Google Gemini, OpenRouter, Groq) e, se un servizio è al limite, passa
@@ -13,8 +16,8 @@ da sola al successivo.
 2. **L'AI analizza le foto**: riconosce tipo di articolo, marca, taglia (dall'etichetta),
    colore, materiale e difetti, e stima il prezzo dell'usato.
 3. **Scrive un annuncio diverso per ogni piattaforma**: rispetta i limiti di caratteri,
-   usa il tono adatto (Vinted amichevole con hashtag, eBay ricco di parole chiave, …) e
-   aggiunge la tua firma.
+   usa il tono adatto (Wallapop breve e pratico, Vinted amichevole con hashtag, Milanuncios
+   ricco di parole chiave, Todocoleccion da collezionista, …) e aggiunge la tua firma.
 4. **Pubblica con compilazione automatica**: dentro l'app si apre il sito della piattaforma
    con il tuo account; Rivendo carica le foto e compila titolo, descrizione, prezzo, marca,
    taglia e colore. Controlli categoria e taglia nei menu, premi "Pubblica" sul sito, poi
@@ -64,8 +67,9 @@ l'account sviluppatore.
   **Dettagli** permette di copiarlo con un tocco. I selettori sono in `src/lib/autofill.ts`.
 - **Il tasto "Pubblica" lo premi sempre tu**: l'app non pubblica né cancella nulla di
   nascosto, così il tuo account resta in regola.
-- Le commissioni per piattaforma (`src/lib/platforms.ts`) sono stime aggiornate a 12/2026:
-  verificale ogni tanto.
+- Le commissioni per piattaforma (`src/lib/platforms.ts`) sono stime aggiornate a 12/2026
+  (su Wallapop, Vinted e Milanuncios vendere è gratis per chi vende; Todocoleccion e Depop
+  trattengono una percentuale): verificale ogni tanto.
 
 ## Sviluppo
 

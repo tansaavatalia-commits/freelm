@@ -73,7 +73,7 @@ describe('autofill script', () => {
       <input aria-label="Prezzo in euro">
       <label>Marca <input class="x"></label>
       <input name="item_size">`;
-    run('ebay');
+    run('todocoleccion');
     expect((document.getElementById('a') as HTMLInputElement).value).toBe('Maglione Zara M');
     expect(document.querySelector('textarea')!.value).toBe('Morbido e caldo');
     expect((document.querySelector('[aria-label="Prezzo in euro"]') as HTMLInputElement).value).toBe('12');
@@ -81,6 +81,28 @@ describe('autofill script', () => {
     expect((document.querySelector('[name=item_size]') as HTMLInputElement).value).toBe('M');
     // single-file input gets only the cover
     expect((document.querySelector('input[type=file]') as HTMLInputElement).files!.length).toBe(1);
+  });
+
+  it('understands Spanish and Catalan labels (Facebook ES, Wallapop, Milanuncios layouts)', () => {
+    document.body.innerHTML = `
+      <input type="file" multiple accept="image/png,image/jpeg">
+      <label for="t">Título</label><input id="t">
+      <label for="d">Descripción</label><textarea id="d"></textarea>
+      <input placeholder="Precio (€)">
+      <label for="s">Talla</label><input id="s">
+      <input aria-label="Color">`;
+    run('facebook');
+    expect((document.getElementById('t') as HTMLInputElement).value).toBe('Maglione Zara M');
+    expect((document.getElementById('d') as HTMLTextAreaElement).value).toBe('Morbido e caldo');
+    expect((document.querySelector('[placeholder^=Precio]') as HTMLInputElement).value).toBe('12');
+    expect((document.getElementById('s') as HTMLInputElement).value).toBe('M');
+    expect((document.querySelector('[aria-label=Color]') as HTMLInputElement).value).toBe('Grigio');
+    expect((document.querySelector('input[type=file]') as HTMLInputElement).files!.length).toBe(2);
+
+    document.body.innerHTML = `<label for="c">Títol</label><input id="c"><input placeholder="Preu">`;
+    run('wallapop');
+    expect((document.getElementById('c') as HTMLInputElement).value).toBe('Maglione Zara M');
+    expect((document.querySelector('[placeholder=Preu]') as HTMLInputElement).value).toBe('12');
   });
 
   it('never uses an <input> as the description and skips the title on Depop', () => {
@@ -97,7 +119,7 @@ describe('autofill script', () => {
 
   it('reports missing fields when the form is not there yet (e.g. login page)', () => {
     document.body.innerHTML = `<input type="email" name="email" placeholder="Email">`;
-    run('subito');
+    run('milanuncios');
     const last = messages.at(-1);
     expect(last.missing).toEqual(expect.arrayContaining(['title', 'description', 'price', 'photos']));
     expect((document.querySelector('[name=email]') as HTMLInputElement).value).toBe('');

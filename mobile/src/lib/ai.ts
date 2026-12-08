@@ -4,7 +4,7 @@
  * moves on to the next one (same idea as the freelm gateway in this repo).
  */
 import { PLATFORMS } from './platforms';
-import type { AiProviderConfig, Condition, PlatformId } from './types';
+import type { AiProviderConfig, Condition, ListingLang, PlatformId } from './types';
 
 export const PROVIDER_INFO: Record<
   AiProviderConfig['id'],
@@ -68,7 +68,14 @@ export class AiError extends Error {
   }
 }
 
-export function buildPrompt(platforms: PlatformId[], hints: string): string {
+const LANG_NAMES: Record<ListingLang, string> = {
+  es: 'spagnolo (castellano di Spagna)',
+  ca: 'catalano',
+  en: 'inglese',
+  it: 'italiano',
+};
+
+export function buildPrompt(platforms: PlatformId[], hints: string, lang: ListingLang = 'es'): string {
   const per = platforms
     .map((id) => {
       const p = PLATFORMS[id];
@@ -76,16 +83,16 @@ export function buildPrompt(platforms: PlatformId[], hints: string): string {
       return `- "${id}" (${p.name}): ${t}; stile: ${p.style}`;
     })
     .join('\n');
-  return `Sei un esperto di compravendita dell'usato in Italia. Analizza le foto dell'articolo da vendere.
+  return `Sei un esperto di compravendita dell'usato in Spagna. Analizza le foto dell'articolo da vendere.
 Identifica con precisione: tipo di articolo, marca (logo, etichette, cartellini), modello, taglia (leggila dall'etichetta se visibile), colore, materiale, condizioni (difetti visibili: macchie, usura, pilling, graffi).
-Stima un prezzo realistico di vendita dell'usato in Italia in euro (non il prezzo da nuovo), basato su marca, condizioni e domanda.
+Stima un prezzo realistico di vendita dell'usato sul mercato spagnolo in euro (guarda a Wallapop e Vinted Spagna) (non il prezzo da nuovo), basato su marca, condizioni e domanda.
 ${hints ? `Informazioni dal venditore (hanno la precedenza sulle foto): ${hints}\n` : ''}
-Scrivi in italiano. Non inventare dettagli non visibili: se la taglia o la marca non si vedono lascia il campo vuoto e aggiungi un avviso in "warnings". Sii onesto sui difetti.
+Scrivi TITOLI, DESCRIZIONI, CATEGORIA, COLORE, MATERIALE e PAROLE CHIAVE in ${LANG_NAMES[lang]}, con i termini che usano davvero gli acquirenti in Spagna (es. "talla", "zapatillas", "envío"). Scrivi invece gli avvisi in "warnings" in italiano. Non inventare dettagli non visibili: se la taglia o la marca non si vedono lascia il campo vuoto e aggiungi un avviso in "warnings". Sii onesto sui difetti.
 Per ogni piattaforma scrivi un titolo e una descrizione adatti:
 ${per}
 
 Rispondi SOLO con un oggetto JSON valido, senza testo prima o dopo, con questa forma:
-{"title":"titolo generico ricco di parole chiave","description":"descrizione generica","category":"es. Donna > Scarpe > Sneakers","brand":"","size":"","color":"","material":"","condition":"${CONDITIONS.join('|')}","keywords":["parole chiave per la ricerca"],"price":{"min":0,"recommended":0,"max":0},"parcel":"piccolo|medio|grande","warnings":[],"platforms":{${platforms.map((id) => `"${id}":{"title":"","description":""}`).join(',')}}}`;
+{"title":"titolo generico ricco di parole chiave","description":"descrizione generica","category":"es. Mujer > Calzado > Zapatillas","brand":"","size":"","color":"","material":"","condition":"${CONDITIONS.join('|')}","keywords":["parole chiave per la ricerca"],"price":{"min":0,"recommended":0,"max":0},"parcel":"piccolo|medio|grande","warnings":[],"platforms":{${platforms.map((id) => `"${id}":{"title":"","description":""}`).join(',')}}}`;
 }
 
 /** Extract and validate the JSON object from a model answer (tolerates ``` fences / prose). */
@@ -143,7 +150,7 @@ export async function analyzeItem(
   platforms: PlatformId[],
   providers: AiProviderConfig[],
   hints = '',
-  opts: { fetch?: FetchLike; timeoutMs?: number; onAttempt?: (name: string) => void } = {},
+  opts: { fetch?: FetchLike; timeoutMs?: number; onAttempt?: (name: string) => void; lang?: ListingLang } = {},
 ): Promise<{ result: AiResult; provider: string }> {
   const doFetch = opts.fetch ?? fetch;
   const usable = providers.filter((p) => p.enabled && p.apiKey.trim());
@@ -153,7 +160,7 @@ export async function analyzeItem(
       [],
     );
   }
-  const prompt = buildPrompt(platforms, hints.trim());
+  const prompt = buildPrompt(platforms, hints.trim(), opts.lang ?? 'es');
   const content = [
     { type: 'text', text: prompt },
     ...photosBase64.slice(0, 4).map((b64) => ({

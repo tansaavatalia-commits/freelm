@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
 import { DEFAULT_PROVIDERS } from './ai';
+import { isPlatformId, PLATFORM_IDS } from './platforms';
 import { deletePhotos } from './photos';
 import { loadJson, saveJson, secure } from './storage';
 import type { Item, Settings } from './types';
@@ -11,9 +12,10 @@ const keyName = (id: string) => `rivendo_key_${id}`;
 
 export const DEFAULT_SETTINGS: Settings = {
   providers: DEFAULT_PROVIDERS,
-  platforms: ['vinted', 'ebay', 'subito', 'depop', 'wallapop', 'facebook'],
+  platforms: PLATFORM_IDS,
   feeMarkup: true,
-  signature: 'Spedisco in 24/48h con imballaggio curato. Per qualsiasi domanda scrivimi pure!',
+  listingLanguage: 'es',
+  signature: 'Envío en 24/48 h, bien embalado. ¡Cualquier duda, escríbeme!',
   staleDays: 30,
 };
 
@@ -28,6 +30,14 @@ interface StoreValue {
 }
 
 const StoreContext = createContext<StoreValue | null>(null);
+
+/** Remove listings for marketplaces this version no longer knows. */
+function sanitizeItem(item: Item): Item {
+  const listings: Item['listings'] = {};
+  for (const [id, l] of Object.entries(item.listings ?? {})) if (isPlatformId(id)) listings[id] = l;
+  const soldOn = item.soldOn && isPlatformId(item.soldOn) ? item.soldOn : undefined;
+  return { ...item, listings, soldOn, status: item.status === 'venduto' && !soldOn ? 'in_vendita' : item.status };
+}
 
 export function newId(): string {
   return `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
@@ -46,6 +56,9 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         loadJson<Partial<Settings>>(SETTINGS_KEY, {}),
       ]);
       const merged: Settings = { ...DEFAULT_SETTINGS, ...storedSettings };
+      // Drop marketplaces that are no longer supported (e.g. after moving country).
+      merged.platforms = merged.platforms.filter(isPlatformId);
+      if (!merged.platforms.length) merged.platforms = DEFAULT_SETTINGS.platforms;
       // Providers: keep stored order/models, add new defaults, read keys from the Keychain.
       const byId = new Map((storedSettings.providers ?? []).map((p) => [p.id, p]));
       const providers = [
@@ -55,7 +68,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       merged.providers = await Promise.all(
         providers.map(async (p) => ({ ...p, apiKey: (await secure.get(keyName(p.id))) ?? '' })),
       );
-      setItems(storedItems);
+      setItems(storedItems.map(sanitizeItem));
       setSettings(merged);
       loaded.current = true;
       setReady(true);

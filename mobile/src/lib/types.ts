@@ -1,10 +1,13 @@
 export type PlatformId =
-  | 'vinted'
-  | 'ebay'
-  | 'subito'
-  | 'depop'
   | 'wallapop'
-  | 'facebook';
+  | 'vinted'
+  | 'milanuncios'
+  | 'facebook'
+  | 'depop'
+  | 'todocoleccion';
+
+/** Language the listings are written in (the app UI stays Italian). */
+export type ListingLang = 'es' | 'ca' | 'en' | 'it';
 
 export type Condition =
   | 'nuovo_con_cartellino'
@@ -74,6 +77,7 @@ export interface Settings {
   platforms: PlatformId[];
   /** Mark-up applied per platform on top of the base price, to absorb fees. */
   feeMarkup: boolean;
+  listingLanguage: ListingLang;
   /** Free-text style hints for every description ("spedisco in 24h", ...). */
   signature: string;
   /** Days without a sale before the app proposes a price drop. */

@@ -6,7 +6,14 @@ import { Button, Card, Chip, Field, Row, Screen, T, brand, haptic } from '@/comp
 import { describeStatus, PROVIDER_INFO } from '@/lib/ai';
 import { PLATFORM_IDS, PLATFORMS } from '@/lib/platforms';
 import { useStore } from '@/lib/store';
-import type { AiProviderConfig, PlatformId } from '@/lib/types';
+import type { AiProviderConfig, ListingLang, PlatformId } from '@/lib/types';
+
+const LANGS: { id: ListingLang; label: string }[] = [
+  { id: 'es', label: 'Spagnolo' },
+  { id: 'ca', label: 'Catalano' },
+  { id: 'en', label: 'Inglese' },
+  { id: 'it', label: 'Italiano' },
+];
 
 async function testProvider(p: AiProviderConfig): Promise<string> {
   const info = PROVIDER_INFO[p.id];
@@ -96,6 +103,9 @@ export default function SettingsScreen() {
             <Chip key={id} label={PLATFORMS[id].name} color={PLATFORMS[id].color} active={settings.platforms.includes(id)} onPress={() => togglePlatform(id)} />
           ))}
         </Row>
+        {settings.platforms.map((id) => (
+          <T key={id} kind="small">• {PLATFORMS[id].name}: {PLATFORMS[id].bestFor}</T>
+        ))}
         <T kind="small">Accedi una volta per piattaforma: l'app ricorda l'accesso.</T>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {settings.platforms.map((id) => (
@@ -105,11 +115,21 @@ export default function SettingsScreen() {
       </Card>
 
       <Card>
+        <T kind="h2">🌍 Lingua degli annunci</T>
+        <T kind="small">L'app resta in italiano; titoli e descrizioni vengono scritti in questa lingua.</T>
+        <Row gap={8} style={{ flexWrap: 'wrap' }}>
+          {LANGS.map((l) => (
+            <Chip key={l.id} label={l.label} active={settings.listingLanguage === l.id} onPress={() => updateSettings({ listingLanguage: l.id })} />
+          ))}
+        </Row>
+      </Card>
+
+      <Card>
         <T kind="h2">💶 Prezzi</T>
         <Row style={{ justifyContent: 'space-between' }}>
           <View style={{ flex: 1 }}>
             <T>Compensa le commissioni</T>
-            <T kind="small">Su eBay e Depop alza un po' il prezzo per incassare lo stesso netto.</T>
+            <T kind="small">Su Todocoleccion e Depop alza un po' il prezzo per incassare lo stesso netto.</T>
           </View>
           <Switch value={settings.feeMarkup} onValueChange={(feeMarkup) => updateSettings({ feeMarkup })} trackColor={{ true: brand.primary }} />
         </Row>

@@ -22,17 +22,18 @@ function item(over: Partial<Item> = {}): Item {
 const settings = { feeMarkup: true, signature: 'Spedisco in 24h' };
 
 describe('prices', () => {
-  it('leaves fee-free platforms alone and grosses up eBay', () => {
+  it('leaves fee-free platforms alone and grosses up Todocoleccion', () => {
+    expect(platformPrice(50, 'wallapop', true)).toBe(50);
     expect(platformPrice(50, 'vinted', true)).toBe(50);
-    const ebay = platformPrice(50, 'ebay', true);
-    expect(ebay).toBe(55);
-    expect(netProceeds(ebay, 'ebay')).toBeGreaterThanOrEqual(50);
-    expect(platformPrice(50, 'ebay', false)).toBe(50);
+    const tc = platformPrice(50, 'todocoleccion', true);
+    expect(tc).toBe(55);
+    expect(netProceeds(tc, 'todocoleccion')).toBeGreaterThanOrEqual(50);
+    expect(platformPrice(50, 'todocoleccion', false)).toBe(50);
   });
   it('computes net proceeds', () => {
     expect(netProceeds(100, 'vinted')).toBe(100);
-    expect(netProceeds(100, 'ebay')).toBe(91.65);
-    expect(netProceeds(0, 'ebay')).toBe(0);
+    expect(netProceeds(100, 'todocoleccion')).toBe(92);
+    expect(netProceeds(0, 'todocoleccion')).toBe(0);
   });
   it('formats euros the Italian way', () => {
     expect(formatEur(12)).toBe('€12');
@@ -58,15 +59,26 @@ describe('buildListing', () => {
     const l = buildListing(item(), 'vinted', settings);
     expect(l.title.length).toBeLessThanOrEqual(60);
     expect(l.description).toContain('Marca: Nike');
+    // Spanish is the default listing language (selling in Spain).
+    expect(l.description).toContain('Talla: 42');
+    expect(l.description).toContain('Estado: Muy bueno');
     expect(l.description).toContain('Spedisco in 24h');
     expect(l.description).toMatch(/#nike/);
     expect(l.price).toBe(50);
   });
   it('strips hashtags where they do not belong and prices for fees', () => {
-    const l = buildListing(item(), 'ebay', settings, { title: 'Nike Air Max 90', description: 'Bellissime #nike #sneakers' });
+    const l = buildListing(item(), 'todocoleccion', settings, { title: 'Nike Air Max 90', description: 'Preciosas #nike #sneakers' });
     expect(l.title).toBe('Nike Air Max 90');
     expect(l.description).not.toContain('#');
     expect(l.price).toBe(55);
+  });
+  it('writes the details block in the chosen language, once', () => {
+    expect(buildListing(item(), 'wallapop', { ...settings, listingLanguage: 'ca' }).description).toContain('Estat: Molt bo');
+    expect(buildListing(item(), 'wallapop', { ...settings, listingLanguage: 'en' }).description).toContain('Size: 42');
+    expect(buildListing(item(), 'wallapop', { ...settings, listingLanguage: 'it' }).description).toContain('Taglia: 42');
+    const ai = { description: 'Zapatillas cómodas.\nTalla: 42\nEstado: Muy bueno' };
+    const d = buildListing(item(), 'milanuncios', settings, ai).description;
+    expect(d.match(/Talla:/g)).toHaveLength(1);
   });
   it('puts the title in the description on Depop (no title field)', () => {
     const l = buildListing(item(), 'depop', settings, { title: 'Nike Air Max 90', description: 'Vibes y2k' });
@@ -84,21 +96,21 @@ describe('cross-listing lifecycle', () => {
     let it1 = item();
     it1.listings = {
       vinted: buildListing(it1, 'vinted', settings),
-      ebay: buildListing(it1, 'ebay', settings),
-      subito: buildListing(it1, 'subito', settings),
+      wallapop: buildListing(it1, 'wallapop', settings),
+      milanuncios: buildListing(it1, 'milanuncios', settings),
     };
     it1 = markPublished(it1, 'vinted', NOW);
-    it1 = markPublished(it1, 'ebay', NOW);
+    it1 = markPublished(it1, 'wallapop', NOW);
     expect(it1.status).toBe('in_vendita');
 
     it1 = markSold(it1, 'vinted', 48, NOW);
     expect(it1.status).toBe('venduto');
-    expect(it1.listings.ebay?.needsRemoval).toBe(true);
+    expect(it1.listings.wallapop?.needsRemoval).toBe(true);
     expect(it1.listings.vinted?.needsRemoval).toBeFalsy();
-    expect(it1.listings.subito?.needsRemoval).toBeFalsy(); // never published there
-    expect(pendingRemovals([it1])).toEqual([{ item: it1, platform: 'ebay' }]);
+    expect(it1.listings.milanuncios?.needsRemoval).toBeFalsy(); // never published there
+    expect(pendingRemovals([it1])).toEqual([{ item: it1, platform: 'wallapop' }]);
 
-    it1 = markRemoved(it1, 'ebay', NOW);
+    it1 = markRemoved(it1, 'wallapop', NOW);
     expect(pendingRemovals([it1])).toEqual([]);
   });
 });
@@ -106,17 +118,17 @@ describe('cross-listing lifecycle', () => {
 describe('stats and stale items', () => {
   it('computes profit, ROI and monthly buckets', () => {
     const sold = item({ id: 's', status: 'venduto', soldOn: 'vinted', soldPrice: 50, soldAt: NOW, cost: 20 });
-    const soldEbay = item({ id: 'e', status: 'venduto', soldOn: 'ebay', soldPrice: 100, soldAt: NOW - 40 * DAY, cost: 50 });
+    const soldTc = item({ id: 'e', status: 'venduto', soldOn: 'todocoleccion', soldPrice: 100, soldAt: NOW - 40 * DAY, cost: 50 });
     const stock = item({ id: 'k', status: 'in_vendita', cost: 10, price: 30 });
-    const s = computeStats([sold, soldEbay, stock], NOW);
+    const s = computeStats([sold, soldTc, stock], NOW);
     expect(s.soldCount).toBe(2);
     expect(s.monthProfit).toBe(30);
-    expect(s.profit).toBe(round(30 + 91.65 - 50));
+    expect(s.profit).toBe(round(30 + 92 - 50));
     expect(s.stockCount).toBe(1);
     expect(s.stockValue).toBe(30);
     expect(s.monthly).toHaveLength(6);
     expect(s.monthly[5]).toEqual({ label: 'Dic', profit: 30 });
-    expect(s.byPlatform.ebay?.count).toBe(1);
+    expect(s.byPlatform.todocoleccion?.count).toBe(1);
   });
   it('suggests a 10% drop for items unsold too long, respecting reprice date', () => {
     const old = item({ status: 'in_vendita', createdAt: NOW - 40 * DAY, price: 50 });

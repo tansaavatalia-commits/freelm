@@ -29,45 +29,45 @@ export interface AutofillPayload {
 export type FieldKind = 'title' | 'description' | 'price' | 'brand' | 'size' | 'color';
 
 export const PLATFORM_SELECTORS: Record<PlatformId, Partial<Record<FieldKind | 'photos', string[]>>> = {
+  wallapop: {
+    title: ['#summary', 'input[name="summary"]', 'input[name="title"]'],
+    description: ['#description', 'textarea[name="description"]'],
+    price: ['#sale_price', 'input[name="sale_price"]', 'input[name="price"]'],
+  },
   vinted: {
     title: ['[data-testid="title--input"]', '#title', 'input[name="title"]'],
     description: ['[data-testid="description--input"]', '#description', 'textarea[name="description"]'],
     price: ['[data-testid="price-input--input"]', '#price', 'input[name="price"]'],
     photos: ['[data-testid="add-photos-input"]', 'input[type="file"][accept*="image"]'],
   },
-  ebay: {
-    title: ['input[name="title"]', '#s0-1-1-24-7-@keyword-@box-@input-textbox', 'input[aria-label*="titolo" i]'],
-    description: ['textarea[name="description"]', '[contenteditable="true"][aria-label*="descrizione" i]'],
-    price: ['input[name="price"]', 'input[aria-label*="prezzo" i]'],
+  milanuncios: {
+    title: ['input[name="title"]', '#title', 'input[name="titulo"]'],
+    description: ['textarea[name="description"]', '#description', 'textarea[name="descripcion"]'],
+    price: ['input[name="price"]', '#price', 'input[name="precio"]'],
   },
-  subito: {
-    title: ['#title', 'input[name="subject"]', 'input[name="title"]'],
-    description: ['#body', 'textarea[name="body"]', 'textarea[name="description"]'],
-    price: ['#price', 'input[name="price"]'],
+  facebook: {
+    title: ['input[aria-label="Título"]', 'input[aria-label="Title"]'],
+    description: ['textarea[aria-label="Descripción"]', 'textarea[aria-label="Description"]'],
+    price: ['input[aria-label="Precio"]', 'input[aria-label="Price"]'],
   },
   depop: {
     description: ['#description', 'textarea[name="description"]'],
     price: ['#price', 'input[name="priceAmount"]', 'input[name="price"]'],
   },
-  wallapop: {
-    title: ['#summary', 'input[name="summary"]', 'input[name="title"]'],
-    description: ['#description', 'textarea[name="description"]'],
-    price: ['#sale_price', 'input[name="sale_price"]', 'input[name="price"]'],
-  },
-  facebook: {
-    title: ['input[aria-label="Titolo"]', 'input[aria-label="Title"]'],
-    description: ['textarea[aria-label="Descrizione"]', 'textarea[aria-label="Description"]'],
-    price: ['input[aria-label="Prezzo"]', 'input[aria-label="Price"]'],
+  todocoleccion: {
+    title: ['input[name="titulo"]', '#titulo', 'input[name="title"]'],
+    description: ['textarea[name="descripcion"]', '#descripcion', 'textarea[name="description"]'],
+    price: ['input[name="precio"]', '#precio', 'input[name="price"]'],
   },
 };
 
-/** Words that identify a field in Italian, English and Spanish (Wallapop). */
+/** Words that identify a field in Spanish, Catalan, English and Italian. */
 export const FIELD_PATTERNS: Record<FieldKind, string> = {
-  title: 'titol|title|summary|nome articolo|cosa vendi|what are you selling|t[ií]tulo',
+  title: 't[ií]tulo|t[ií]tol|title|summary|qu[eé] vendes|nombre del art|what are you selling|nome articolo',
   description: 'descri',
-  price: 'prezz|price|precio',
+  price: 'precio|preu|price|prezz',
   brand: 'marca|brand|marque',
-  size: 'tagli|size|talla',
+  size: 'talla|size|tagli',
   color: 'colou?r|colore',
 };
 

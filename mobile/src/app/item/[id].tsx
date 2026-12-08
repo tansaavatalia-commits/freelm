@@ -56,6 +56,7 @@ export default function ItemScreen() {
       const b64 = await toBase64(item.photos.slice(0, 4));
       const { result } = await analyzeItem(b64, settings.platforms, settings.providers, item.notes, {
         onAttempt: (n) => setBusy(`Analizzo con ${n}…`),
+        lang: settings.listingLanguage,
       });
       const next = itemFromAi(item, result, settings);
       for (const pid of Object.keys(item.listings) as PlatformId[]) {

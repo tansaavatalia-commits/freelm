@@ -65,6 +65,7 @@ export default function SellScreen() {
         const b64 = await toBase64(photos.slice(0, 4));
         const out = await analyzeItem(b64, settings.platforms, settings.providers, hints, {
           onAttempt: (name) => setBusy(`Analizzo con ${name}…`),
+          lang: settings.listingLanguage,
         });
         ai = out.result;
         haptic('success');

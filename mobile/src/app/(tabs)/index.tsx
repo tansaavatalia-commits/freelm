@@ -37,7 +37,7 @@ export default function HomeScreen() {
         <Empty
           icon="📸"
           title="Il tuo primo articolo"
-          text="Scatta qualche foto: l'AI scrive gli annunci per Vinted, eBay, Subito, Depop, Wallapop e Facebook, e te li compila sui siti."
+          text="Scatta qualche foto: l'AI scrive gli annunci in spagnolo per Wallapop, Vinted, Milanuncios, Facebook, Depop e Todocoleccion, e te li compila sui siti."
           action={<Button title="Inizia a vendere" icon="✨" onPress={() => router.push('/sell')} />}
         />
         {!settings.providers.some((p) => p.apiKey) && (

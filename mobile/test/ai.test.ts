@@ -53,6 +53,16 @@ describe('buildPrompt', () => {
     expect(p).toContain('nessun titolo');
     expect(p).toContain('taglia M');
   });
+  it('targets the Spanish market and the chosen listing language', () => {
+    expect(buildPrompt(['wallapop'], '')).toContain('mercato spagnolo');
+    expect(buildPrompt(['wallapop'], '')).toContain('spagnolo (castellano');
+    expect(buildPrompt(['wallapop'], '', 'ca')).toContain('in catalano');
+  });
+  it('passes the language through analyzeItem', async () => {
+    const fetchMock = vi.fn().mockResolvedValue(ok(answer));
+    await analyzeItem(['A'], ['wallapop'], keys(['gemini']), '', { fetch: fetchMock as unknown as typeof fetch, lang: 'en' });
+    expect(JSON.parse(fetchMock.mock.calls[0][1].body).messages[0].content[0].text).toContain('in inglese');
+  });
 });
 
 describe('analyzeItem failover', () => {
