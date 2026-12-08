@@ -1,6 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Linking, Switch, View } from 'react-native';
+import { Linking, Platform, Switch, View } from 'react-native';
 
 import { Button, Card, Chip, Field, Row, Screen, T, brand, haptic } from '@/components/ui';
 import { describeStatus, PROVIDER_INFO } from '@/lib/ai';
@@ -125,6 +125,7 @@ export default function SettingsScreen() {
         </Row>
       </Card>
 
+      {Platform.OS !== 'web' && (
       <Card>
         <T kind="h2">🤖 Pubblicazione</T>
         <Row style={{ justifyContent: 'space-between' }}>
@@ -135,6 +136,7 @@ export default function SettingsScreen() {
           <Switch value={settings.autoPublish} onValueChange={(autoPublish) => updateSettings({ autoPublish })} trackColor={{ true: brand.primary }} />
         </Row>
       </Card>
+      )}
 
       <Card>
         <T kind="h2">💶 Prezzi</T>
