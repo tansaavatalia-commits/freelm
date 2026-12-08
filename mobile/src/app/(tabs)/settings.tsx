@@ -1,12 +1,13 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Linking, Switch, View } from 'react-native';
+import { Linking, Switch, View } from 'react-native';
 
 import { Button, Card, Chip, Field, Row, Screen, T, brand, haptic } from '@/components/ui';
 import { describeStatus, PROVIDER_INFO } from '@/lib/ai';
 import { PLATFORM_IDS, PLATFORMS } from '@/lib/platforms';
 import { useStore } from '@/lib/store';
 import type { AiProviderConfig, ListingLang, PlatformId } from '@/lib/types';
+import { showAlert } from '@/lib/alert';
 
 const LANGS: { id: ListingLang; label: string }[] = [
   { id: 'es', label: 'Spagnolo' },
@@ -82,9 +83,9 @@ export default function SettingsScreen() {
                 onPress={async () => {
                   setTesting(p.id);
                   try {
-                    Alert.alert(info.name, await testProvider(p));
+                    showAlert(info.name, await testProvider(p));
                   } catch (e) {
-                    Alert.alert(info.name, e instanceof Error ? e.message : String(e));
+                    showAlert(info.name, e instanceof Error ? e.message : String(e));
                   } finally {
                     setTesting(null);
                   }

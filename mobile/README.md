@@ -29,7 +29,24 @@ da sola al successivo.
 7. **Articoli fermi**: dopo N giorni senza vendita propone un ribasso del 10%.
 8. **Esporta** l'inventario in CSV (si apre in Excel o Numbers).
 
-## Provarla sull'iPhone senza computer (gratis)
+## Versione web (subito, senza installare nulla)
+
+La stessa app gira anche nel browser: apri il link da **Safari** sull'iPhone, poi
+**Condividi → Aggiungi alla schermata Home**. Si apre a tutto schermo con la sua icona.
+
+Funziona tutto (foto, AI, annunci in spagnolo, inventario, statistiche, rimozioni dopo la
+vendita) tranne la **compilazione automatica dei moduli**, che richiede l'app in Expo Go: sul
+web pubblichi con "Condividi foto" + "Copia titolo / descrizione / prezzo". Dati e foto
+restano nel browser di quel telefono (circa 5 MB: per tanti articoli conviene Expo Go).
+
+Ripubblicarla dopo una modifica (Cloudflare Workers, piano gratuito):
+
+```bash
+npm run build:web
+CLOUDFLARE_ACCOUNT_ID=... CLOUDFLARE_API_TOKEN=... node scripts/deploy-worker.mjs
+```
+
+## Provarla sull'iPhone senza computer (app completa, gratis)
 
 Lo fa GitHub per te: a ogni modifica il workflow **Rivendo (iPhone app)** testa l'app e la
 pubblica su Expo; tu la apri in Expo Go. Da configurare una volta sola, tutto dal telefono:

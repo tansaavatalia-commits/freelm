@@ -1,7 +1,7 @@
 import { Image } from 'expo-image';
 import { router } from 'expo-router';
 import { useState } from 'react';
-import { Alert, Pressable, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 
 import { Button, Card, Field, haptic, Row, Screen, T, brand, useColors } from '@/components/ui';
 import { AiError, analyzeItem, type AiResult } from '@/lib/ai';
@@ -10,6 +10,7 @@ import { pickPhotos, takePhoto, toBase64 } from '@/lib/photos';
 import { newId, useStore } from '@/lib/store';
 import type { Item } from '@/lib/types';
 import { nowMs } from '@/lib/time';
+import { showAlert } from '@/lib/alert';
 
 export default function SellScreen() {
   const c = useColors();
@@ -24,7 +25,7 @@ export default function SellScreen() {
       const uris = await fn();
       if (uris.length) setPhotos((p) => [...p, ...uris]);
     } catch (e) {
-      Alert.alert('Foto', e instanceof Error ? e.message : String(e));
+      showAlert('Foto', e instanceof Error ? e.message : String(e));
     }
   };
 
@@ -73,7 +74,7 @@ export default function SellScreen() {
         setBusy(null);
         haptic('warning');
         const msg = e instanceof AiError || e instanceof Error ? e.message : String(e);
-        Alert.alert('AI non disponibile', `${msg}\n\nPuoi completare l'annuncio a mano.`, [
+        showAlert('AI non disponibile', `${msg}\n\nPuoi completare l'annuncio a mano.`, [
           { text: 'Annulla', style: 'cancel' },
           { text: 'Impostazioni', onPress: () => router.push('/settings') },
           { text: 'Compila a mano', onPress: () => create(false) },

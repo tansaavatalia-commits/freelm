@@ -7,9 +7,10 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Button, Row, T, brand, haptic, useColors } from '@/components/ui';
 import { buildAutofillScript, type FieldKind } from '@/lib/autofill';
 import { CONDITION_LABELS, markPublished, markRemoved } from '@/lib/listing';
-import { toBase64 } from '@/lib/photos';
+import { saveToCameraRoll, toBase64 } from '@/lib/photos';
 import { PLATFORMS } from '@/lib/platforms';
 import { useStore } from '@/lib/store';
+import { showAlert } from '@/lib/alert';
 import type { PlatformId } from '@/lib/types';
 import { nowMs } from '@/lib/time';
 
@@ -52,7 +53,7 @@ export default function PublishScreen() {
 
   const [photos64, setPhotos64] = useState<string[] | null>(mode === 'publish' ? null : []);
   const [status, setStatus] = useState<{ filled: string[]; missing: string[]; finished: boolean } | null>(null);
-  const [showInfo, setShowInfo] = useState(false);
+  const [showInfo, setShowInfo] = useState(Platform.OS === 'web');
   const [loading, setLoading] = useState(true);
   const webRef = useRef<{ injectJavaScript(js: string): void } | null>(null);
 
@@ -148,7 +149,7 @@ export default function PublishScreen() {
           </Pressable>
         </Row>
 
-        {mode === 'publish' && (
+        {mode === 'publish' && WebView && (
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{ gap: 6 }}>
             {!photos64 ? (
               <T kind="small">Preparo le foto…</T>
@@ -224,8 +225,22 @@ export default function PublishScreen() {
           />
         ) : (
           <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 12 }}>
-            <T kind="muted" style={{ textAlign: 'center' }}>La compilazione automatica funziona nell'app su iPhone. Da browser apri il sito e incolla i testi.</T>
+            <T kind="h2" style={{ textAlign: 'center' }}>Pubblica su {info.name} in 3 tocchi</T>
+            <T kind="muted" style={{ textAlign: 'center' }}>
+              1. Condividi le foto e scegli "Salva immagini" (o direttamente l'app {info.name}).{'\n'}
+              2. Apri {info.name} e crea l'annuncio.{'\n'}
+              3. Incolla titolo, descrizione e prezzo con i pulsanti "Copia" qui sopra.
+            </T>
+            {item && mode === 'publish' && (
+              <Button
+                title="Condividi foto"
+                icon="🖼️"
+                variant="secondary"
+                onPress={() => saveToCameraRoll(item.photos).catch((e) => showAlert('Foto', e instanceof Error ? e.message : String(e)))}
+              />
+            )}
             <Button title={`Apri ${info.name}`} onPress={() => Linking.openURL(url)} />
+            <T kind="small" style={{ textAlign: 'center' }}>La compilazione automatica dei moduli è disponibile nell'app in Expo Go.</T>
           </View>
         )}
         {loading && WebView && (
@@ -238,10 +253,12 @@ export default function PublishScreen() {
       {/* Footer */}
       <View style={{ padding: 12, paddingBottom: insets.bottom + 8, backgroundColor: c.card, borderTopWidth: 1, borderColor: c.border, gap: 8 }}>
         {mode === 'publish' && (
-          <T kind="small" style={{ textAlign: 'center' }}>Controlla categoria e taglia, poi premi "Pubblica" sul sito. Infine conferma qui sotto.</T>
+          <T kind="small" style={{ textAlign: 'center' }}>
+            {WebView ? 'Controlla categoria e taglia, poi premi "Pubblica" sul sito. Infine conferma qui sotto.' : "Quando l'annuncio è online, conferma qui sotto."}
+          </T>
         )}
         <Row>
-          {mode === 'publish' && <Button title="Ricompila" variant="secondary" onPress={inject} disabled={!script} style={{ flex: 1 }} />}
+          {mode === 'publish' && WebView && <Button title="Ricompila" variant="secondary" onPress={inject} disabled={!script} style={{ flex: 1 }} />}
           {mode === 'login' ? (
             <Button title="Fatto" onPress={() => router.back()} style={{ flex: 2 }} />
           ) : (

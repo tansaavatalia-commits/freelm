@@ -2,7 +2,7 @@ import * as Clipboard from 'expo-clipboard';
 import { Image } from 'expo-image';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
-import { Alert, ScrollView, Text, View } from 'react-native';
+import { Platform, ScrollView, Text, View } from 'react-native';
 
 import { Badge, Button, Card, Chip, Field, haptic, Row, Screen, T, brand, useColors } from '@/components/ui';
 import { AiError, analyzeItem } from '@/lib/ai';
@@ -15,6 +15,7 @@ import { PLATFORMS } from '@/lib/platforms';
 import { useStore } from '@/lib/store';
 import type { Condition, Item, PlatformId } from '@/lib/types';
 import { nowMs } from '@/lib/time';
+import { showAlert } from '@/lib/alert';
 
 const num = (s: string) => parseFloat(s.replace(',', '.')) || 0;
 
@@ -66,7 +67,7 @@ export default function ItemScreen() {
       saveItem({ ...next, cost: item.cost, updatedAt: nowMs() });
       haptic('success');
     } catch (e) {
-      Alert.alert('AI', e instanceof AiError || e instanceof Error ? e.message : String(e));
+      showAlert('AI', e instanceof AiError || e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(null);
     }
@@ -81,7 +82,7 @@ export default function ItemScreen() {
     haptic('success');
     const toRemove = (Object.keys(next.listings) as PlatformId[]).filter((p) => next.listings[p]?.needsRemoval);
     if (toRemove.length) {
-      Alert.alert(
+      showAlert(
         'Venduto! 🎉',
         `Ora toglilo da: ${toRemove.map((p) => PLATFORMS[p].name).join(', ')}, così non lo vendi due volte.`,
         [
@@ -284,16 +285,16 @@ export default function ItemScreen() {
 
       <Row style={{ flexWrap: 'wrap' }}>
         <Button
-          title="Salva foto in Libreria"
+          title={Platform.OS === 'web' ? 'Condividi / salva foto' : 'Salva foto in Libreria'}
           icon="💾"
           variant="secondary"
           onPress={async () => {
             try {
               await saveToCameraRoll(item.photos);
               haptic('success');
-              Alert.alert('Fatto', 'Foto salvate nella Libreria: puoi usarle anche nelle app ufficiali.');
+              if (Platform.OS !== 'web') showAlert('Fatto', 'Foto salvate nella Libreria: puoi usarle anche nelle app ufficiali.');
             } catch (e) {
-              Alert.alert('Foto', e instanceof Error ? e.message : String(e));
+              showAlert('Foto', e instanceof Error ? e.message : String(e));
             }
           }}
           style={{ flexGrow: 1 }}
@@ -306,7 +307,7 @@ export default function ItemScreen() {
         title="Elimina articolo"
         variant="ghost"
         onPress={() =>
-          Alert.alert('Eliminare?', 'Articolo e foto verranno cancellati da questo telefono.', [
+          showAlert('Eliminare?', 'Articolo e foto verranno cancellati da questo telefono.', [
             { text: 'Annulla', style: 'cancel' },
             { text: 'Elimina', style: 'destructive', onPress: () => { deleteItem(item.id); router.back(); } },
           ])

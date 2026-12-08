@@ -14,9 +14,18 @@ const webKV: KV = {
     return globalThis.localStorage?.getItem(key) ?? null;
   },
   async set(key, value) {
-    globalThis.localStorage?.setItem(key, value);
+    try {
+      globalThis.localStorage?.setItem(key, value);
+    } catch {
+      // Safari gives each site ~5 MB: tell the user instead of silently losing data.
+      if (!quotaWarned) {
+        quotaWarned = true;
+        globalThis.alert?.('Memoria del browser piena: elimina qualche articolo venduto o usa l\'app in Expo Go.');
+      }
+    }
   },
 };
+let quotaWarned = false;
 
 function nativeKV(): KV {
   // eslint-disable-next-line @typescript-eslint/no-require-imports

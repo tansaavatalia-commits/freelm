@@ -6,7 +6,16 @@ const MAX_PHOTOS = 20;
 
 /** Copy picked photos into the app's own folder so they survive cache cleanup. */
 async function persist(uris: string[]): Promise<string[]> {
-  if (Platform.OS === 'web') return uris;
+  if (Platform.OS === 'web') {
+    // blob: URLs die on reload: keep small JPEG data URLs in browser storage instead.
+    const out: string[] = [];
+    for (const uri of uris) {
+      const ref = await ImageManipulator.manipulate(uri).resize({ width: 1000 }).renderAsync();
+      const saved = await ref.saveAsync({ format: SaveFormat.JPEG, compress: 0.7, base64: true });
+      out.push(saved.base64 ? `data:image/jpeg;base64,${saved.base64}` : saved.uri);
+    }
+    return out;
+  }
   const { Directory, File, Paths } = await import('expo-file-system');
   const dir = new Directory(Paths.document, 'photos');
   if (!dir.exists) dir.create({ intermediates: true });
@@ -23,7 +32,7 @@ async function persist(uris: string[]): Promise<string[]> {
 }
 
 export async function takePhoto(): Promise<string[]> {
-  const perm = await ImagePicker.requestCameraPermissionsAsync();
+  const perm = Platform.OS === 'web' ? { granted: true } : await ImagePicker.requestCameraPermissionsAsync();
   if (!perm.granted) throw new Error('Serve il permesso della fotocamera (Impostazioni iPhone → Rivendo).');
   const res = await ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.9 });
   if (res.canceled) return [];
@@ -55,6 +64,16 @@ export async function toBase64(uris: string[], width = 1024, compress = 0.7): Pr
 
 /** Save the item's photos to the camera roll — handy for the marketplaces' native apps. */
 export async function saveToCameraRoll(uris: string[]): Promise<void> {
+  if (Platform.OS === 'web') {
+    // Safari: the share sheet offers "Salva immagini" and every marketplace app.
+    const files = await Promise.all(
+      uris.map(async (uri, i) => new File([await (await fetch(uri)).blob()], `foto${i + 1}.jpg`, { type: 'image/jpeg' })),
+    );
+    const nav = navigator as Navigator & { canShare?: (d: { files: File[] }) => boolean };
+    if (!nav.share || (nav.canShare && !nav.canShare({ files }))) throw new Error('Questo browser non può condividere le foto: tienile premute per salvarle.');
+    await nav.share({ files });
+    return;
+  }
   const { Asset, requestPermissionsAsync } = await import('expo-media-library');
   const perm = await requestPermissionsAsync(true);
   if (!perm.granted) throw new Error('Serve il permesso per salvare nella libreria foto.');
