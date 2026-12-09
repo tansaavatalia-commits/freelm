@@ -52,6 +52,10 @@ Docs: https://docs.expo.dev/eas/index.md
   `npm run build:web`, then `scripts/deploy-worker.mjs` (creates the D1 database and the
   cron). The Worker's own code is `worker/index.ts`; its sync contract is mirrored in
   `test/sync-market.test.ts` (fake cloud), keep them in step.
+- iPhone app without accounts: `scripts/publish-ios.mjs` exports the iOS bundle, stores it
+  in the Worker's KV (`APP` binding) and writes an Expo Updates manifest (protocol 0,
+  runtime `exposdk:<sdk>`); the Worker serves it at `/expo` for Expo Go and a landing page
+  at `/app`. Re-run it after app changes.
 - Sync (`src/lib/sync-core.ts` pure, `sync.ts` HTTP, wired in `store.tsx`): the random
   sync key is the only credential; last write wins per item, deletions are tombstones,
   photos are content-addressed, the pull cursor is server time. Never sync API keys.

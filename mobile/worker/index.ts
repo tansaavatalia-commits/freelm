@@ -29,6 +29,8 @@ interface D1Stmt {
 interface Env {
   AI: { run(model: string, input: unknown): Promise<{ response?: unknown }> };
   DB: { prepare(sql: string): D1Stmt; batch(stmts: D1Stmt[]): Promise<unknown>; exec(sql: string): Promise<unknown> };
+  /** iPhone app bundle for Expo Go (scripts/publish-ios.mjs). */
+  APP?: { getWithMetadata(key: string, type: 'stream'): Promise<{ value: ReadableStream | null; metadata: { contentType?: string } | null }> };
 }
 interface Ctx { waitUntil(p: Promise<unknown>): void }
 
@@ -232,6 +234,46 @@ async function syncRoute(request: Request, env: Env, url: URL): Promise<Response
   return fail('not found', 404);
 }
 
+// ---------- iPhone app for Expo Go ----------
+// Expo Go opens exps://<host>/expo: an Expo Updates manifest (protocol 0) whose bundle and
+// assets live in KV. /app is the page to open on the iPhone.
+async function expoRoute(request: Request, env: Env, url: URL): Promise<Response> {
+  if (!env.APP) return fail('app non pubblicata', 404);
+  const exps = `exps://${url.host}/expo`;
+  if (url.pathname === '/app') {
+    const html = `<!doctype html><html lang="it"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Rivendo per iPhone</title>
+<style>body{font-family:-apple-system,system-ui,sans-serif;margin:0;padding:28px;background:#5B3DF5;color:#fff;line-height:1.45}a.b{display:block;text-align:center;background:#fff;color:#5B3DF5;font-weight:700;padding:16px;border-radius:14px;text-decoration:none;margin:14px 0;font-size:18px}ol{padding-left:20px}small{opacity:.8}</style></head>
+<body><h1>Rivendo per iPhone</h1><ol><li>Installa <b>Expo Go</b> (gratis, senza registrarti).</li><li>Torna qui e premi <b>Apri Rivendo</b>.</li></ol>
+<a class="b" href="https://apps.apple.com/app/expo-go/id982107779">1 · Scarica Expo Go</a>
+<a class="b" href="${exps}">2 · Apri Rivendo</a>
+<p><small>Se il pulsante non apre l'app: in Expo Go tocca "Enter URL manually" e incolla<br><b>${exps}</b></small></p></body></html>`;
+    return new Response(html, { headers: { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store' } });
+  }
+  if (url.pathname === '/expo') {
+    const platform = request.headers.get('expo-platform') ?? url.searchParams.get('platform');
+    if (!platform && (request.headers.get('accept') ?? '').includes('text/html')) return Response.redirect(`${url.origin}/app`, 302);
+    if (platform && platform !== 'ios') return fail('solo iPhone', 404);
+    const { value } = await env.APP.getWithMetadata('manifest/ios', 'stream');
+    if (!value) return fail('app non pubblicata', 404);
+    const accept = request.headers.get('accept') ?? '';
+    return new Response(value as unknown as BodyInit, {
+      headers: {
+        'content-type': accept.includes('application/expo+json') ? 'application/expo+json' : 'application/json',
+        'expo-protocol-version': '0',
+        'expo-sfv-version': '0',
+        'cache-control': 'private, max-age=0',
+      },
+    });
+  }
+  const key = url.pathname.slice('/expo/a/'.length);
+  if (!url.pathname.startsWith('/expo/a/') || !/^[a-f0-9]{32}$/.test(key)) return fail('not found', 404);
+  const { value, metadata } = await env.APP.getWithMetadata(`a/${key}`, 'stream');
+  if (!value) return fail('not found', 404);
+  return new Response(value as unknown as BodyInit, {
+    headers: { 'content-type': metadata?.contentType ?? 'application/octet-stream', 'cache-control': 'public, max-age=31536000, immutable' },
+  });
+}
+
 // ---------- cloud agents ----------
 async function getMeta<T>(env: Env, user: string, key: string, fallback: T): Promise<T> {
   const row = await env.DB.prepare('SELECT data FROM meta WHERE user = ? AND key = ?').bind(user, key).first<{ data: string }>();
@@ -296,6 +338,7 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     try {
+      if (url.pathname === '/expo' || url.pathname.startsWith('/expo/') || url.pathname === '/app') return await expoRoute(request, env, url);
       if (url.pathname === '/api/ai') return await aiRoute(request, env);
       if (url.pathname === '/api/market') return await marketRoute(url);
       if (url.pathname.startsWith('/api/sync/')) return await syncRoute(request, env, url);

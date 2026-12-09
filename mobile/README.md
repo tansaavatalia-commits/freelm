@@ -105,6 +105,14 @@ npm run build:web
 CLOUDFLARE_ACCOUNT_ID=... CLOUDFLARE_API_TOKEN=... node scripts/deploy-worker.mjs
 ```
 
+## App per iPhone senza account (Expo Go, dal tuo Cloudflare)
+
+Il Worker serve anche l'app vera per iPhone, con pubblicazione automatica: sull'iPhone apri
+`https://<il-tuo-worker>/app`, installa **Expo Go** dall'App Store (gratis, senza
+registrarti) e premi **Apri Rivendo**. Non serve un account Expo né Apple. Per pubblicare una
+nuova versione: `node scripts/deploy-worker.mjs` (la prima volta) e poi
+`node scripts/publish-ios.mjs`, con le stesse variabili Cloudflare.
+
 ## Provarla sull'iPhone senza computer (app completa, gratis)
 
 Lo fa GitHub per te: a ogni modifica il workflow **Rivendo (iPhone app)** testa l'app e la

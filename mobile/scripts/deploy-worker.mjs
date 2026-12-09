@@ -84,6 +84,14 @@ if (!db) {
   console.log(`Created D1 database ${DB_NAME}`);
 }
 
+// 3b. KV namespace for the iPhone app bundle served to Expo Go (scripts/publish-ios.mjs).
+const KV_NAME = process.env.KV_NAME || 'rivendo-app';
+let kv = (await api('/storage/kv/namespaces?per_page=100')).find((n) => n.title === KV_NAME);
+if (!kv) {
+  kv = await api('/storage/kv/namespaces', json('POST', { title: KV_NAME }));
+  console.log(`Created KV namespace ${KV_NAME}`);
+}
+
 // 4. Worker: find or create, upload a version, deploy it, schedule the routine.
 const all = await api('/workers/workers');
 let w = all.find((x) => x.name === NAME);
@@ -98,6 +106,7 @@ const version = await api(
     bindings: [
       { type: 'ai', name: 'AI' },
       { type: 'd1', name: 'DB', id: db.uuid },
+      { type: 'kv_namespace', name: 'APP', namespace_id: kv.id },
     ],
     modules: [{ name: 'worker.mjs', content_type: 'application/javascript+module', content_base64: Buffer.from(worker).toString('base64') }],
   }),
