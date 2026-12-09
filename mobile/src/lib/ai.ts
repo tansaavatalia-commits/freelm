@@ -73,6 +73,7 @@ const LANG_NAMES: Record<ListingLang, string> = {
   ca: 'catalano',
   en: 'inglese',
   it: 'italiano',
+  hr: 'croato',
 };
 
 export function buildPrompt(platforms: PlatformId[], hints: string, lang: ListingLang = 'es'): string {
@@ -87,7 +88,7 @@ export function buildPrompt(platforms: PlatformId[], hints: string, lang: Listin
 Identifica con precisione: tipo di articolo, marca (logo, etichette, cartellini), modello, taglia (leggila dall'etichetta se visibile), colore, materiale, condizioni (difetti visibili: macchie, usura, pilling, graffi).
 Stima un prezzo realistico di vendita dell'usato sul mercato spagnolo in euro (guarda a Wallapop e Vinted Spagna) (non il prezzo da nuovo), basato su marca, condizioni e domanda.
 ${hints ? `Informazioni dal venditore (hanno la precedenza sulle foto): ${hints}\n` : ''}
-Scrivi TITOLI, DESCRIZIONI, CATEGORIA, COLORE, MATERIALE e PAROLE CHIAVE in ${LANG_NAMES[lang]}, con i termini che usano davvero gli acquirenti in Spagna (es. "talla", "zapatillas", "envío"). Scrivi invece gli avvisi in "warnings" in italiano. Non inventare dettagli non visibili: se la taglia o la marca non si vedono lascia il campo vuoto e aggiungi un avviso in "warnings". Sii onesto sui difetti.
+Scrivi TITOLI, DESCRIZIONI, CATEGORIA, COLORE, MATERIALE e PAROLE CHIAVE in ${LANG_NAMES[lang]}, con i termini che usano davvero gli acquirenti ${lang === 'hr' ? 'in Croazia (es. "veličina", "tenisice", "dostava")' : 'in Spagna (es. "talla", "zapatillas", "envío")'}. Scrivi invece gli avvisi in "warnings" in italiano. Non inventare dettagli non visibili: se la taglia o la marca non si vedono lascia il campo vuoto e aggiungi un avviso in "warnings". Sii onesto sui difetti.
 Per ogni piattaforma scrivi un titolo e una descrizione adatti:
 ${per}
 

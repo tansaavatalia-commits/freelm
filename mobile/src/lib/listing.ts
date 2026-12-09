@@ -97,6 +97,17 @@ export const LISTING_WORDS: Record<
     brand: 'Marca', size: 'Taglia', color: 'Colore', material: 'Materiale', condition: 'Condizioni',
     conditions: CONDITION_LABELS,
   },
+  hr: {
+    brand: 'Marka', size: 'Veličina', color: 'Boja', material: 'Materijal', condition: 'Stanje',
+    // Vinted.hr's own condition names.
+    conditions: {
+      nuovo_con_cartellino: 'Novo s etiketom',
+      nuovo_senza_cartellino: 'Novo bez etikete',
+      ottime: 'Vrlo dobro',
+      buone: 'Dobro',
+      discrete: 'Zadovoljavajuće',
+    },
+  },
 };
 
 /** Details block that every description ends with (only the fields we know). */

@@ -203,3 +203,28 @@ describe('auto publish', () => {
     expect(clicked).toBe(false);
   });
 });
+
+describe('Vinted Croatia', () => {
+  beforeEach(() => { vi.useFakeTimers(); history.replaceState(null, '', '/items/new'); });
+  afterEach(() => { (window as any).__rivendoAutofill?.stop(); vi.useRealTimers(); });
+
+  it('fills a Croatian form by its labels, taps "Vrlo dobro" and presses Objavi', () => {
+    document.body.innerHTML = `
+      <input type="file" multiple accept="image/*">
+      <label for="a">Naslov</label><input id="a">
+      <label for="b">Opis</label><textarea id="b"></textarea>
+      <label for="c">Cijena</label><input id="c">
+      <div role="option" id="cond">Vrlo dobro</div>
+      <button id="go">Objavi</button>`;
+    let picked = false;
+    document.getElementById('cond')!.addEventListener('click', () => { picked = true; });
+    document.getElementById('go')!.addEventListener('click', () => history.pushState(null, '', '/items/987-dzemper'));
+    // eslint-disable-next-line no-eval
+    (0, eval)(buildAutofillScript('vinted', payload, { maxTries: 5, intervalMs: 10, autoSubmit: true, choices: ['Vrlo dobro'] }));
+    vi.advanceTimersByTime(300);
+    expect((document.getElementById('a') as HTMLInputElement).value).toBe('Maglione Zara M');
+    expect((document.getElementById('c') as HTMLInputElement).value).toBe('12');
+    expect(picked).toBe(true);
+    expect(messages.find((m) => m.type === 'published')?.url).toContain('/items/987');
+  });
+});

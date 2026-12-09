@@ -8,7 +8,7 @@ import { Button, Row, T, brand, haptic, useColors } from '@/components/ui';
 import { buildAutofillScript, type FieldKind } from '@/lib/autofill';
 import { CONDITION_LABELS, LISTING_WORDS, markPublished, markRemoved } from '@/lib/listing';
 import { saveToCameraRoll, toBase64 } from '@/lib/photos';
-import { PLATFORMS } from '@/lib/platforms';
+import { PLATFORMS, platformSite } from '@/lib/platforms';
 import { useStore } from '@/lib/store';
 import { showAlert } from '@/lib/alert';
 import type { PlatformId } from '@/lib/types';
@@ -50,6 +50,7 @@ export default function PublishScreen() {
   const platform = queue[index];
   const info = platform ? PLATFORMS[platform] : null;
   const listing = item && platform ? item.listings[platform] : undefined;
+  const site = platform ? platformSite(platform, settings) : null;
 
   const [photos64, setPhotos64] = useState<string[] | null>(mode === 'publish' ? null : []);
   const [status, setStatus] = useState<{ filled: string[]; missing: string[]; finished: boolean } | null>(null);
@@ -79,10 +80,10 @@ export default function PublishScreen() {
       photos: photos64,
     }, {
       autoSubmit,
-      // The sites are in Spanish whatever the listing language: tap their own words.
-      choices: [LISTING_WORDS.es.conditions[item.condition], item.size],
+      // Tap the site's own words (its UI language), whatever the listing language.
+      choices: [LISTING_WORDS[site?.siteLang ?? 'es'].conditions[item.condition], item.size],
     });
-  }, [mode, item, platform, listing, photos64, autoSubmit]);
+  }, [mode, item, platform, listing, photos64, autoSubmit, site?.siteLang]);
 
   useEffect(() => () => { if (advanceTimer.current) clearTimeout(advanceTimer.current); }, []);
 
@@ -99,7 +100,7 @@ export default function PublishScreen() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [script]);
 
-  if (!platform || !info || (mode !== 'login' && !item)) {
+  if (!platform || !info || !site || (mode !== 'login' && !item)) {
     return (
       <View style={{ flex: 1, alignItems: 'center', justifyContent: 'center', padding: 24, gap: 16, backgroundColor: c.bg }}>
         <Text style={{ fontSize: 48 }}>✅</Text>
@@ -109,7 +110,7 @@ export default function PublishScreen() {
     );
   }
 
-  const url = mode === 'publish' ? info.sellUrl : mode === 'login' ? info.loginUrl : `https://${new URL(info.sellUrl).host}/`;
+  const url = mode === 'publish' ? site.sellUrl : mode === 'login' ? site.loginUrl : site.homeUrl;
 
   const goTo = (i: number) => {
     if (advanceTimer.current) clearTimeout(advanceTimer.current);

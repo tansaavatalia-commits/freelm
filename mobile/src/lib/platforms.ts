@@ -1,4 +1,4 @@
-import type { PlatformId } from './types';
+import type { ListingLang, PlatformId, VintedCountry } from './types';
 
 export interface PlatformInfo {
   id: PlatformId;
@@ -121,4 +121,28 @@ export const PLATFORM_IDS = Object.keys(PLATFORMS) as PlatformId[];
 
 export function isPlatformId(id: string): id is PlatformId {
   return id in PLATFORMS;
+}
+
+/** Vinted country sites: an account only works on its own country's site. */
+export const VINTED_COUNTRIES: Record<VintedCountry, { label: string; host: string; lang: ListingLang }> = {
+  es: { label: 'Spagna', host: 'www.vinted.es', lang: 'es' },
+  hr: { label: 'Croazia', host: 'www.vinted.hr', lang: 'hr' },
+  it: { label: 'Italia', host: 'www.vinted.it', lang: 'it' },
+};
+
+/** URLs and site language for a platform, honouring the user's Vinted country. */
+export function platformSite(
+  platform: PlatformId,
+  settings: { vintedCountry?: VintedCountry } = {},
+): { sellUrl: string; loginUrl: string; homeUrl: string; siteLang: ListingLang } {
+  const info = PLATFORMS[platform];
+  let { sellUrl, loginUrl } = info;
+  let siteLang: ListingLang = 'es';
+  if (platform === 'vinted' && settings.vintedCountry && settings.vintedCountry !== 'es') {
+    const c = VINTED_COUNTRIES[settings.vintedCountry];
+    sellUrl = sellUrl.replace('www.vinted.es', c.host);
+    loginUrl = loginUrl.replace('www.vinted.es', c.host);
+    siteLang = c.lang;
+  }
+  return { sellUrl, loginUrl, homeUrl: `https://${new URL(sellUrl).host}/`, siteLang };
 }

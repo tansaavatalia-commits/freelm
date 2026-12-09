@@ -7,7 +7,9 @@ export type PlatformId =
   | 'todocoleccion';
 
 /** Language the listings are written in (the app UI stays Italian). */
-export type ListingLang = 'es' | 'ca' | 'en' | 'it';
+export type ListingLang = 'es' | 'ca' | 'en' | 'it' | 'hr';
+/** Vinted accounts belong to one country site (vinted.es, vinted.hr, …). */
+export type VintedCountry = 'es' | 'hr' | 'it';
 
 export type Condition =
   | 'nuovo_con_cartellino'
@@ -80,6 +82,8 @@ export interface Settings {
   /** Press Publish on the sites automatically and move on to the next one. */
   autoPublish: boolean;
   listingLanguage: ListingLang;
+  /** Which Vinted site the user's account is on. */
+  vintedCountry: VintedCountry;
   /** Free-text style hints for every description ("spedisco in 24h", ...). */
   signature: string;
   /** Days without a sale before the app proposes a price drop. */

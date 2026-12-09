@@ -4,9 +4,9 @@ import { Linking, Platform, Switch, View } from 'react-native';
 
 import { Button, Card, Chip, Field, Row, Screen, T, brand, haptic } from '@/components/ui';
 import { describeStatus, PROVIDER_INFO } from '@/lib/ai';
-import { PLATFORM_IDS, PLATFORMS } from '@/lib/platforms';
+import { PLATFORM_IDS, PLATFORMS, VINTED_COUNTRIES } from '@/lib/platforms';
 import { useStore } from '@/lib/store';
-import type { AiProviderConfig, ListingLang, PlatformId } from '@/lib/types';
+import type { AiProviderConfig, ListingLang, PlatformId, VintedCountry } from '@/lib/types';
 import { showAlert } from '@/lib/alert';
 
 const LANGS: { id: ListingLang; label: string }[] = [
@@ -14,6 +14,7 @@ const LANGS: { id: ListingLang; label: string }[] = [
   { id: 'ca', label: 'Catalano' },
   { id: 'en', label: 'Inglese' },
   { id: 'it', label: 'Italiano' },
+  { id: 'hr', label: 'Croato' },
 ];
 
 async function testProvider(p: AiProviderConfig): Promise<string> {
@@ -107,6 +108,16 @@ export default function SettingsScreen() {
         {settings.platforms.map((id) => (
           <T key={id} kind="small">• {PLATFORMS[id].name}: {PLATFORMS[id].bestFor}</T>
         ))}
+        {settings.platforms.includes('vinted') && (
+          <>
+            <T kind="small">Il tuo account Vinted è sul sito di:</T>
+            <Row gap={8} style={{ flexWrap: 'wrap' }}>
+              {(Object.keys(VINTED_COUNTRIES) as VintedCountry[]).map((vc) => (
+                <Chip key={vc} label={`${VINTED_COUNTRIES[vc].label} (${VINTED_COUNTRIES[vc].host.replace('www.', '')})`} active={settings.vintedCountry === vc} onPress={() => updateSettings({ vintedCountry: vc })} />
+              ))}
+            </Row>
+          </>
+        )}
         <T kind="small">Accedi una volta per piattaforma: l'app ricorda l'accesso.</T>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
           {settings.platforms.map((id) => (

@@ -145,3 +145,15 @@ describe('stats and stale items', () => {
 function round(n: number) {
   return Math.round(n * 100) / 100;
 }
+
+describe('Vinted country', () => {
+  it('opens vinted.hr for a Croatian account and keeps the other sites Spanish', async () => {
+    const { platformSite } = await import('../src/lib/platforms');
+    const hr = platformSite('vinted', { vintedCountry: 'hr' });
+    expect(hr.sellUrl).toBe('https://www.vinted.hr/items/new');
+    expect(hr.loginUrl).toContain('www.vinted.hr');
+    expect(hr.siteLang).toBe('hr');
+    expect(platformSite('vinted', {}).sellUrl).toBe('https://www.vinted.es/items/new');
+    expect(platformSite('wallapop', { vintedCountry: 'hr' }).sellUrl).toContain('es.wallapop.com');
+  });
+});

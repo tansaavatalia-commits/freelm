@@ -75,21 +75,21 @@ export const PLATFORM_SELECTORS: Record<PlatformId, Partial<Record<FieldKind | '
 
 /** Button texts that publish the listing (es/ca/en/it). Exact, case-insensitive. */
 export const SUBMIT_PATTERN =
-  '^(publicar|publicar anuncio|publicar producto|publicar ahora|subir|subir producto|subir anuncio|poner a la venta|publica|publicar article|publish|post|list item|list now|pubblica|carica)$';
+  '^(publicar|publicar anuncio|publicar producto|publicar ahora|subir|subir producto|subir anuncio|poner a la venta|publica|publicar article|publish|post|list item|list now|pubblica|carica|objavi|prenesi|objavi oglas|dodaj)$';
 /** Button texts that move a multi-step form forward. */
-export const NEXT_PATTERN = '^(siguiente|continuar|seg[uü]ent|continua|next|continue|avanti)$';
+export const NEXT_PATTERN = '^(siguiente|continuar|seg[uü]ent|continua|next|continue|avanti|dalje|nastavi)$';
 /** Page text that confirms the listing went live. */
 export const SUCCESS_PATTERN =
-  'anuncio publicado|ya est[aá] (en venta|publicado)|producto (subido|publicado)|enhorabuena|art[ií]culo (subido|publicado)|your item is (live|listed)|listing (is )?live|annuncio pubblicato';
+  'anuncio publicado|ya est[aá] (en venta|publicado)|producto (subido|publicado)|enhorabuena|art[ií]culo (subido|publicado)|your item is (live|listed)|listing (is )?live|annuncio pubblicato|(artikl|oglas) (je )?objavljen|uspje[sš]no objavljen';
 
 /** Words that identify a field in Spanish, Catalan, English and Italian. */
 export const FIELD_PATTERNS: Record<FieldKind, string> = {
-  title: 't[ií]tulo|t[ií]tol|title|summary|qu[eé] vendes|nombre del art|what are you selling|nome articolo',
-  description: 'descri',
-  price: 'precio|preu|price|prezz',
-  brand: 'marca|brand|marque',
-  size: 'talla|size|tagli',
-  color: 'colou?r|colore',
+  title: 't[ií]tulo|t[ií]tol|title|summary|qu[eé] vendes|nombre del art|what are you selling|nome articolo|naslov',
+  description: 'descri|opis',
+  price: 'precio|preu|price|prezz|cijena',
+  brand: 'marca|brand|marque|marka|brend',
+  size: 'talla|size|tagli|veli[cč]ina',
+  color: 'colou?r|colore|boja',
 };
 
 const RUNTIME = String.raw`
