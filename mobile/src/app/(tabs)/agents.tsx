@@ -5,11 +5,12 @@ import { Pressable, Text, View } from 'react-native';
 import { Badge, Button, Card, Chip, Field, Row, Screen, T, brand, haptic, useColors } from '@/components/ui';
 import { chatComplete } from '@/lib/ai';
 import type { AgentEvent, Approval, LlmMessage, Proposal } from '@/lib/agents/runtime';
-import { AGENT_NAMES, askTeam, executeProposal, QUICK_PROMPTS, runRoutine } from '@/lib/agents/team';
+import { AGENT_NAMES, askTeam, executeProposal, QUICK_PROMPTS, runRoutine, withAutonomy } from '@/lib/agents/team';
 import { routineNeeded, type AgentContext } from '@/lib/agents/tools';
 import { showAlert } from '@/lib/alert';
 import { loadJson, saveJson } from '@/lib/storage';
 import { useStore } from '@/lib/store';
+import { deleteMeta, fetchMarket, getMeta, putMeta, runCloudRoutine } from '@/lib/sync';
 import { nowMs } from '@/lib/time';
 import type { Item } from '@/lib/types';
 
@@ -17,6 +18,8 @@ const MEMORY_KEY = 'rivendo.agents.memory.v1';
 const PROPOSALS_KEY = 'rivendo.agents.proposals.v1';
 const CHAT_KEY = 'rivendo.agents.chat.v1';
 const ROUTINE_KEY = 'rivendo.agents.routine.v1';
+
+interface CloudReport { at: number; text: string; proposals: number }
 
 interface ChatEntry {
   role: 'user' | 'assistant';
@@ -40,7 +43,7 @@ function traceLine(e: AgentEvent): string | null {
 }
 
 export default function AgentsScreen() {
-  const { items, saveItem, settings, ready } = useStore();
+  const { items, saveItem, settings, ready, syncDeps, sync } = useStore();
   const c = useColors();
   const [memory, setMemory] = useState<string[]>([]);
   const [proposals, setProposals] = useState<Proposal[]>([]);
@@ -51,6 +54,8 @@ export default function AgentsScreen() {
   const [live, setLive] = useState<string[]>([]);
   const [openTrace, setOpenTrace] = useState<number | null>(null);
   const [loaded, setLoaded] = useState(false);
+  const [reports, setReports] = useState<CloudReport[]>([]);
+  const [cloudBusy, setCloudBusy] = useState(false);
   const abort = useRef<{ aborted: boolean }>({ aborted: false });
 
   // Agents work over several seconds: give them the latest items, not a stale render.
@@ -70,7 +75,50 @@ export default function AgentsScreen() {
       setMemory(m); memoryRef.current = m; setProposals(p); setChat(ch); setLastRoutine(r); setLoaded(true);
     })();
   }, []);
-  useEffect(() => { if (loaded) saveJson(MEMORY_KEY, memory); }, [memory, loaded]);
+  useEffect(() => {
+    if (!loaded) return;
+    saveJson(MEMORY_KEY, memory);
+    // The cloud agents follow the same preferences.
+    const deps = syncDeps();
+    if (deps) putMeta(deps, 'memory', memory).catch(() => {});
+  }, [memory, loaded, syncDeps]);
+
+  // Collect what the cloud agents prepared while the app was closed.
+  const pullCloud = async () => {
+    const deps = syncDeps();
+    if (!deps) return;
+    try {
+      const [inbox, rep] = await Promise.all([getMeta<Proposal[]>(deps, 'inbox'), getMeta<CloudReport[]>(deps, 'reports')]);
+      if (rep.data) setReports(rep.data.slice().reverse());
+      if (inbox.data?.length) {
+        const fresh = inbox.data;
+        setProposals((p) => {
+          const known = new Set(p.map((x) => x.tool + JSON.stringify(x.args)));
+          return [...p, ...fresh.filter((x) => !known.has(x.tool + JSON.stringify(x.args)))];
+        });
+        await deleteMeta(deps, 'inbox');
+      }
+    } catch { /* offline: try again next time */ }
+  };
+  useEffect(() => {
+    if (loaded && sync.key) pullCloud();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loaded, sync.key]);
+
+  const cloudRun = async () => {
+    const deps = syncDeps();
+    if (!deps || cloudBusy) return;
+    setCloudBusy(true);
+    try {
+      const out = await runCloudRoutine(deps);
+      await pullCloud();
+      showAlert('Fatto nel cloud ☁️', `${out.proposals} nuove proposte.`);
+    } catch (e) {
+      showAlert('Cloud', e instanceof Error ? e.message : String(e));
+    } finally {
+      setCloudBusy(false);
+    }
+  };
   useEffect(() => { if (loaded) saveJson(PROPOSALS_KEY, proposals); }, [proposals, loaded]);
   useEffect(() => { if (loaded) saveJson(CHAT_KEY, chat.slice(-40)); }, [chat, loaded]);
 
@@ -87,6 +135,7 @@ export default function AgentsScreen() {
       add: (n) => { memoryRef.current = [...memoryRef.current, n]; setMemory(memoryRef.current); },
       remove: (i) => { memoryRef.current = memoryRef.current.filter((_, j) => j !== i); setMemory(memoryRef.current); },
     },
+    market: fetchMarket,
   }), [saveItem, settings]);
 
   const llm = (messages: LlmMessage[]) =>
@@ -100,6 +149,10 @@ export default function AgentsScreen() {
         { text: 'Approva', onPress: () => resolve('approve') },
       ]),
     );
+
+  const approve = withAutonomy(settings.agentAutonomy, approveInteractive, (call) => {
+    setLive((l) => [...l.slice(-5), `✅ Fatto da solo: ${call.summary}`]);
+  });
 
   const collect = (trace: string[]) => (e: AgentEvent) => {
     const line = traceLine(e);
@@ -116,7 +169,7 @@ export default function AgentsScreen() {
     abort.current = { aborted: false };
     const trace: string[] = [];
     try {
-      const out = await askTeam(text, { llm, ctx, approve: approveInteractive, onEvent: collect(trace), signal: abort.current });
+      const out = await askTeam(text, { llm, ctx, approve, onEvent: collect(trace), signal: abort.current });
       if (out.proposals.length) setProposals((p) => [...p, ...out.proposals]);
       setChat((h) => [...h, { role: 'assistant', text: out.answer, at: nowMs(), trace }]);
       haptic('success');
@@ -182,7 +235,7 @@ export default function AgentsScreen() {
   return (
     <Screen>
       <T kind="title">Agenti</T>
-      <T kind="muted">Un team di agenti AI gestisce il negozio con te: Direttore, Analista, Stratega prezzi, Copywriter, Negoziatore e Gestore vendite. Prima di cambiare qualcosa chiedono sempre il tuo ok.</T>
+      <T kind="muted">Un team di agenti AI gestisce il negozio con te: Direttore, Analista, Stratega prezzi, Copywriter, Negoziatore e Gestore vendite. Conoscono i prezzi reali di Wallapop. {settings.agentAutonomy === 'smart' ? 'Le modifiche piccole le fanno da soli; il resto lo chiedono.' : 'Prima di cambiare qualcosa chiedono il tuo ok.'}</T>
 
       <Card>
         <Row style={{ justifyContent: 'space-between' }}>
@@ -194,6 +247,18 @@ export default function AgentsScreen() {
           </View>
         </Row>
         <Button title={busy === 'routine' ? 'Gli agenti lavorano…' : 'Esegui ora'} icon="⚡" loading={busy === 'routine'} disabled={!!busy || !items.length} onPress={routine} />
+        {sync.key && (
+          <>
+            <T kind="small">{settings.cloudAutopilot ? '☁️ Nel cloud la routine gira anche ogni mattina ad app chiusa; le proposte arrivano qui.' : '☁️ Routine nel cloud spenta (Impostazioni).'}</T>
+            <Button title={cloudBusy ? 'Il cloud lavora (~30 s)…' : 'Esegui nel cloud'} variant="secondary" loading={cloudBusy} disabled={cloudBusy || !items.length} onPress={cloudRun} />
+          </>
+        )}
+        {reports.length > 0 && (
+          <View style={{ gap: 4, borderTopWidth: 1, borderColor: c.border, paddingTop: 6 }}>
+            <T kind="small">Ultimo rapporto dal cloud · {new Date(reports[0].at).toLocaleString('it-IT', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}</T>
+            <T selectable>{reports[0].text}</T>
+          </View>
+        )}
       </Card>
 
       {proposals.length > 0 && (

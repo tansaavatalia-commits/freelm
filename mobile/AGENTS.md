@@ -48,4 +48,10 @@ Docs: https://docs.expo.dev/eas/index.md
   platforms, negotiation prices) belong in `tools.ts` as code, never only in prompts:
   risky tools are dry-run before approval, so a rule enforced there also blocks bad
   proposals. Every data-changing tool must be `risky`.
-- Web build + key-less AI endpoint: `npm run build:web`, then `scripts/deploy-worker.mjs`.
+- Web build + Worker (key-less AI, market prices, cloud sync on D1, daily cloud agents):
+  `npm run build:web`, then `scripts/deploy-worker.mjs` (creates the D1 database and the
+  cron). The Worker's own code is `worker/index.ts`; its sync contract is mirrored in
+  `test/sync-market.test.ts` (fake cloud), keep them in step.
+- Sync (`src/lib/sync-core.ts` pure, `sync.ts` HTTP, wired in `store.tsx`): the random
+  sync key is the only credential; last write wins per item, deletions are tombstones,
+  photos are content-addressed, the pull cursor is server time. Never sync API keys.

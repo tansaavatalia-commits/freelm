@@ -17,6 +17,7 @@ import {
   staleItems,
 } from '../listing';
 import { isPlatformId, PLATFORMS } from '../platforms';
+import type { MarketStats } from '../market';
 import type { Item, PlatformId, Settings } from '../types';
 import type { ToolSpec } from './runtime';
 
@@ -28,6 +29,8 @@ export interface AgentContext {
   memory: { list(): string[]; add(note: string): void; remove(index: number): void };
   /** Unattended daily routine: tighter rules (e.g. only stale items get cheaper). */
   mode?: 'routine';
+  /** Live market prices for a search (Wallapop), if available. */
+  market?: (query: string) => Promise<MarketStats>;
 }
 
 /** Is there anything for the daily routine to do? (stale items or listings to remove) */
@@ -216,6 +219,11 @@ export const impostaPrezzo: Tool = {
   description: 'Cambia il prezzo base di un articolo (i prezzi per piattaforma si aggiornano). Mai sotto il prezzo minimo',
   args: { id: 'id articolo', prezzo: 'nuovo prezzo in euro' },
   risky: true,
+  safe: (args, ctx) => {
+    const item = ctx.items().find((i) => i.id === String(args.id));
+    const p = Number(args.prezzo);
+    return !!item && Number.isFinite(p) && Math.abs(p - item.price) <= item.price * 0.15;
+  },
   summarize: (args, ctx) => {
     try {
       const i = findItem(ctx, String(args.id));
@@ -243,6 +251,10 @@ export const impostaPrezzoMinimo: Tool = {
   description: 'Imposta il prezzo minimo sotto cui non scendere mai (trattative e ribassi)',
   args: { id: 'id articolo', prezzo: 'prezzo minimo in euro' },
   risky: true,
+  safe: (args, ctx) => {
+    const item = ctx.items().find((i) => i.id === String(args.id));
+    return !!item && Number(args.prezzo) <= item.price;
+  },
   summarize: (args, ctx) => {
     try {
       return `Prezzo minimo di ${label(findItem(ctx, String(args.id)))}: €${args.prezzo}`;
@@ -264,6 +276,7 @@ export const riscriviAnnuncio: Tool = {
   description: 'Sostituisce titolo e/o descrizione di un annuncio su una piattaforma (limiti di caratteri applicati)',
   args: { id: 'id articolo', piattaforma: 'id piattaforma', titolo: 'nuovo titolo (facoltativo)', descrizione: 'nuova descrizione (facoltativo)' },
   risky: true,
+  safe: () => true,
   summarize: (args, ctx) => {
     let name = String(args.id);
     try {
@@ -299,6 +312,7 @@ export const segnaVenduto: Tool = {
     }
   },
   run: (args, ctx) => {
+    if (ctx.mode === 'routine') throw new Error("solo l'utente sa cosa ha venduto o rimosso: non proporlo nella routine");
     const item = findItem(ctx, need(args, 'id'));
     if (item.status === 'venduto') throw new Error('già venduto');
     const p = platformArg(args);
@@ -317,6 +331,7 @@ export const segnaRimosso: Tool = {
   risky: true,
   summarize: (args) => `Annuncio ${args.piattaforma} di ${args.id} segnato come rimosso`,
   run: (args, ctx) => {
+    if (ctx.mode === 'routine') throw new Error("solo l'utente sa cosa ha venduto o rimosso: non proporlo nella routine");
     const item = findItem(ctx, need(args, 'id'));
     const p = platformArg(args);
     ctx.saveItem(markRemoved(item, p, ctx.now()));
@@ -356,6 +371,18 @@ export const valutaOfferta: Tool = {
   },
 };
 
+export const prezziMercato: Tool = {
+  name: 'prezzi_mercato',
+  description: 'Prezzi reali degli annunci simili su Wallapop (mediana, quartili, esempi). Usalo prima di decidere un prezzo',
+  args: { ricerca: 'parole da cercare, es. "nike air max 90" (marca + modello, in spagnolo)' },
+  run: async (args, ctx) => {
+    if (!ctx.market) throw new Error('ricerca di mercato non disponibile qui');
+    const m = await ctx.market(need(args, 'ricerca'));
+    if (!m.count) return { annunci_trovati: 0, nota: 'nessun annuncio simile: prova parole più generiche' };
+    return { annunci_trovati: m.count, mediana: m.median, fascia_centrale: [m.p25, m.p75], minimo: m.min, massimo: m.max, prezzo_consigliato: m.suggested, esempi: m.examples.slice(0, 5).map((e) => `${e.title} — €${e.price}`) };
+  },
+};
+
 export const ricorda: Tool = {
   name: 'ricorda',
   description: "Salva in memoria una preferenza o un fatto utile per il futuro (es. 'non scendere mai sotto il 30% di margine')",
@@ -382,6 +409,6 @@ export const dimentica: Tool = {
 };
 
 export const ALL_TOOLS: Tool[] = [
-  valutaOfferta, cercaArticoli, dettaglioArticolo, statistiche, articoliFermi, daRimuovere, piattaforme, calcolaNetto,
+  prezziMercato, valutaOfferta, cercaArticoli, dettaglioArticolo, statistiche, articoliFermi, daRimuovere, piattaforme, calcolaNetto,
   impostaPrezzo, impostaPrezzoMinimo, riscriviAnnuncio, segnaVenduto, segnaRimosso, aggiungiNota, ricorda, dimentica,
 ];

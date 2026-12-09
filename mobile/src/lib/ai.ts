@@ -41,11 +41,16 @@ export const PROVIDER_INFO: Record<
  * Where the built-in AI lives: the same site on the web build, otherwise the
  * deployed web app's address given at build time (EXPO_PUBLIC_RIVENDO_URL).
  */
-export function builtinAiUrl(): string | null {
+export function appBaseUrl(): string | null {
   const base =
     process.env.EXPO_PUBLIC_RIVENDO_URL ||
     (typeof location !== 'undefined' && /^https?:/.test(location.origin) ? location.origin : '');
-  return base ? `${base.replace(/\/$/, '')}/api/ai` : null;
+  return base ? base.replace(/\/$/, '') : null;
+}
+
+export function builtinAiUrl(): string | null {
+  const base = appBaseUrl();
+  return base ? `${base}/api/ai` : null;
 }
 
 export function providerUrl(p: AiProviderConfig): string | null {

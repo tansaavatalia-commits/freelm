@@ -83,6 +83,10 @@ export interface Settings {
   /** Press Publish on the sites automatically and move on to the next one. */
   autoPublish: boolean;
   listingLanguage: ListingLang;
+  /** 'ask': every change needs an ok; 'smart': small reversible changes are applied directly. */
+  agentAutonomy: 'ask' | 'smart';
+  /** Let the agents run the daily routine in the cloud (proposals only). */
+  cloudAutopilot: boolean;
   /** Which Vinted site the user's account is on. */
   vintedCountry: VintedCountry;
   /** Free-text style hints for every description ("spedisco in 24h", ...). */

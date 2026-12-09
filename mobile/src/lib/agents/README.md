@@ -21,6 +21,16 @@ team that runs a second-hand shop with it.
 4. A valid risky call is then **approved** (interactive: the app asks you),
    **denied**, or turned into a **proposal** (the daily routine: you approve it later).
 5. A step budget shared by all agents bounds every run.
+6. `delega_in_parallelo` runs several specialists at once on independent tasks; they
+   share the same budget and approvals.
+7. Autonomy: `withAutonomy('smart', ask)` approves calls a tool marks `safe` (for
+   example a price change of at most 15%, a listing rewrite) and asks for the rest.
+   `'ask'` asks every time.
+
+The same team also runs in the Cloudflare Worker (`worker/index.ts`) on a daily cron:
+there `saveItem` throws and every change becomes a proposal stored in the user's cloud
+inbox, which the app collects. `AgentContext.market` gives the pricing agent live
+Wallapop prices (`../market.ts`).
 
 The protocol is plain JSON instead of provider-specific function calling, so it works
 with every model in the free chain (Workers AI, Gemini, OpenRouter, Groq).

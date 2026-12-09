@@ -12,7 +12,9 @@ import {
 } from '@/lib/listing';
 import { saveToCameraRoll, toBase64 } from '@/lib/photos';
 import { PLATFORMS } from '@/lib/platforms';
+import type { MarketStats } from '@/lib/market';
 import { useStore } from '@/lib/store';
+import { fetchMarket } from '@/lib/sync';
 import type { Condition, Item, PlatformId } from '@/lib/types';
 import { nowMs } from '@/lib/time';
 import { showAlert } from '@/lib/alert';
@@ -29,6 +31,8 @@ export default function ItemScreen() {
   const [soldOn, setSoldOn] = useState<PlatformId | null>(null);
   const [soldPrice, setSoldPrice] = useState('');
   const [busy, setBusy] = useState<string | null>(null);
+  const [market, setMarket] = useState<MarketStats | null>(null);
+  const [marketBusy, setMarketBusy] = useState(false);
 
   if (!item) {
     return (
@@ -70,6 +74,19 @@ export default function ItemScreen() {
       showAlert('AI', e instanceof AiError || e instanceof Error ? e.message : String(e));
     } finally {
       setBusy(null);
+    }
+  };
+
+  const checkMarket = async () => {
+    const words = `${item.brand && !item.title.toLowerCase().includes(item.brand.toLowerCase()) ? item.brand + ' ' : ''}${item.title}`
+      .split(/\s+/).filter(Boolean).slice(0, 7).join(' ');
+    setMarketBusy(true);
+    try {
+      setMarket(await fetchMarket(words));
+    } catch (e) {
+      showAlert('Prezzi di mercato', e instanceof Error ? e.message : String(e));
+    } finally {
+      setMarketBusy(false);
     }
   };
 
@@ -233,6 +250,37 @@ export default function ItemScreen() {
           );
         })}
         <Button title="Aggiorna annunci con questi dati" icon="🔄" variant="secondary" onPress={regenerate} />
+      </Card>
+
+      <Card>
+        <T kind="h2">📊 Prezzi di mercato</T>
+        {!market ? (
+          <T kind="small">Guarda a quanto si vendono oggi articoli simili su Wallapop.</T>
+        ) : market.count === 0 ? (
+          <T kind="muted">Nessun annuncio simile trovato per "{market.query}".</T>
+        ) : (
+          <>
+            <T kind="small">{market.count} annunci simili per "{market.query}"</T>
+            <Row style={{ justifyContent: 'space-between' }}>
+              <T>Prezzo tipico</T><T kind="h2">{formatEur(market.median ?? 0)}</T>
+            </Row>
+            <Row style={{ justifyContent: 'space-between' }}>
+              <T kind="muted">La metà centrale</T><T kind="muted">{formatEur(market.p25 ?? 0)} – {formatEur(market.p75 ?? 0)}</T>
+            </Row>
+            <Row style={{ justifyContent: 'space-between' }}>
+              <T kind="muted">Consigliato per vendere presto</T><T kind="muted">{formatEur(market.suggested ?? 0)}</T>
+            </Row>
+            {market.examples.slice(0, 3).map((e, i) => (
+              <T key={i} kind="small" numberOfLines={1}>· {formatEur(e.price)} — {e.title}</T>
+            ))}
+            {market.suggested != null && (item.priceMin && market.suggested < item.priceMin ? (
+              <T kind="small">Il consigliato è sotto il tuo minimo ({formatEur(item.priceMin)}): non lo applico.</T>
+            ) : market.suggested !== item.price && (
+              <Button title={`Usa ${formatEur(market.suggested)}`} color={brand.success} onPress={() => { update({ price: market.suggested! }); haptic('success'); }} />
+            ))}
+          </>
+        )}
+        <Button title={marketBusy ? 'Cerco…' : market ? 'Aggiorna' : 'Controlla il mercato'} icon="🔎" variant="secondary" loading={marketBusy} onPress={checkMarket} />
       </Card>
 
       <T kind="label" style={{ marginTop: 6 }}>Annunci per piattaforma</T>

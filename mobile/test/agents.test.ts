@@ -27,6 +27,7 @@ function item(over: Partial<Item> = {}): Item {
 const settings: Settings = {
   providers: DEFAULT_PROVIDERS, platforms: PLATFORM_IDS, feeMarkup: true, autoPublish: true,
   listingLanguage: 'es', vintedCountry: 'es', signature: '', staleDays: 30,
+  agentAutonomy: 'ask', cloudAutopilot: true,
 };
 
 function context(items: Item[]): AgentContext & { store: Item[]; notes: string[] } {
@@ -228,5 +229,70 @@ describe('search', () => {
     const none = (await cercaArticoli.run({ testo: 'lampada' }, ctx, undefined as never)) as any;
     expect(none.nessuna_corrispondenza).toBe(true);
     expect(none.totale).toBe(2);
+  });
+});
+
+describe('power features', () => {
+  it('runs independent specialists in parallel and shares the step budget', async () => {
+    const ctx = context([item()]);
+    // Director → two specialists at once; each answers in one step.
+    const answers: Record<string, string[]> = {
+      direttore: [JSON.stringify({ action: 'delega_in_parallelo', args: { compiti: [{ agente: 'analista', compito: 'numeri' }, { agente: 'prezzi', compito: 'mercato' }] } }), JSON.stringify({ final: 'unito' })],
+      Analista: [JSON.stringify({ final: 'incasso 0' })],
+      'Stratega prezzi': [JSON.stringify({ final: 'prezzi ok' })],
+    };
+    let inFlight = 0; let maxInFlight = 0;
+    const llm = async (m: LlmMessage[]) => {
+      const sys = m[0].content;
+      const who = sys.includes('"Analista"') ? 'Analista' : sys.includes('"Stratega prezzi"') ? 'Stratega prezzi' : 'direttore';
+      inFlight++; maxInFlight = Math.max(maxInFlight, inFlight);
+      await new Promise((r) => setTimeout(r, 5));
+      inFlight--;
+      return answers[who].shift()!;
+    };
+    const events: AgentEvent[] = [];
+    const out = await askTeam('analizza tutto', { llm, ctx, onEvent: (e) => events.push(e) });
+    expect(out.answer).toBe('unito');
+    expect(maxInFlight).toBe(2);
+    expect(out.steps).toBe(4);
+    const obs = events.find((e) => e.kind === 'observation' && e.tool === 'delega_in_parallelo') as any;
+    expect(obs.result).toContain('incasso 0');
+    expect(obs.result).toContain('prezzi ok');
+  });
+
+  it('smart autonomy applies small safe changes directly and still asks for big ones', async () => {
+    const { withAutonomy } = await import('../src/lib/agents/team');
+    const ctx = context([item()]);
+    const asked: string[] = []; const auto: string[] = [];
+    const approve = withAutonomy('smart', (c) => { asked.push(c.summary); return 'deny'; }, (c) => auto.push(c.summary));
+    const agent: AgentSpec<AgentContext> = { id: 't', name: 'T', role: '', tools: [impostaPrezzo] };
+    const { llm } = scripted([
+      { action: 'imposta_prezzo', args: { id: 'a1', prezzo: 18 } }, // -10%: safe
+      { action: 'imposta_prezzo', args: { id: 'a1', prezzo: 13 } }, // -28%: ask
+      { final: 'ok' },
+    ]);
+    await run(agent, 'x', { llm, ctx, approve });
+    expect(auto).toHaveLength(1);
+    expect(asked).toHaveLength(1);
+    expect(ctx.store[0].price).toBe(18);
+  });
+
+  it('uses live market prices, and the routine can never record a sale', async () => {
+    const ctx = context([item()]);
+    ctx.market = async (q) => ({ source: 'wallapop', query: q, count: 12, median: 30, p25: 25, p75: 35, min: 20, max: 40, suggested: 29, examples: [{ title: 'Magnezone EX', price: 30, url: '' }] });
+    const { llm, seen } = scripted([
+      { action: 'delega', args: { agente: 'vendite', compito: 'x' } },
+      { action: 'segna_venduto', args: { id: 'a1', piattaforma: 'vinted', prezzo: 20 } },
+      { final: 'non posso' },
+      { action: 'delega', args: { agente: 'prezzi', compito: 'mercato' } },
+      { action: 'prezzi_mercato', args: { ricerca: 'magnezone ex' } },
+      { action: 'imposta_prezzo', args: { id: 'a1', prezzo: 29 } },
+      { final: 'aumento proposto' },
+      { final: 'fatto' },
+    ]);
+    const out = await runRoutine({ llm, ctx });
+    expect(seen[2].at(-1)!.content).toContain("solo l'utente");
+    expect(seen[5].at(-1)!.content).toContain('"mediana":30');
+    expect(out.proposals.map((p) => p.tool)).toEqual(['imposta_prezzo']); // raising is allowed in the routine
   });
 });

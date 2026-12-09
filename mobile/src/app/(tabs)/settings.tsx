@@ -1,5 +1,6 @@
 import { router } from 'expo-router';
 import { useState } from 'react';
+import * as Clipboard from 'expo-clipboard';
 import { Linking, Platform, Switch, View } from 'react-native';
 
 import { Button, Card, Chip, Field, Row, Screen, T, brand, haptic } from '@/components/ui';
@@ -31,8 +32,30 @@ async function testProvider(p: AiProviderConfig): Promise<string> {
 }
 
 export default function SettingsScreen() {
-  const { settings, updateSettings } = useStore();
+  const { settings, updateSettings, sync, syncNow, linkDevice } = useStore();
   const [testing, setTesting] = useState<string | null>(null);
+  const [showKey, setShowKey] = useState(false);
+  const [code, setCode] = useState('');
+  const [linking, setLinking] = useState(false);
+
+  const link = async () => {
+    setLinking(true);
+    try {
+      await linkDevice(code);
+      setCode('');
+      showAlert('Collegato ✓', 'Questo dispositivo ora usa lo stesso negozio: articoli e foto si uniscono.');
+    } catch (e) {
+      showAlert('Codice non valido', e instanceof Error ? e.message : String(e));
+    } finally {
+      setLinking(false);
+    }
+  };
+  const syncLabel =
+    sync.status === 'off' ? "Disponibile nell'app pubblicata"
+    : sync.status === 'syncing' ? 'Sincronizzo…'
+    : sync.status === 'error' ? `Non riuscito: ${sync.error ?? ''}`.slice(0, 120)
+    : sync.last ? `Salvato ✓ alle ${new Date(sync.last).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}`
+    : 'Pronto';
 
   const setProvider = (id: AiProviderConfig['id'], patch: Partial<AiProviderConfig>) =>
     updateSettings({ providers: settings.providers.map((p) => (p.id === id ? { ...p, ...patch } : p)) });
@@ -158,6 +181,43 @@ export default function SettingsScreen() {
       )}
 
       <Card>
+        <T kind="h2">☁️ Backup e sincronizzazione</T>
+        <T kind="small">Articoli, foto e impostazioni vengono salvati da soli nel cloud gratuito di Rivendo. Le chiavi AI restano solo sul dispositivo.</T>
+        <T>{syncLabel}</T>
+        {sync.key && (
+          <>
+            <T kind="small">Codice del tuo negozio (serve per aprirlo su un altro iPhone o sul computer — chi lo ha vede i tuoi articoli, non condividerlo):</T>
+            <T style={{ fontFamily: Platform.OS === 'ios' ? 'Menlo' : 'monospace', fontSize: 16 }}>{showKey ? sync.key : '••••-••••-••••-••••-••••-' + sync.key.slice(-4)}</T>
+            <Row gap={8}>
+              <Button title={showKey ? 'Nascondi' : 'Mostra'} variant="secondary" onPress={() => setShowKey(!showKey)} style={{ flex: 1 }} />
+              <Button title="Copia" variant="secondary" onPress={async () => { await Clipboard.setStringAsync(sync.key!); haptic(); }} style={{ flex: 1 }} />
+              <Button title="Sincronizza" variant="secondary" onPress={() => syncNow()} style={{ flex: 1 }} />
+            </Row>
+            <Field label="Collega a un negozio esistente" placeholder="ABCD-EFGH-JKMN-PQRS-TVWX-YZ12" autoCapitalize="characters" value={code} onChangeText={setCode} />
+            <Button title={linking ? 'Collego…' : 'Collega questo dispositivo'} disabled={linking || code.trim().length < 20} onPress={link} />
+          </>
+        )}
+        <Row style={{ justifyContent: 'space-between' }}>
+          <View style={{ flex: 1 }}>
+            <T>Agenti attivi nel cloud</T>
+            <T kind="small">Ogni mattina il team controlla prezzi di mercato e articoli fermi anche ad app chiusa, e ti lascia le proposte da approvare.</T>
+          </View>
+          <Switch value={settings.cloudAutopilot} onValueChange={(cloudAutopilot) => updateSettings({ cloudAutopilot })} trackColor={{ true: brand.primary }} />
+        </Row>
+      </Card>
+
+      <Card>
+        <T kind="h2">🧠 Autonomia degli agenti</T>
+        <Row gap={8} style={{ flexWrap: 'wrap' }}>
+          <Chip label="Chiedi sempre" active={settings.agentAutonomy === 'ask'} onPress={() => updateSettings({ agentAutonomy: 'ask' })} />
+          <Chip label="Intelligente" active={settings.agentAutonomy === 'smart'} onPress={() => updateSettings({ agentAutonomy: 'smart' })} />
+        </Row>
+        <T kind="small">{settings.agentAutonomy === 'smart'
+          ? 'Gli agenti applicano da soli le modifiche piccole e sicure (ritocchi di prezzo fino al 15%, testi degli annunci). Vendite, rimozioni e grandi ribassi li chiedono sempre.'
+          : 'Ogni modifica degli agenti aspetta il tuo sì.'}</T>
+      </Card>
+
+      <Card>
         <T kind="h2">💶 Prezzi</T>
         <Row style={{ justifyContent: 'space-between' }}>
           <View style={{ flex: 1 }}>
@@ -180,7 +240,7 @@ export default function SettingsScreen() {
       </Card>
 
       <T kind="small" style={{ textAlign: 'center' }}>
-        Rivendo · nessun abbonamento, nessun server: articoli, foto e chiavi restano su questo iPhone.
+        Rivendo · nessun abbonamento. Le chiavi AI restano su questo iPhone.
       </T>
     </Screen>
   );

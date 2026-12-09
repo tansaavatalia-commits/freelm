@@ -1,14 +1,28 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 
-import { DEFAULT_PROVIDERS } from './ai';
+import { Platform } from 'react-native';
+
+import { appBaseUrl, DEFAULT_PROVIDERS } from './ai';
 import { isPlatformId, PLATFORM_IDS } from './platforms';
-import { deletePhotos } from './photos';
+import { deletePhotos, toBase64 } from './photos';
 import { loadJson, saveJson, secure } from './storage';
+import { formatKey, newSyncKey, putMeta, syncNow, type SyncDeps } from './sync';
+import { normalizeKey } from './sync-core';
 import type { Item, Settings } from './types';
 
 const ITEMS_KEY = 'rivendo.items.v1';
 const SETTINGS_KEY = 'rivendo.settings.v1';
 const keyName = (id: string) => `rivendo_key_${id}`;
+const SYNC_KEY = 'rivendo_sync_key';
+const SINCE_KEY = 'rivendo.sync.since.v1';
+const TOMB_KEY = 'rivendo.sync.tombstones.v1';
+
+export interface SyncState {
+  status: 'off' | 'idle' | 'syncing' | 'error';
+  key?: string;
+  last?: number;
+  error?: string;
+}
 
 export const DEFAULT_SETTINGS: Settings = {
   providers: DEFAULT_PROVIDERS,
@@ -17,6 +31,8 @@ export const DEFAULT_SETTINGS: Settings = {
   autoPublish: true,
   listingLanguage: 'es',
   vintedCountry: 'es',
+  agentAutonomy: 'ask',
+  cloudAutopilot: true,
   signature: 'Envío en 24/48 h, bien embalado. ¡Cualquier duda, escríbeme!',
   staleDays: 30,
 };
@@ -29,6 +45,11 @@ interface StoreValue {
   saveItem(item: Item): void;
   deleteItem(id: string): void;
   updateSettings(patch: Partial<Settings>): void;
+  sync: SyncState;
+  syncNow(): Promise<void>;
+  /** Join the shop of another device (its key replaces this one; both shops merge). */
+  linkDevice(code: string): Promise<void>;
+  syncDeps(): SyncDeps | null;
 }
 
 const StoreContext = createContext<StoreValue | null>(null);
@@ -50,6 +71,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<Item[]>([]);
   const [settings, setSettings] = useState<Settings>(DEFAULT_SETTINGS);
   const loaded = useRef(false);
+  const [sync, setSync] = useState<SyncState>({ status: 'off' });
+  const itemsRef = useRef<Item[]>([]);
+  const tombRef = useRef<Record<string, number>>({});
+  const sinceRef = useRef(0);
+  const keyRef = useRef<string | null>(null);
+  const busy = useRef(false);
+  const again = useRef(false);
+  const fromSync = useRef(false);
+  useEffect(() => { itemsRef.current = items; }, [items]);
 
   useEffect(() => {
     (async () => {
@@ -71,11 +101,94 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         providers.map(async (p) => ({ ...p, apiKey: (await secure.get(keyName(p.id))) ?? '' })),
       );
       setItems(storedItems.map(sanitizeItem));
+      itemsRef.current = storedItems.map(sanitizeItem);
       setSettings(merged);
+      tombRef.current = await loadJson<Record<string, number>>(TOMB_KEY, {});
+      sinceRef.current = await loadJson<number>(SINCE_KEY, 0);
       loaded.current = true;
       setReady(true);
+      // Automatic cloud backup: a random key is created on first launch, no account needed.
+      if (appBaseUrl()) {
+        let key = await secure.get(SYNC_KEY);
+        if (!key) {
+          key = newSyncKey();
+          await secure.set(SYNC_KEY, key);
+        }
+        keyRef.current = key;
+        setSync({ status: 'idle', key: formatKey(key) });
+        runSync();
+      }
     })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const syncDeps = useCallback((): SyncDeps | null => {
+    if (!keyRef.current) return null;
+    return {
+      key: keyRef.current,
+      photoToData: Platform.OS === 'web' ? undefined : async (uri) => {
+        const [b64] = await toBase64([uri], 1000, 0.7);
+        return b64 ? `data:image/jpeg;base64,${b64}` : null;
+      },
+    };
+  }, []);
+
+  const runSync = useCallback(async () => {
+    const deps = syncDeps();
+    if (!deps) return;
+    if (busy.current) { again.current = true; return; }
+    busy.current = true;
+    setSync((s) => ({ ...s, status: 'syncing' }));
+    try {
+      const snapshot = new Set(itemsRef.current.map((i) => i.id));
+      const out = await syncNow(itemsRef.current, tombRef.current, sinceRef.current, deps);
+      if (out.changed) {
+        // Keep edits made while the sync was running.
+        fromSync.current = true;
+        setItems((prev) => {
+          const map = new Map(out.items.map((i) => [i.id, i]));
+          for (const p of prev) {
+            const o = map.get(p.id);
+            if ((o && p.updatedAt > o.updatedAt) || (!o && !snapshot.has(p.id))) map.set(p.id, p);
+          }
+          return [...map.values()].sort((a, b) => b.createdAt - a.createdAt);
+        });
+      }
+      for (const id of out.syncedDeletes) delete tombRef.current[id];
+      saveJson(TOMB_KEY, tombRef.current);
+      sinceRef.current = out.since;
+      saveJson(SINCE_KEY, out.since);
+      setSync((s) => ({ ...s, status: 'idle', last: Date.now(), error: undefined }));
+    } catch (e) {
+      setSync((s) => ({ ...s, status: 'error', error: e instanceof Error ? e.message : String(e) }));
+    } finally {
+      busy.current = false;
+      if (again.current) { again.current = false; setTimeout(runSync, 500); }
+    }
+  }, [syncDeps]);
+
+  // Push local changes a few seconds after they happen, and pull every 2 minutes.
+  useEffect(() => {
+    if (!loaded.current || !keyRef.current) return;
+    if (fromSync.current) { fromSync.current = false; return; }
+    const t = setTimeout(runSync, 4000);
+    return () => clearTimeout(t);
+  }, [items, runSync]);
+  useEffect(() => {
+    const t = setInterval(runSync, 120_000);
+    return () => clearInterval(t);
+  }, [runSync]);
+
+  const linkDevice = useCallback(async (code: string) => {
+    const key = normalizeKey(code);
+    if (key.length !== 24) throw new Error('Il codice ha 24 caratteri (es. ABCD-EFGH-…).');
+    await secure.set(SYNC_KEY, key);
+    keyRef.current = key;
+    sinceRef.current = 0;
+    saveJson(SINCE_KEY, 0);
+    setSync({ status: 'idle', key: formatKey(key) });
+    await runSync();
+  }, [runSync]);
 
   useEffect(() => {
     if (loaded.current) saveJson(ITEMS_KEY, items);
@@ -86,7 +199,15 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     // Never write API keys into the plain data store.
     saveJson(SETTINGS_KEY, { ...settings, providers: settings.providers.map((p) => ({ ...p, apiKey: '' })) });
     for (const p of settings.providers) secure.set(keyName(p.id), p.apiKey);
-  }, [settings]);
+    // The cloud agents need the shop settings (never the API keys).
+    const deps = syncDeps();
+    if (!deps) return;
+    const t = setTimeout(() => {
+      const { providers: _p, ...shareable } = settings;
+      putMeta(deps, 'settings', shareable).catch(() => {});
+    }, 3000);
+    return () => clearTimeout(t);
+  }, [settings, syncDeps, sync.key]);
 
   const getItem = useCallback((id: string) => items.find((i) => i.id === id), [items]);
 
@@ -104,6 +225,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setItems((prev) => {
       const item = prev.find((i) => i.id === id);
       if (item) deletePhotos(item.photos);
+      tombRef.current = { ...tombRef.current, [id]: Date.now() };
+      saveJson(TOMB_KEY, tombRef.current);
       return prev.filter((i) => i.id !== id);
     });
   }, []);
@@ -113,8 +236,8 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const value = useMemo(
-    () => ({ ready, items, settings, getItem, saveItem, deleteItem, updateSettings }),
-    [ready, items, settings, getItem, saveItem, deleteItem, updateSettings],
+    () => ({ ready, items, settings, getItem, saveItem, deleteItem, updateSettings, sync, syncNow: runSync, linkDevice, syncDeps }),
+    [ready, items, settings, getItem, saveItem, deleteItem, updateSettings, sync, runSync, linkDevice, syncDeps],
   );
   return <StoreContext.Provider value={value}>{children}</StoreContext.Provider>;
 }

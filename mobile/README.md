@@ -6,7 +6,8 @@ contemporanea: **Wallapop, Vinted, Milanuncios, Facebook Marketplace, Depop, Tod
 L'app è in italiano; gli annunci vengono scritti in **spagnolo** (oppure in catalano, inglese o
 italiano, a scelta nelle Impostazioni) e i prezzi sono stimati sul mercato spagnolo.
 
-Nessun abbonamento, nessun server: articoli, foto e chiavi restano sul telefono. L'AI usa
+Nessun abbonamento. Articoli e foto sono sul telefono e, nella versione pubblicata, anche in
+un backup gratuito nel cloud (le chiavi AI restano solo sul telefono). L'AI usa
 solo livelli gratuiti (Google Gemini, OpenRouter, Groq) e, se un servizio è al limite, passa
 da sola al successivo.
 
@@ -45,10 +46,36 @@ Nella scheda **Agenti** lavora un team di agenti AI open source (codice in
 - **Gestore vendite**: registra le vendite e gli annunci da togliere.
 
 Scrivi in italiano cosa vuoi ("ribassa le scarpe ferme da un mese", "come va questo mese?").
-Ogni modifica ai dati chiede il tuo ok. La **routine giornaliera** parte da sola quando apri
+Ogni modifica ai dati chiede il tuo ok; con l'autonomia **Intelligente** (Impostazioni) le
+modifiche piccole e sicure (ritocchi di prezzo fino al 15%, testi degli annunci) le fanno da
+soli, mentre vendite, rimozioni e grandi ribassi restano su tua approvazione. Gli specialisti
+possono lavorare **in parallelo** e il Stratega prezzi consulta i **prezzi reali di Wallapop**
+prima di proporre un ribasso (o un aumento, se sei sotto il mercato). La **routine giornaliera** parte da sola quando apri
 la scheda e c'è lavoro da fare (articoli fermi, annunci da togliere): prepara proposte che
 approvi con un tocco. Il team ricorda le tue preferenze ("ricorda che…"). Usa l'AI integrata
 gratuita, o le tue chiavi se le hai aggiunte.
+
+**Agenti nel cloud**: ogni mattina (07:17 UTC) la routine gira anche ad app chiusa, sul
+Worker di Cloudflare. Nel cloud gli agenti non cambiano niente: lasciano proposte che trovi
+nella scheda Agenti, insieme al rapporto del giorno. Puoi anche lanciarla a mano ("Esegui nel
+cloud") o spegnerla in Impostazioni.
+
+## Prezzi di mercato
+
+Nella pagina di un articolo, **Controlla il mercato** cerca annunci simili su Wallapop e
+mostra il prezzo tipico, la fascia centrale e un prezzo consigliato per vendere presto (con
+un tocco lo applichi, mai sotto il tuo minimo). Gli annunci riservati, quelli poco attinenti
+e i prezzi assurdi vengono scartati. Usa la ricerca pubblica di Wallapop, che non è un'API
+ufficiale: se cambia, la funzione si ferma finché non viene aggiornata.
+
+## Backup e sincronizzazione
+
+Nella versione pubblicata articoli, foto e impostazioni si salvano da soli nel cloud
+gratuito (Cloudflare D1, nel tuo account) pochi secondi dopo ogni modifica. Non serve un
+account: al primo avvio l'app crea un **codice del negozio** (Impostazioni → Backup). Per
+avere lo stesso negozio su un altro iPhone o sul computer, inserisci lì quel codice: i due
+dispositivi si uniscono. Chi ha il codice vede i tuoi articoli, quindi non condividerlo. Se
+modifichi lo stesso articolo su due dispositivi vince la modifica più recente.
 
 ## AI senza chiavi
 

@@ -31,6 +31,11 @@ export interface ToolSpec<C = unknown> {
   args?: Record<string, string>;
   /** Changes data: needs approval. */
   risky?: boolean;
+  /**
+   * A risky call that is small and reversible enough to auto-approve when the user
+   * chose the "smart" autonomy level (e.g. a price change within 15%).
+   */
+  safe?: (args: Record<string, unknown>, ctx: C) => boolean;
   /** Human-readable summary of a call, used for approvals and proposals. */
   summarize?: (args: Record<string, unknown>, ctx: C) => string;
   run: (args: Record<string, unknown>, ctx: C, run: RunState<C>) => Promise<unknown> | unknown;
@@ -71,11 +76,20 @@ export interface Proposal {
 
 export type Approval = 'approve' | 'deny' | 'propose';
 
+export interface ApprovalRequest {
+  agent: string;
+  tool: string;
+  args: Record<string, unknown>;
+  summary: string;
+  /** The tool considers this call small and reversible (see ToolSpec.safe). */
+  safe?: boolean;
+}
+
 export interface RunState<C> {
   llm: Llm;
   ctx: C;
   /** Decide on a risky call. Default: propose (never act silently). */
-  approve?: (call: { agent: string; tool: string; args: Record<string, unknown>; summary: string }) => Promise<Approval> | Approval;
+  approve?: (call: ApprovalRequest) => Promise<Approval> | Approval;
   onEvent?: (e: AgentEvent) => void;
   /** Long-term notes injected into every agent's system prompt. */
   memory?: string[];
@@ -267,7 +281,8 @@ export async function runAgent<C>(agent: AgentSpec<C>, goal: string, state: RunS
         if (tool.risky) {
           if (state.dryRun) await tool.run(args, state.dryRun(state.ctx), state);
           const summary = tool.summarize ? tool.summarize(args, state.ctx) : `${name} ${JSON.stringify(args)}`;
-          const decision = state.approve ? await state.approve({ agent: agent.id, tool: name, args, summary }) : 'propose';
+          const safe = tool.safe ? tool.safe(args, state.ctx) : false;
+          const decision = state.approve ? await state.approve({ agent: agent.id, tool: name, args, summary, safe }) : 'propose';
           if (decision === 'approve') {
             result = await tool.run(args, state.ctx, state);
           } else if (decision === 'propose') {
@@ -327,6 +342,34 @@ export function delegateTool<C>(team: AgentSpec<C>[]): ToolSpec<C> {
       const answer = await runAgent(target, task, sub);
       state.steps = sub.steps; // shared step budget
       return { specialista: target.name, risultato: answer };
+    },
+  };
+}
+
+/**
+ * Tool that runs several specialists at the same time (independent sub-tasks, e.g.
+ * "analyse sales" + "check market prices"), sharing the run's step budget.
+ */
+export function parallelDelegateTool<C>(team: AgentSpec<C>[]): ToolSpec<C> {
+  return {
+    name: 'delega_in_parallelo',
+    description: 'Affida più compiti INDIPENDENTI a specialisti diversi contemporaneamente (più veloce)',
+    args: { compiti: 'lista di {"agente": id, "compito": testo}, massimo 4' },
+    run: async (args, ctx, state) => {
+      const list = Array.isArray(args.compiti) ? (args.compiti as Record<string, unknown>[]).slice(0, 4) : [];
+      if (!list.length) throw new Error('serve "compiti": [{"agente": ..., "compito": ...}]');
+      if (state.depth >= 2) throw new Error('delega troppo profonda: fai da solo');
+      const jobs = list.map((job) => {
+        const target = team.find((a) => a.id === String(job.agente ?? '').toLowerCase().trim());
+        const task = String(job.compito ?? '').trim();
+        if (!target || !task) return Promise.resolve({ agente: String(job.agente), errore: 'specialista o compito non valido' });
+        const sub: RunState<C> = { ...state, depth: state.depth + 1, steps: 0, budget: Math.max(3, Math.floor((state.budget - state.steps) / list.length)) };
+        return runAgent(target, task, sub).then((answer) => {
+          state.steps += sub.steps;
+          return { specialista: target.name, risultato: answer };
+        });
+      });
+      return Promise.all(jobs);
     },
   };
 }
