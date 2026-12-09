@@ -41,9 +41,26 @@ export const PROVIDER_INFO: Record<
  * Where the built-in AI lives: the same site on the web build, otherwise the
  * deployed web app's address given at build time (EXPO_PUBLIC_RIVENDO_URL).
  */
+let customBase = '';
+/** Address typed in Settings (native app built without EXPO_PUBLIC_RIVENDO_URL). */
+export function setAppBaseUrl(url: string) {
+  customBase = normalizeBaseUrl(url) ?? '';
+}
+export function normalizeBaseUrl(url: string): string | null {
+  const t = url.trim();
+  if (!t) return null;
+  const withScheme = /^https?:\/\//i.test(t) ? t : `https://${t}`;
+  try {
+    const u = new URL(withScheme);
+    return /\./.test(u.hostname) ? u.origin : null;
+  } catch {
+    return null;
+  }
+}
 export function appBaseUrl(): string | null {
   const base =
     process.env.EXPO_PUBLIC_RIVENDO_URL ||
+    customBase ||
     (typeof location !== 'undefined' && /^https?:/.test(location.origin) ? location.origin : '');
   return base ? base.replace(/\/$/, '') : null;
 }

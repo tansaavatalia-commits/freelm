@@ -27,7 +27,7 @@ function item(over: Partial<Item> = {}): Item {
 const settings: Settings = {
   providers: DEFAULT_PROVIDERS, platforms: PLATFORM_IDS, feeMarkup: true, autoPublish: true,
   listingLanguage: 'es', vintedCountry: 'es', signature: '', staleDays: 30,
-  agentAutonomy: 'ask', cloudAutopilot: true,
+  agentAutonomy: 'ask', cloudAutopilot: true, cloudUrl: "",
 };
 
 function context(items: Item[]): AgentContext & { store: Item[]; notes: string[] } {

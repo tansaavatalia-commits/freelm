@@ -4,7 +4,7 @@ import * as Clipboard from 'expo-clipboard';
 import { Linking, Platform, Switch, View } from 'react-native';
 
 import { Button, Card, Chip, Field, Row, Screen, T, brand, haptic } from '@/components/ui';
-import { describeStatus, PROVIDER_INFO, providerHeaders, providerReady, providerUrl } from '@/lib/ai';
+import { describeStatus, normalizeBaseUrl, PROVIDER_INFO, providerHeaders, providerReady, providerUrl } from '@/lib/ai';
 import { PLATFORM_IDS, PLATFORMS, VINTED_COUNTRIES } from '@/lib/platforms';
 import { useStore } from '@/lib/store';
 import type { AiProviderConfig, ListingLang, PlatformId, VintedCountry } from '@/lib/types';
@@ -37,6 +37,15 @@ export default function SettingsScreen() {
   const [showKey, setShowKey] = useState(false);
   const [code, setCode] = useState('');
   const [linking, setLinking] = useState(false);
+  const [cloudDraft, setCloudDraft] = useState(settings.cloudUrl);
+  const needsCloudUrl = Platform.OS !== 'web' && !process.env.EXPO_PUBLIC_RIVENDO_URL;
+  const saveCloudUrl = () => {
+    const url = normalizeBaseUrl(cloudDraft);
+    if (!url) return showAlert('Indirizzo non valido', 'Incolla il link della versione web, per esempio https://rivendo.tuonome.workers.dev');
+    setCloudDraft(url);
+    updateSettings({ cloudUrl: url });
+    haptic('success');
+  };
 
   const link = async () => {
     setLinking(true);
@@ -51,7 +60,7 @@ export default function SettingsScreen() {
     }
   };
   const syncLabel =
-    sync.status === 'off' ? "Disponibile nell'app pubblicata"
+    sync.status === 'off' ? (needsCloudUrl ? 'Inserisci qui sotto il link della versione web per attivarlo.' : "Disponibile nell'app pubblicata")
     : sync.status === 'syncing' ? 'Sincronizzo…'
     : sync.status === 'error' ? `Non riuscito: ${sync.error ?? ''}`.slice(0, 120)
     : sync.last ? `Salvato ✓ alle ${new Date(sync.last).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })}`
@@ -184,6 +193,13 @@ export default function SettingsScreen() {
         <T kind="h2">☁️ Backup e sincronizzazione</T>
         <T kind="small">Articoli, foto e impostazioni vengono salvati da soli nel cloud gratuito di Rivendo. Le chiavi AI restano solo sul dispositivo.</T>
         <T>{syncLabel}</T>
+        {needsCloudUrl && (
+          <>
+            <Field label="Link della versione web di Rivendo" placeholder="https://rivendo.tuonome.workers.dev" autoCapitalize="none" autoCorrect={false} keyboardType="url" value={cloudDraft} onChangeText={setCloudDraft} />
+            <T kind="small">Attiva su questo iPhone backup, prezzi di mercato, AI integrata e agenti nel cloud. Poi, per vedere qui gli articoli già creati sul sito, inserisci sotto il codice del negozio che trovi nelle Impostazioni del sito.</T>
+            <Button title="Salva link" variant="secondary" disabled={!cloudDraft.trim() || normalizeBaseUrl(cloudDraft) === settings.cloudUrl} onPress={saveCloudUrl} />
+          </>
+        )}
         {sync.key && (
           <>
             <T kind="small">Codice del tuo negozio (serve per aprirlo su un altro iPhone o sul computer — chi lo ha vede i tuoi articoli, non condividerlo):</T>

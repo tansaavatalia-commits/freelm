@@ -74,7 +74,9 @@ Nella versione pubblicata articoli, foto e impostazioni si salvano da soli nel c
 gratuito (Cloudflare D1, nel tuo account) pochi secondi dopo ogni modifica. Non serve un
 account: al primo avvio l'app crea un **codice del negozio** (Impostazioni → Backup). Per
 avere lo stesso negozio su un altro iPhone o sul computer, inserisci lì quel codice: i due
-dispositivi si uniscono. Chi ha il codice vede i tuoi articoli, quindi non condividerlo. Se
+dispositivi si uniscono. Nell'app per iPhone (Expo Go), se non è stata creata con la variabile `RIVENDO_URL`,
+incolla prima in Impostazioni → Backup il link della versione web: si attivano backup, prezzi
+di mercato, AI integrata e agenti nel cloud. Chi ha il codice vede i tuoi articoli, quindi non condividerlo. Se
 modifichi lo stesso articolo su due dispositivi vince la modifica più recente.
 
 ## AI senza chiavi

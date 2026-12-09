@@ -2,7 +2,7 @@ import { createContext, useCallback, useContext, useEffect, useMemo, useRef, use
 
 import { Platform } from 'react-native';
 
-import { appBaseUrl, DEFAULT_PROVIDERS } from './ai';
+import { appBaseUrl, DEFAULT_PROVIDERS, setAppBaseUrl } from './ai';
 import { isPlatformId, PLATFORM_IDS } from './platforms';
 import { deletePhotos, toBase64 } from './photos';
 import { loadJson, saveJson, secure } from './storage';
@@ -33,6 +33,7 @@ export const DEFAULT_SETTINGS: Settings = {
   vintedCountry: 'es',
   agentAutonomy: 'ask',
   cloudAutopilot: true,
+  cloudUrl: '',
   signature: 'Envío en 24/48 h, bien embalado. ¡Cualquier duda, escríbeme!',
   staleDays: 30,
 };
@@ -102,25 +103,33 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       );
       setItems(storedItems.map(sanitizeItem));
       itemsRef.current = storedItems.map(sanitizeItem);
+      setAppBaseUrl(merged.cloudUrl);
       setSettings(merged);
       tombRef.current = await loadJson<Record<string, number>>(TOMB_KEY, {});
       sinceRef.current = await loadJson<number>(SINCE_KEY, 0);
       loaded.current = true;
       setReady(true);
-      // Automatic cloud backup: a random key is created on first launch, no account needed.
-      if (appBaseUrl()) {
-        let key = await secure.get(SYNC_KEY);
-        if (!key) {
-          key = newSyncKey();
-          await secure.set(SYNC_KEY, key);
-        }
-        keyRef.current = key;
-        setSync({ status: 'idle', key: formatKey(key) });
-        runSync();
+    })();
+  }, []);
+
+  // Automatic cloud backup: a random key is created on first launch, no account needed.
+  // Starts as soon as the app knows where the cloud is (built in, web origin, or Settings).
+  useEffect(() => {
+    if (!ready) return;
+    setAppBaseUrl(settings.cloudUrl);
+    if (!appBaseUrl() || keyRef.current) return;
+    (async () => {
+      let key = await secure.get(SYNC_KEY);
+      if (!key) {
+        key = newSyncKey();
+        await secure.set(SYNC_KEY, key);
       }
+      keyRef.current = key;
+      setSync({ status: 'idle', key: formatKey(key) });
+      runSync();
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [ready, settings.cloudUrl]);
 
   const syncDeps = useCallback((): SyncDeps | null => {
     if (!keyRef.current) return null;

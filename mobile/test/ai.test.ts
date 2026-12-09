@@ -127,3 +127,16 @@ describe('built-in AI (no key)', () => {
     vi.unstubAllGlobals();
   });
 });
+
+describe('cloud address typed in Settings', () => {
+  it('accepts a bare host or a full link and keeps only the origin', async () => {
+    const { normalizeBaseUrl, setAppBaseUrl, appBaseUrl } = await import('../src/lib/ai');
+    expect(normalizeBaseUrl('rivendo.example.workers.dev')).toBe('https://rivendo.example.workers.dev');
+    expect(normalizeBaseUrl(' https://rivendo.example.workers.dev/impostazioni ')).toBe('https://rivendo.example.workers.dev');
+    expect(normalizeBaseUrl('ciao')).toBeNull();
+    expect(normalizeBaseUrl('')).toBeNull();
+    setAppBaseUrl('rivendo.example.workers.dev');
+    expect(appBaseUrl()).toBe('https://rivendo.example.workers.dev');
+    setAppBaseUrl('');
+  });
+});

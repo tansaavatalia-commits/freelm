@@ -87,6 +87,8 @@ export interface Settings {
   agentAutonomy: 'ask' | 'smart';
   /** Let the agents run the daily routine in the cloud (proposals only). */
   cloudAutopilot: boolean;
+  /** Address of the Rivendo web app, for native builds that were not given one at build time. */
+  cloudUrl: string;
   /** Which Vinted site the user's account is on. */
   vintedCountry: VintedCountry;
   /** Free-text style hints for every description ("spedisco in 24h", ...). */
