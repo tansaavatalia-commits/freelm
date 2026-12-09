@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 
-import { AiError, analyzeItem, buildPrompt, DEFAULT_PROVIDERS, parseAiJson } from '../src/lib/ai';
+import { AiError, analyzeItem, buildPrompt, DEFAULT_PROVIDERS, parseAiJson, providerReady } from '../src/lib/ai';
 import type { AiProviderConfig } from '../src/lib/types';
 
 const answer = {
@@ -105,5 +105,25 @@ describe('analyzeItem failover', () => {
     expect(out.provider).toBe('Groq');
     const body = JSON.parse(fetchMock.mock.calls[0][1].body);
     expect(body.messages[0].content).toHaveLength(5);
+  });
+});
+
+describe('built-in AI (no key)', () => {
+  it('works with no key at all on the web build, same origin, no Authorization', async () => {
+    vi.stubGlobal('location', { origin: 'https://rivendo.example.workers.dev' });
+    const fetchMock = vi.fn().mockResolvedValueOnce(new Response(JSON.stringify({ choices: [{ message: { content: JSON.stringify({ title: 'Carta Pokémon Magnezone EX' }) } }] })));
+    const out = await analyzeItem(['AAA'], ['vinted'], DEFAULT_PROVIDERS, '', { fetch: fetchMock as unknown as typeof fetch });
+    expect(out.provider).toBe('AI integrata (gratis)');
+    const [url, init] = fetchMock.mock.calls[0];
+    expect(url).toBe('https://rivendo.example.workers.dev/api/ai');
+    expect(init.headers['x-rivendo']).toBe('1');
+    expect(init.headers.Authorization).toBeUndefined();
+    vi.unstubAllGlobals();
+  });
+
+  it('is not used where its address is unknown (native build without EXPO_PUBLIC_RIVENDO_URL)', () => {
+    vi.stubGlobal('location', undefined);
+    expect(providerReady({ id: 'rivendo', apiKey: '', model: 'auto', enabled: true })).toBe(false);
+    vi.unstubAllGlobals();
   });
 });

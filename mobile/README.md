@@ -31,6 +31,15 @@ da sola al successivo.
 7. **Articoli fermi**: dopo N giorni senza vendita propone un ribasso del 10%.
 8. **Esporta** l'inventario in CSV (si apre in Excel o Numbers).
 
+## AI senza chiavi
+
+La versione web include un'**AI integrata e gratuita** (`/api/ai`): gira sul piano gratuito di
+Cloudflare Workers AI del tuo account (circa 10.000 "neuroni" al giorno, abbastanza per molte
+decine di analisi), quindi non serve incollare nessuna chiave. Se aggiungi una chiave gratuita
+di Gemini in Impostazioni, l'app usa prima quella (analisi migliori) e l'AI integrata come
+riserva. Per l'app in Expo Go, crea la variabile di repository `RIVENDO_URL` con l'indirizzo
+della versione web: il workflow la passa all'app.
+
 ## Versione web (subito, senza installare nulla)
 
 La stessa app gira anche nel browser: apri il link da **Safari** sull'iPhone, poi

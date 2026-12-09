@@ -8,8 +8,15 @@ import type { AiProviderConfig, Condition, ListingLang, PlatformId } from './typ
 
 export const PROVIDER_INFO: Record<
   AiProviderConfig['id'],
-  { name: string; url: string; defaultModel: string; signup: string }
+  { name: string; url: string; defaultModel: string; signup: string; keyless?: boolean }
 > = {
+  rivendo: {
+    name: 'AI integrata (gratis)',
+    url: '/api/ai',
+    defaultModel: 'auto',
+    signup: '',
+    keyless: true,
+  },
   gemini: {
     name: 'Google Gemini',
     url: 'https://generativelanguage.googleapis.com/v1beta/openai/chat/completions',
@@ -30,8 +37,38 @@ export const PROVIDER_INFO: Record<
   },
 };
 
+/**
+ * Where the built-in AI lives: the same site on the web build, otherwise the
+ * deployed web app's address given at build time (EXPO_PUBLIC_RIVENDO_URL).
+ */
+export function builtinAiUrl(): string | null {
+  const base =
+    process.env.EXPO_PUBLIC_RIVENDO_URL ||
+    (typeof location !== 'undefined' && /^https?:/.test(location.origin) ? location.origin : '');
+  return base ? `${base.replace(/\/$/, '')}/api/ai` : null;
+}
+
+export function providerUrl(p: AiProviderConfig): string | null {
+  return p.id === 'rivendo' ? builtinAiUrl() : PROVIDER_INFO[p.id].url;
+}
+
+/** Enabled and able to answer (a key, or the built-in AI reachable). */
+export function providerReady(p: AiProviderConfig): boolean {
+  if (!p.enabled) return false;
+  return PROVIDER_INFO[p.id].keyless ? !!providerUrl(p) : !!p.apiKey.trim();
+}
+
+export function providerHeaders(p: AiProviderConfig): Record<string, string> {
+  if (p.id === 'rivendo') return { 'Content-Type': 'application/json', 'x-rivendo': '1' };
+  return {
+    'Content-Type': 'application/json',
+    Authorization: `Bearer ${p.apiKey.trim()}`,
+    ...(p.id === 'openrouter' ? { 'X-Title': 'Rivendo' } : {}),
+  };
+}
+
 export const DEFAULT_PROVIDERS: AiProviderConfig[] = (
-  ['gemini', 'openrouter', 'groq'] as const
+  ['gemini', 'openrouter', 'groq', 'rivendo'] as const
 ).map((id) => ({ id, apiKey: '', model: PROVIDER_INFO[id].defaultModel, enabled: true }));
 
 const CONDITIONS: Condition[] = [
@@ -76,6 +113,14 @@ const LANG_NAMES: Record<ListingLang, string> = {
   hr: 'croato',
 };
 
+const LANG_EN: Record<ListingLang, string> = {
+  es: 'Spanish (Spain)',
+  ca: 'Catalan',
+  en: 'English',
+  it: 'Italian',
+  hr: 'Croatian',
+};
+
 export function buildPrompt(platforms: PlatformId[], hints: string, lang: ListingLang = 'es'): string {
   const per = platforms
     .map((id) => {
@@ -93,7 +138,9 @@ Per ogni piattaforma scrivi un titolo e una descrizione adatti:
 ${per}
 
 Rispondi SOLO con un oggetto JSON valido, senza testo prima o dopo, con questa forma:
-{"title":"titolo generico ricco di parole chiave","description":"descrizione generica","category":"es. Mujer > Calzado > Zapatillas","brand":"","size":"","color":"","material":"","condition":"${CONDITIONS.join('|')}","keywords":["parole chiave per la ricerca"],"price":{"min":0,"recommended":0,"max":0},"parcel":"piccolo|medio|grande","warnings":[],"platforms":{${platforms.map((id) => `"${id}":{"title":"","description":""}`).join(',')}}}`;
+{"title":"titolo generico ricco di parole chiave","description":"descrizione generica","category":"es. Mujer > Calzado > Zapatillas","brand":"","size":"","color":"","material":"","condition":"${CONDITIONS.join('|')}","keywords":["parole chiave per la ricerca"],"price":{"min":0,"recommended":0,"max":0},"parcel":"piccolo|medio|grande","warnings":[],"platforms":{${platforms.map((id) => `"${id}":{"title":"","description":""}`).join(',')}}}
+
+IMPORTANT / IMPORTANTE: every "title", "description", "category" and "keywords" value — including inside "platforms" — must be written in ${LANG_EN[lang]}, NOT in Italian. Only "warnings" are in Italian.`;
 }
 
 /** Extract and validate the JSON object from a model answer (tolerates ``` fences / prose). */
@@ -154,10 +201,10 @@ export async function analyzeItem(
   opts: { fetch?: FetchLike; timeoutMs?: number; onAttempt?: (name: string) => void; lang?: ListingLang } = {},
 ): Promise<{ result: AiResult; provider: string }> {
   const doFetch = opts.fetch ?? fetch;
-  const usable = providers.filter((p) => p.enabled && p.apiKey.trim());
+  const usable = providers.filter(providerReady);
   if (!usable.length) {
     throw new AiError(
-      'Nessuna chiave AI configurata. Aggiungi almeno una chiave gratuita in Impostazioni.',
+      "Nessuna AI attiva. In Impostazioni accendi l'AI integrata o aggiungi una chiave gratuita.",
       [],
     );
   }
@@ -176,17 +223,14 @@ export async function analyzeItem(
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), opts.timeoutMs ?? 90_000);
     try {
-      const res = await doFetch(info.url, {
+      const res = await doFetch(providerUrl(p)!, {
         method: 'POST',
         signal: ctrl.signal,
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${p.apiKey.trim()}`,
-          ...(p.id === 'openrouter' ? { 'X-Title': 'Rivendo' } : {}),
-        },
+        headers: providerHeaders(p),
         body: JSON.stringify({
           model: p.model || info.defaultModel,
           temperature: 0.4,
+          max_tokens: 3000,
           messages: [{ role: 'user', content }],
         }),
       });

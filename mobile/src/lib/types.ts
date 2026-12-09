@@ -67,7 +67,8 @@ export interface Item {
 }
 
 export interface AiProviderConfig {
-  id: 'gemini' | 'openrouter' | 'groq';
+  /** 'rivendo' is the built-in, key-less AI served by the app's own Worker. */
+  id: 'rivendo' | 'gemini' | 'openrouter' | 'groq';
   apiKey: string;
   model: string;
   enabled: boolean;

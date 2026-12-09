@@ -5,6 +5,11 @@
 //   CLOUDFLARE_ACCOUNT_ID=... CLOUDFLARE_API_TOKEN=... node scripts/deploy-worker.mjs
 //
 // Result: https://rivendo.<your-subdomain>.workers.dev
+//
+// The Worker also serves POST /api/ai: a key-less, OpenAI-compatible chat endpoint
+// backed by the account's free Workers AI allowance (binding "AI"), so the app can
+// analyse photos without the user pasting any API key. Same-origin only for browsers
+// (no CORS headers), photos are never stored.
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { extname, join, relative } from 'node:path';
 
@@ -57,9 +62,36 @@ function body(path) {
   }
   return b;
 }
+const MODELS = ['@cf/meta/llama-4-scout-17b-16e-instruct', '@cf/mistralai/mistral-small-3.1-24b-instruct', '@cf/google/gemma-3-12b-it'];
+const jsonResponse = (obj, status = 200) =>
+  new Response(JSON.stringify(obj), { status, headers: { 'content-type': 'application/json', 'cache-control': 'no-store' } });
+async function ai(request, env) {
+  if (request.method !== 'POST') return jsonResponse({ error: { message: 'POST only' } }, 405);
+  if (request.headers.get('x-rivendo') !== '1') return jsonResponse({ error: { message: 'forbidden' } }, 403);
+  const len = Number(request.headers.get('content-length') || 0);
+  if (len > 12e6) return jsonResponse({ error: { message: 'too large' } }, 413);
+  let input;
+  try { input = await request.json(); } catch { return jsonResponse({ error: { message: 'bad json' } }, 400); }
+  if (!Array.isArray(input.messages)) return jsonResponse({ error: { message: 'messages required' } }, 400);
+  const errors = [];
+  for (const model of MODELS) {
+    try {
+      const out = await env.AI.run(model, { messages: input.messages, max_tokens: Math.min(Number(input.max_tokens) || 2048, 4096), temperature: 0.3 });
+      const r = out && out.response;
+      const content = typeof r === 'string' ? r : JSON.stringify(r ?? out);
+      if (!content) throw new Error('empty');
+      return jsonResponse({ model, choices: [{ index: 0, message: { role: 'assistant', content }, finish_reason: 'stop' }] });
+    } catch (e) {
+      errors.push(model + ': ' + (e && e.message ? e.message : String(e)));
+    }
+  }
+  const quota = errors.some((m) => /limit|quota|neurons|4006/i.test(m));
+  return jsonResponse({ error: { message: errors.join(' | ') } }, quota ? 429 : 502);
+}
 export default {
-  async fetch(request) {
+  async fetch(request, env) {
     const url = new URL(request.url);
+    if (url.pathname === '/api/ai') return ai(request, env);
     let path = decodeURIComponent(url.pathname);
     if (!FILES[path]) {
       if (/\\.[a-z0-9]+$/i.test(path)) return new Response('Not found', { status: 404 });
@@ -101,6 +133,7 @@ const version = await api(
   json('POST', {
     compatibility_date: '2026-12-01',
     main_module: 'worker.mjs',
+    bindings: [{ type: 'ai', name: 'AI' }],
     modules: [{ name: 'worker.mjs', content_type: 'application/javascript+module', content_base64: Buffer.from(worker).toString('base64') }],
   }),
 );

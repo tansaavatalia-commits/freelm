@@ -1,3 +1,4 @@
+import { providerReady } from '@/lib/ai';
 import { Image } from 'expo-image';
 import { router, useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useState } from 'react';
@@ -40,7 +41,7 @@ export default function HomeScreen() {
           text="Scatta qualche foto: l'AI scrive gli annunci in spagnolo per Wallapop, Vinted, Milanuncios, Facebook, Depop e Todocoleccion, e te li compila sui siti."
           action={<Button title="Inizia a vendere" icon="✨" onPress={() => router.push('/sell')} />}
         />
-        {!settings.providers.some((p) => p.apiKey) && (
+        {!settings.providers.some(providerReady) && (
           <Card onPress={() => router.push('/settings')}>
             <T kind="h2">🔑 Collega l'AI gratuita</T>
             <T kind="muted">Serve una chiave gratuita (Google Gemini consigliata, 2 minuti). Nessun abbonamento.</T>

@@ -47,6 +47,9 @@ jobs:
         working-directory: mobile
     env:
       EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+      # Address of the deployed web app (repository variable), so the iPhone app can
+      # use its built-in, key-less AI (/api/ai). Empty = only the user's own keys.
+      EXPO_PUBLIC_RIVENDO_URL: ${{ vars.RIVENDO_URL }}
     steps:
       - name: Skip when Expo is not connected
         if: env.EXPO_TOKEN == ''

@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Linking, Platform, Switch, View } from 'react-native';
 
 import { Button, Card, Chip, Field, Row, Screen, T, brand, haptic } from '@/components/ui';
-import { describeStatus, PROVIDER_INFO } from '@/lib/ai';
+import { describeStatus, PROVIDER_INFO, providerHeaders, providerReady, providerUrl } from '@/lib/ai';
 import { PLATFORM_IDS, PLATFORMS, VINTED_COUNTRIES } from '@/lib/platforms';
 import { useStore } from '@/lib/store';
 import type { AiProviderConfig, ListingLang, PlatformId, VintedCountry } from '@/lib/types';
@@ -19,9 +19,11 @@ const LANGS: { id: ListingLang; label: string }[] = [
 
 async function testProvider(p: AiProviderConfig): Promise<string> {
   const info = PROVIDER_INFO[p.id];
-  const res = await fetch(info.url, {
+  const url = providerUrl(p);
+  if (!url) return "Disponibile nell'app pubblicata";
+  const res = await fetch(url, {
     method: 'POST',
-    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${p.apiKey.trim()}` },
+    headers: providerHeaders(p),
     body: JSON.stringify({ model: p.model || info.defaultModel, messages: [{ role: 'user', content: 'Rispondi solo: ok' }], max_tokens: 5 }),
   });
   if (res.ok) return 'Funziona ✓';
@@ -57,7 +59,7 @@ export default function SettingsScreen() {
       <Card>
         <T kind="h2">🔑 AI gratuita</T>
         <T kind="muted">
-          Crea una chiave gratuita (bastano 2 minuti, nessuna carta di credito). Se un servizio è al limite, l'app passa da sola al successivo, nell'ordine qui sotto. Le chiavi restano nel portachiavi dell'iPhone.
+          L'AI integrata funziona subito, senza chiavi. Se vuoi analisi ancora migliori aggiungi una chiave gratuita di Gemini (2 minuti, nessuna carta). Se un servizio è al limite, l'app passa da sola al successivo, nell'ordine qui sotto. Le chiavi restano sul telefono.
         </T>
       </Card>
 
@@ -73,14 +75,20 @@ export default function SettingsScreen() {
                 <Switch value={p.enabled} onValueChange={(enabled) => setProvider(p.id, { enabled })} trackColor={{ true: brand.primary }} />
               </Row>
             </Row>
+            {info.keyless ? (
+              <T kind="small">Nessuna chiave necessaria: gira sul tuo account Cloudflare, nel piano gratuito.</T>
+            ) : (
+            <>
             <Field label="Chiave API" value={p.apiKey} onChangeText={(apiKey) => setProvider(p.id, { apiKey })} secureTextEntry autoCapitalize="none" autoCorrect={false} placeholder="incolla qui la chiave" />
             <Field label="Modello" value={p.model} onChangeText={(model) => setProvider(p.id, { model })} autoCapitalize="none" autoCorrect={false} placeholder={info.defaultModel} />
+            </>
+            )}
             <Row>
-              <Button title="Ottieni chiave gratis" variant="secondary" onPress={() => Linking.openURL(info.signup)} style={{ flex: 1 }} />
+              {!info.keyless && <Button title="Ottieni chiave gratis" variant="secondary" onPress={() => Linking.openURL(info.signup)} style={{ flex: 1 }} />}
               <Button
                 title="Prova"
                 loading={testing === p.id}
-                disabled={!p.apiKey.trim()}
+                disabled={!providerReady({ ...p, enabled: true })}
                 onPress={async () => {
                   setTesting(p.id);
                   try {
