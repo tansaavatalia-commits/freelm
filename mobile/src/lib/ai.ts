@@ -193,13 +193,31 @@ type FetchLike = typeof fetch;
  * Analyse photos (base64 JPEG, already resized) and write listings for `platforms`.
  * Tries every enabled provider with a key until one returns a valid answer.
  */
-export async function analyzeItem(
-  photosBase64: string[],
-  platforms: PlatformId[],
+export interface ChatMessage {
+  role: 'system' | 'user' | 'assistant';
+  content: string | Record<string, unknown>[];
+}
+
+export interface ChatOptions<T> {
+  fetch?: FetchLike;
+  timeoutMs?: number;
+  onAttempt?: (name: string) => void;
+  maxTokens?: number;
+  temperature?: number;
+  /** Turns the text into a value; throwing moves on to the next provider. */
+  parse?: (text: string) => T;
+}
+
+/**
+ * One chat completion over the provider chain: providers are tried in order and a
+ * rate limit, outage, timeout, error body or unparsable answer moves on to the next.
+ * Shared by the photo analysis and the agents.
+ */
+export async function chatComplete<T = string>(
+  messages: ChatMessage[],
   providers: AiProviderConfig[],
-  hints = '',
-  opts: { fetch?: FetchLike; timeoutMs?: number; onAttempt?: (name: string) => void; lang?: ListingLang } = {},
-): Promise<{ result: AiResult; provider: string }> {
+  opts: ChatOptions<T> = {},
+): Promise<{ value: T; text: string; provider: string }> {
   const doFetch = opts.fetch ?? fetch;
   const usable = providers.filter(providerReady);
   if (!usable.length) {
@@ -208,14 +226,6 @@ export async function analyzeItem(
       [],
     );
   }
-  const prompt = buildPrompt(platforms, hints.trim(), opts.lang ?? 'es');
-  const content = [
-    { type: 'text', text: prompt },
-    ...photosBase64.slice(0, 4).map((b64) => ({
-      type: 'image_url',
-      image_url: { url: `data:image/jpeg;base64,${b64}` },
-    })),
-  ];
   const attempts: string[] = [];
   for (const p of usable) {
     const info = PROVIDER_INFO[p.id];
@@ -229,9 +239,9 @@ export async function analyzeItem(
         headers: providerHeaders(p),
         body: JSON.stringify({
           model: p.model || info.defaultModel,
-          temperature: 0.4,
-          max_tokens: 3000,
-          messages: [{ role: 'user', content }],
+          temperature: opts.temperature ?? 0.4,
+          max_tokens: opts.maxTokens ?? 3000,
+          messages,
         }),
       });
       const bodyText = await res.text();
@@ -245,7 +255,8 @@ export async function analyzeItem(
         continue;
       }
       const text: string = data.choices?.[0]?.message?.content ?? '';
-      return { result: parseAiJson(text), provider: info.name };
+      const value = opts.parse ? opts.parse(text) : (text as unknown as T);
+      return { value, text, provider: info.name };
     } catch (e) {
       const msg = e instanceof Error ? (e.name === 'AbortError' ? 'tempo scaduto' : e.message) : String(e);
       attempts.push(`${info.name}: ${msg}`);
@@ -253,7 +264,33 @@ export async function analyzeItem(
       clearTimeout(timer);
     }
   }
-  throw new AiError(`L'analisi AI non è riuscita:\n${attempts.join('\n')}`, attempts);
+  throw new AiError(`L'AI non ha risposto:\n${attempts.join('\n')}`, attempts);
+}
+
+export async function analyzeItem(
+  photosBase64: string[],
+  platforms: PlatformId[],
+  providers: AiProviderConfig[],
+  hints = '',
+  opts: { fetch?: FetchLike; timeoutMs?: number; onAttempt?: (name: string) => void; lang?: ListingLang } = {},
+): Promise<{ result: AiResult; provider: string }> {
+  const prompt = buildPrompt(platforms, hints.trim(), opts.lang ?? 'es');
+  const content = [
+    { type: 'text', text: prompt },
+    ...photosBase64.slice(0, 4).map((b64) => ({
+      type: 'image_url',
+      image_url: { url: `data:image/jpeg;base64,${b64}` },
+    })),
+  ];
+  try {
+    const out = await chatComplete([{ role: 'user', content }], providers, { ...opts, parse: parseAiJson });
+    return { result: out.value, provider: out.provider };
+  } catch (e) {
+    if (e instanceof AiError && e.attempts.length) {
+      throw new AiError(`L'analisi AI non è riuscita:\n${e.attempts.join('\n')}`, e.attempts);
+    }
+    throw e;
+  }
 }
 
 export function describeStatus(status: number, body: string): string {

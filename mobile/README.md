@@ -31,6 +31,25 @@ da sola al successivo.
 7. **Articoli fermi**: dopo N giorni senza vendita propone un ribasso del 10%.
 8. **Esporta** l'inventario in CSV (si apre in Excel o Numbers).
 
+## Agenti AI
+
+Nella scheda **Agenti** lavora un team di agenti AI open source (codice in
+`src/lib/agents/`, senza dipendenze esterne):
+
+- **Direttore**: capisce la richiesta, la divide in passi e la affida agli specialisti.
+- **Analista**: incassi, profitti, ROI, magazzino, cosa vende e dove.
+- **Stratega prezzi**: ribassi degli articoli fermi, prezzi minimi, commissioni.
+- **Copywriter**: riscrive titoli e descrizioni rispettando i limiti di ogni sito.
+- **Negoziatore**: incolli il messaggio dell'acquirente e scrive la risposta nella sua
+  lingua. Il prezzo da proporre lo calcola il codice, mai sotto il tuo minimo.
+- **Gestore vendite**: registra le vendite e gli annunci da togliere.
+
+Scrivi in italiano cosa vuoi ("ribassa le scarpe ferme da un mese", "come va questo mese?").
+Ogni modifica ai dati chiede il tuo ok. La **routine giornaliera** parte da sola quando apri
+la scheda e c'è lavoro da fare (articoli fermi, annunci da togliere): prepara proposte che
+approvi con un tocco. Il team ricorda le tue preferenze ("ricorda che…"). Usa l'AI integrata
+gratuita, o le tue chiavi se le hai aggiunte.
+
 ## AI senza chiavi
 
 La versione web include un'**AI integrata e gratuita** (`/api/ai`): gira sul piano gratuito di

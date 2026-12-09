@@ -22,7 +22,8 @@ export default function TabsLayout() {
           <TabTrigger name="index" href="/" asChild><TabButton>📊 Home</TabButton></TabTrigger>
           <TabTrigger name="sell" href="/sell" asChild><TabButton>📸 Vendi</TabButton></TabTrigger>
           <TabTrigger name="inventory" href="/inventory" asChild><TabButton>🏷️ Articoli</TabButton></TabTrigger>
-          <TabTrigger name="settings" href="/settings" asChild><TabButton>⚙️ Impostazioni</TabButton></TabTrigger>
+          <TabTrigger name="agents" href="/agents" asChild><TabButton>🤖 Agenti</TabButton></TabTrigger>
+          <TabTrigger name="settings" href="/settings" asChild><TabButton>⚙️ Impost.</TabButton></TabTrigger>
         </View>
       </TabList>
     </Tabs>

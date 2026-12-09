@@ -39,3 +39,13 @@ Docs: https://docs.expo.dev/eas/index.md
 - If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
 - Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
 - Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
+
+## Rivendo specifics
+
+- `src/lib/` holds pure, unit-tested logic (vitest: `npm test`); screens stay thin.
+- Agents (`src/lib/agents/`, see its README): the engine (`runtime.ts`) is generic and
+  I/O-free. Business rules (minimum price, stale-only price drops in the routine, valid
+  platforms, negotiation prices) belong in `tools.ts` as code, never only in prompts:
+  risky tools are dry-run before approval, so a rule enforced there also blocks bad
+  proposals. Every data-changing tool must be `risky`.
+- Web build + key-less AI endpoint: `npm run build:web`, then `scripts/deploy-worker.mjs`.
