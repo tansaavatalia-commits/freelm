@@ -4,9 +4,9 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-12-17",
   "observability": { "enabled": true },
-  // Senza database_id: in locale non serve, `wrangler d1 create` lo aggiunge (vedi README).
+  // Creato in Europa occidentale (--location weur). L'id non è un segreto.
   "d1_databases": [
-    { "binding": "DB", "database_name": "lcdc", "migrations_dir": "migrations" }
+    { "binding": "DB", "database_name": "lcdc", "database_id": "bb815d0a-d3a5-4c03-8a1f-f815175bbc5c", "migrations_dir": "migrations" }
   ],
   "r2_buckets": [{ "binding": "PHOTOS", "bucket_name": "lcdc-photos" }]
   // Secret: API_TOKEN (`wrangler secret put API_TOKEN`; in locale in .dev.vars)

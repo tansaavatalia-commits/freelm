@@ -3,15 +3,20 @@ import { Hono } from "hono";
 import { requireToken } from "./auth";
 import { cards } from "./cards";
 import { HttpError, type Env } from "./http";
+import { cardListings, listings } from "./listings";
 import { cardPhotos, photos } from "./photos";
+import { sales, todo } from "./sales";
 
 const app = new Hono<{ Bindings: Env }>();
 
-app.use("/cards", requireToken);
-app.use("/cards/*", requireToken);
+for (const path of ["/cards", "/cards/*", "/listings/*", "/todo"]) app.use(path, requireToken);
 app.route("/cards", cards);
 app.route("/cards", cardPhotos);
+app.route("/cards", cardListings);
+app.route("/cards", sales);
+app.route("/listings", listings);
 app.route("/photos", photos);
+app.route("/todo", todo);
 
 const errorBody = (code: string, message: string): ApiError => ({ error: { code, message } });
 

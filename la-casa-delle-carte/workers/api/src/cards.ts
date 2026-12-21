@@ -5,12 +5,13 @@ import {
   CardListQuery,
   CardPatch,
   type Card,
+  type CardSummary,
   type Listing,
   type Sale,
 } from "@lcdc/shared";
 import { Hono } from "hono";
 import { photoUrlSigner } from "./auth";
-import { cardNotFound, HttpError, parseBody, parseInput, type AppContext, type Env } from "./http";
+import { alreadySold, cardNotFound, HttpError, parseBody, parseInput, type AppContext, type Env } from "./http";
 
 export type PhotoRow = {
   id: string;
@@ -56,6 +57,25 @@ function searchWords(q: string): string[] {
 
 // --- Lettura ---
 
+/** Colonne in più che servono a `toSummaries`, da usare in una SELECT su cards. */
+export const SUMMARY_COLUMNS = `cards.*,
+  (SELECT id FROM photos WHERE card_id = cards.id ORDER BY position, id LIMIT 1) AS cover_id,
+  (SELECT group_concat(platform) FROM listings
+    WHERE card_id = cards.id AND status = 'live') AS live`;
+
+type SummaryRow = Card & { cover_id: string | null; live: string | null };
+
+export async function toSummaries(c: AppContext, rows: unknown[]): Promise<CardSummary[]> {
+  const photoUrl = await photoUrlSigner(c.env, c.req.url);
+  return Promise.all(
+    (rows as SummaryRow[]).map(async (row) => ({
+      ...row,
+      cover_url: row.cover_id ? await photoUrl(row.cover_id) : null,
+      live_platforms: (row.live?.split(",") ?? []) as CardSummary["live_platforms"],
+    })),
+  );
+}
+
 async function cardDetail(c: AppContext, id: string): Promise<CardDetail> {
   const db = c.env.DB;
   const [cards, photos, listings, sales] = await db.batch([
@@ -92,21 +112,14 @@ cards.get("/", async (c) => {
 
   const [rows, count] = await c.env.DB.batch([
     c.env.DB.prepare(
-      `SELECT cards.*,
-         (SELECT id FROM photos WHERE card_id = cards.id ORDER BY position, id LIMIT 1) AS cover_id
-       FROM cards ${where} ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?`,
+      `SELECT ${SUMMARY_COLUMNS} FROM cards ${where}
+       ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?`,
     ).bind(...params, limit, offset),
     c.env.DB.prepare(`SELECT count(*) AS total FROM cards ${where}`).bind(...params),
   ]);
-  const photoUrl = await photoUrlSigner(c.env, c.req.url);
   return c.json(
     CardList.parse({
-      cards: await Promise.all(
-        (rows!.results as (Card & { cover_id: string | null })[]).map(async (row) => ({
-          ...row,
-          cover_url: row.cover_id ? await photoUrl(row.cover_id) : null,
-        })),
-      ),
+      cards: await toSummaries(c, rows!.results),
       total: (count!.results[0] as { total: number }).total,
     }),
   );
@@ -138,17 +151,24 @@ cards.patch("/:id", async (c) => {
   const id = c.req.param("id");
   const patch = await parseBody(c, CardPatch);
   const row = { ...patch, updated_at: new Date().toISOString() };
-  // Una carta venduta non torna in vendita. Il controllo è nella UPDATE, così vale anche
-  // se la vendita arriva nello stesso istante.
-  const guard = patch.status ? "AND status NOT IN ('sold', 'shipped')" : "";
+  // Una carta venduta non torna in vendita, e una pubblicata non torna bozza (la vendita di
+  // una bozza è rifiutata). I controlli sono nella UPDATE: valgono anche se la vendita
+  // arriva nello stesso istante.
+  const guards = [];
+  if (patch.status) guards.push("status NOT IN ('sold', 'shipped')");
+  if (patch.status === "draft") {
+    guards.push("NOT EXISTS (SELECT 1 FROM listings WHERE card_id = cards.id AND status = 'live')");
+  }
   const { meta } = await c.env.DB.prepare(
-    `UPDATE cards SET ${Object.keys(row).map((k) => `${k} = ?`).join(", ")} WHERE id = ? ${guard}`,
+    `UPDATE cards SET ${Object.keys(row).map((k) => `${k} = ?`).join(", ")}
+     WHERE ${["id = ?", ...guards].join(" AND ")}`,
   )
     .bind(...Object.values(row), id)
     .run();
   const card = await cardDetail(c, id); // 404 se non esiste
   if (meta.changes === 0) {
-    throw new HttpError(409, "already_sold", "La carta è già venduta: lo stato non si può cambiare");
+    if (card.sale || card.status === "sold" || card.status === "shipped") throw alreadySold();
+    throw new HttpError(409, "card_is_live", "La carta è pubblicata: prima ritira gli annunci");
   }
   return c.json(card);
 });

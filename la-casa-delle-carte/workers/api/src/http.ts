@@ -23,6 +23,10 @@ export class HttpError extends Error {
 export const cardNotFound = () => new HttpError(404, "card_not_found", "Carta non trovata");
 export const photoNotFound = () => new HttpError(404, "photo_not_found", "Foto non trovata");
 
+export const listingNotFound = () =>
+  new HttpError(404, "listing_not_found", "Annuncio non trovato");
+export const alreadySold = () => new HttpError(409, "already_sold", "La carta è già venduta");
+
 export function parseInput<T extends z.ZodType>(schema: T, value: unknown): z.output<T> {
   const result = schema.safeParse(value);
   if (result.success) return result.data;

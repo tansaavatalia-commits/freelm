@@ -67,6 +67,44 @@ export const CardPatch = z
   .partial()
   .refine((patch) => Object.keys(patch).length > 0, "Nessun campo da modificare");
 
+const listingFields = {
+  language: Language,
+  title: z.string().trim().min(1).max(300),
+  description: z.string().trim().min(1).max(10_000),
+  hashtags: text(1000),
+  price_cents: Cents.min(1),
+};
+
+export const ListingCreate = z.strictObject({
+  ...listingFields,
+  platform: Platform,
+  hashtags: listingFields.hashtags.default(null),
+});
+
+/** Testo e prezzo, il link, oppure `status: "live"` dopo aver pubblicato sulla piattaforma. */
+export const ListingPatch = z
+  .strictObject({
+    ...listingFields,
+    url: z.url({ protocol: /^https$/ }).max(2000),
+    status: z.literal("live"),
+  })
+  .partial()
+  .refine((patch) => Object.keys(patch).length > 0, "Nessun campo da modificare");
+
+export const SellInput = z.strictObject({
+  platform: Platform,
+  price_cents: Cents,
+  fees_cents: Cents.nullable().default(null),
+  shipping_cents: Cents.nullable().default(null),
+  /** Se manca, vale adesso. */
+  sold_at: Timestamp.optional(),
+});
+
+export const ShippingPatch = z
+  .strictObject({ shipping_status: z.enum(["shipped", "delivered"]), tracking: text(100) })
+  .partial()
+  .refine((patch) => Object.keys(patch).length > 0, "Nessun campo da modificare");
+
 export const CardListQuery = z.object({
   status: z.preprocess((v) => (v === "" ? undefined : v), CardStatus.optional()),
   q: z.string().trim().max(100).default(""),
@@ -146,13 +184,29 @@ export const CardDetail = Card.extend({
   sale: Sale.nullable(),
 });
 
+/** La carta come appare in un elenco. */
+export const CardSummary = Card.extend({
+  cover_url: z.url().nullable(),
+  live_platforms: z.array(Platform),
+});
+
 export const CardList = z.object({
-  cards: z.array(Card.extend({ cover_url: z.url().nullable() })),
+  cards: z.array(CardSummary),
   /** Carte che rispettano il filtro, non solo quelle di questa pagina. */
   total: z.number().int(),
 });
 
 export const PhotoList = z.object({ photos: z.array(Photo) });
+
+/** Risposta della vendita: `to_remove` è la lista delle piattaforme da cui togliere la carta. */
+export const SellResult = z.object({ sale: Sale, to_remove: z.array(Listing) });
+
+/** Scheda Oggi. */
+export const Todo = z.object({
+  to_remove: z.array(z.object({ listing: Listing, card: CardSummary })),
+  to_ship: z.array(z.object({ sale: Sale, card: CardSummary })),
+  drafts: z.array(z.object({ listing: Listing, card: CardSummary })),
+});
 
 export const ApiError = z.object({
   error: z.object({ code: z.string(), message: z.string() }),
@@ -164,6 +218,10 @@ export type CardPatch = z.infer<typeof CardPatch>;
 export type CardListQuery = z.infer<typeof CardListQuery>;
 export type CardDetail = z.infer<typeof CardDetail>;
 export type CardList = z.infer<typeof CardList>;
+export type CardSummary = z.infer<typeof CardSummary>;
+export type ListingPatch = z.infer<typeof ListingPatch>;
+export type SellResult = z.infer<typeof SellResult>;
+export type Todo = z.infer<typeof Todo>;
 export type Listing = z.infer<typeof Listing>;
 export type Photo = z.infer<typeof Photo>;
 export type Sale = z.infer<typeof Sale>;
