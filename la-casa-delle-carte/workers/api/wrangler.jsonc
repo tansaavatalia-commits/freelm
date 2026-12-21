@@ -1,0 +1,13 @@
+{
+  "$schema": "../../node_modules/wrangler/config-schema.json",
+  "name": "lcdc-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2026-12-17",
+  "observability": { "enabled": true },
+  // Senza database_id: in locale non serve, `wrangler d1 create` lo aggiunge (vedi README).
+  "d1_databases": [
+    { "binding": "DB", "database_name": "lcdc", "migrations_dir": "migrations" }
+  ],
+  "r2_buckets": [{ "binding": "PHOTOS", "bucket_name": "lcdc-photos" }]
+  // Secret: API_TOKEN (`wrangler secret put API_TOKEN`; in locale in .dev.vars)
+}

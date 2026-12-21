@@ -1,0 +1,24 @@
+{
+  "name": "@lcdc/api",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler d1 migrations apply DB --local && wrangler dev",
+    "test": "vitest run",
+    "typecheck": "tsc -p .",
+    "acceptance": "bash scripts/acceptance.sh"
+  },
+  "dependencies": {
+    "@lcdc/shared": "*",
+    "hono": "^5.0.4",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@cloudflare/vitest-plugin": "^1.13.2",
+    "@cloudflare/workers-types": "^5.20261217.1",
+    "typescript": "^7.1.2",
+    "vitest": "^5.1.2",
+    "wrangler": "^4.176.2"
+  }
+}
