@@ -16,12 +16,12 @@
   "pause_left": 0,
   "halted": false,
   "max_daily_loss": 0.03,
-  "day": 20808,
+  "day": 20809,
   "day_start_equity": 100.0,
   "daily_halted": false
  },
  "closed": [],
- "last_time": 1797883200000,
+ "last_time": 1797904800000,
  "last_optimize": "",
  "last_summary": ""
 }
