@@ -65,3 +65,29 @@ test("moderazione: segnalazione, rimozione, scomparsa dal sito", async ({ page, 
   await page.goto(slug);
   await expect(page.getByText(text)).toHaveCount(0);
 });
+
+test("sponsor: compare in home etichettato, il clic è contato, chi ha Premium non lo vede", async ({ page, browser }) => {
+  const title = `Fumetteria di prova ${Date.now()}`;
+  await login(page, "admin@example.com", "prova-1234-admin", "/admin/ricavi");
+  const box = page.locator("form").filter({ has: page.getByLabel("Spazio") }).first();
+  await expect(page.getByText("Aggiungi uno sponsor")).toBeVisible();
+  if (!(await box.isVisible())) await page.getByText("Aggiungi uno sponsor").click();
+  await box.getByLabel("Nome", { exact: true }).fill("Fumetteria");
+  await box.getByLabel("Titolo", { exact: true }).fill(title);
+  await box.getByLabel("Indirizzo").fill("https://sponsor.example/offerta");
+  await box.getByLabel("Testo").fill("Dieci per cento di sconto ai lettori.");
+  await box.getByRole("button").last().click();
+  await expect(page.locator("main tr", { hasText: title })).toBeVisible();
+  const guest = await (await browser.newContext()).newPage();
+  await guest.goto("/");
+  const card = guest.locator("a[href^='/vai/sponsor/']", { hasText: title });
+  await expect(card).toBeVisible();
+  await expect(guest.getByText(/sponsor|pubblicità/i).first()).toBeVisible();
+  expect(await card.getAttribute("rel")).toContain("sponsored");
+  const r = await guest.request.get((await card.getAttribute("href"))!, { maxRedirects: 0 });
+  expect(r.headers().location).toBe("https://sponsor.example/offerta");
+  const vip = await (await browser.newContext()).newPage();
+  await login(vip, "premium@example.com", "prova-1234-admin", "/");
+  await expect(vip.locator("main").getByRole("heading").first()).toBeVisible();
+  await expect(vip.locator("a[href^='/vai/sponsor/']")).toHaveCount(0);
+});

@@ -1,5 +1,4 @@
 "use client";
-import Link from "next/link";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 /** Vetrina: le schede arrivano già renderizzate dal server; qui solo il cambio, con pausa e rispetto di "riduci movimento". */
@@ -21,4 +20,3 @@ export function HeroStage({ slides }: { slides: { key: string; title: string; ar
     </section>
   );
 }
-export function HeroLink({ href, children, className }: { href: string; children: ReactNode; className: string }) { return <Link href={href} className={className}>{children}</Link>; }

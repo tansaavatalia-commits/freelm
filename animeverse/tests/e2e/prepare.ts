@@ -33,4 +33,6 @@ await withSystem(async (tx) => {
 });
 const admin = await createUser({ email: "admin@example.com", password: "prova-1234-admin", username: "capo" });
 await withSystem((tx) => tx.run("update users set role='admin' where id=$1", [admin]));
+const vip = await createUser({ email: "premium@example.com", password: "prova-1234-admin", username: "abbonata" });
+await withSystem((tx) => tx.run("insert into subscriptions (user_id,status,origin,current_period_end) values ($1,'ACTIVE','MANUAL',now()+interval '30 days')", [vip]));
 await pool().end();

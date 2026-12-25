@@ -3,6 +3,8 @@ import { expect, login, openTest, test, time } from "./helpers";
 const fits = async (page: import("@playwright/test").Page, path: string) => {
   await page.goto(path);
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `${path} esce dallo schermo`).toBeLessThanOrEqual(0);
+  // un id ripetuto collega l'etichetta al campo sbagliato
+  expect(await page.evaluate(() => { const ids = [...document.querySelectorAll("[id]")].map((e) => e.id); return ids.filter((x, i) => ids.indexOf(x) !== i); }), `${path} ha id ripetuti`).toEqual([]);
 };
 test("nessuna pagina pubblica esce dallo schermo", async ({ page }) => {
   for (const p of ["/", "/catalogo", "/calendario", "/community", "/ai", "/premium", "/richieste", "/anime/serie-di-prova-4", "/anime/prova-tecnica", "/accedi", "/registrati", "/recupera", "/legale/privacy", "/legale/termini", "/legale/copyright", "/legale/fonti", "/offline"]) await fits(page, p);

@@ -101,7 +101,7 @@ SELECT ?a (SAMPLE(?it) AS ?lit) (SAMPLE(?en) AS ?len) (SAMPLE(?ja) AS ?lja) (SAM
 
 export function toInput(r: Row, pop: Map<string, Fame>): (AnimeInput & { wiki?: string }) | null {
   const id = qid(r.a!.value), v = (k: string) => r[k]?.value;
-  const title = v("lit") ?? v("len") ?? v("lja"), genres = split(r, "genres");
+  const raw = v("lit") ?? v("len") ?? v("lja"), title = raw && seriesTitle(raw), genres = split(r, "genres");
   const format = formatOf(split(r, "types").map(qid));
   if (!title || !format || isAdult(genres)) return null;
   const date = (s?: string) => (s && /^\d{4}-\d\d-\d\dT/.test(s) ? s.slice(0, 10) : null);
@@ -121,6 +121,8 @@ export function toInput(r: Row, pop: Map<string, Fame>): (AnimeInput & { wiki?: 
 }
 
 /** Il testo semplice di Wikipedia lascia un "?" al posto del rimando sulle letture giapponesi: "(ナルト?, Naruto)". */
+/** Alcune voci portano il nome della pagina-elenco: "Episodi di Shaman King (2021)" è la serie Shaman King (2021). */
+export const seriesTitle = (t: string) => { const x = t.replace(/^episodi di /i, ""); return x === t ? t : x.charAt(0).toUpperCase() + x.slice(1); };
 export const tidy = (t: string) => t.replace(/([ぁ-んァ-ヶ一-龯ー々])\?(?=[,);])/g, "$1");
 async function wikipediaIntros(titles: string[]): Promise<Map<string, string>> {
   type Page = { title: string; extract?: string };

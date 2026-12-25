@@ -125,3 +125,11 @@ describe("regole varie", () => {
     expect(publicError({ code: "42501" }).status).toBe(403);
   });
 });
+
+describe("titoli importati", () => {
+  it("toglie il prefisso delle pagine-elenco, non tocca gli altri", async () => {
+    const { seriesTitle } = await import("@/server/importers/wikidata");
+    expect(seriesTitle("episodi di Shaman King (2021)")).toBe("Shaman King (2021)");
+    expect(seriesTitle("One Piece")).toBe("One Piece");
+  });
+});

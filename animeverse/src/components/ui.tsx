@@ -1,7 +1,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { headers } from "next/headers";
-import type { ReactNode } from "react";
+import { useId, type ReactNode } from "react";
 import type { Card } from "@/server/catalog";
 import { FORMAT, STATUS } from "@/lib/labels";
 import { Icon } from "./icons";
@@ -86,7 +86,7 @@ export async function JsonLd({ data }: { data: object }) {
 export const UserText = ({ body, spoiler }: { body: string; spoiler?: boolean }) => spoiler
   ? <details className="group"><summary className="w-fit rounded bg-tide px-2 py-1 text-sm font-medium">Contiene spoiler, tocca per leggere</summary><p className="mt-2 whitespace-pre-wrap [overflow-wrap:anywhere]">{body}</p></details>
   : <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{body}</p>;
-export const Field = ({ label, name, hint, ...rest }: { label: string; name: string; hint?: string } & React.InputHTMLAttributes<HTMLInputElement>) => <div><label className="label" htmlFor={`f-${name}`}>{label}</label><input id={`f-${name}`} name={name} className="field" aria-describedby={hint ? `h-${name}` : undefined} {...rest} />{hint && <p id={`h-${name}`} className="mt-1 text-sm text-mist">{hint}</p>}</div>;
-export const Area = ({ label, name, hint, rows = 5, ...rest }: { label: string; name: string; hint?: string } & React.TextareaHTMLAttributes<HTMLTextAreaElement>) => <div><label className="label" htmlFor={`f-${name}`}>{label}</label><textarea id={`f-${name}`} name={name} rows={rows} className="field" {...rest} />{hint && <p className="mt-1 text-sm text-mist">{hint}</p>}</div>;
-export const Select = ({ label, name, options, empty, ...rest }: { label: string; name: string; options: Record<string, string> | string[][]; empty?: string } & React.SelectHTMLAttributes<HTMLSelectElement>) => <div><label className="label" htmlFor={`f-${name}`}>{label}</label><select id={`f-${name}`} name={name} className="field" {...rest}>{empty !== undefined && <option value="">{empty}</option>}{(Array.isArray(options) ? options : Object.entries(options)).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>;
+export const Field = ({ label, name, hint, id: given, ...rest }: { label: string; name: string; hint?: string } & React.InputHTMLAttributes<HTMLInputElement>) => { const auto = useId(), id = given ?? auto; return <div><label className="label" htmlFor={id}>{label}</label><input id={id} name={name} className="field" aria-describedby={hint ? `${id}-h` : undefined} {...rest} />{hint && <p id={`${id}-h`} className="mt-1 text-sm text-mist">{hint}</p>}</div>; };
+export const Area = ({ label, name, hint, rows = 5, id: given, ...rest }: { label: string; name: string; hint?: string } & React.TextareaHTMLAttributes<HTMLTextAreaElement>) => { const auto = useId(), id = given ?? auto; return <div><label className="label" htmlFor={id}>{label}</label><textarea id={id} name={name} rows={rows} className="field" aria-describedby={hint ? `${id}-h` : undefined} {...rest} />{hint && <p id={`${id}-h`} className="mt-1 text-sm text-mist">{hint}</p>}</div>; };
+export const Select = ({ label, name, options, empty, id: given, ...rest }: { label: string; name: string; options: Record<string, string> | string[][]; empty?: string } & React.SelectHTMLAttributes<HTMLSelectElement>) => { const auto = useId(), id = given ?? auto; return <div><label className="label" htmlFor={id}>{label}</label><select id={id} name={name} className="field" {...rest}>{empty !== undefined && <option value="">{empty}</option>}{(Array.isArray(options) ? options : Object.entries(options)).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>; };
 export const Check = ({ label, ...rest }: { label: ReactNode } & React.InputHTMLAttributes<HTMLInputElement>) => <label className="flex min-h-8 items-start gap-2.5"><input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-koi" {...rest} /><span>{label}</span></label>;
