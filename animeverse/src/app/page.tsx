@@ -7,6 +7,8 @@ import { forUser } from "@/server/recommend";
 import { feed, latestReviews, type Activity, type Review } from "@/server/community";
 import { memo } from "@/server/memo";
 import { env } from "@/server/env";
+import { sponsorFor } from "@/server/revenue";
+import { SponsorCard } from "@/components/offers";
 import { AnimeCard, artUrl, Avatar, Empty, JsonLd, Poster, Rail, Section, UserName, vertical } from "@/components/ui";
 import { HeroStage } from "@/components/hero";
 import { RailScroller } from "@/components/rail";
@@ -25,7 +27,7 @@ const publicHome = () => memo("home", 60, () => withActor(null, async (tx) => {
 }));
 
 export default async function Home({ searchParams }: PageProps<"/">) {
-  const v = await getViewer(), pub = await publicHome();
+  const v = await getViewer(), [pub, sponsor] = await Promise.all([publicHome(), sponsorFor(v, "HOME")]);
   const has = (k: HomeKey) => pub.sections.some((s) => s.key === k);
   const mine = v ? await withActor(v, async (tx) => ({ cont: has("continue") ? await continueWatching(tx) : [], list: has("my_list") ? await rails.my_list(tx) : [], rec: has("for_you") ? await forUser(tx) : null })) : null;
   const community = has("community") ? { reviews: await latestReviews(v, 3), feed: await feed(v, "all", 6) } : null;
@@ -34,6 +36,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
       <h1 className="sr-only">ANIMEVERSE: catalogo, streaming autorizzato e community anime</h1>
       {(await searchParams).account === "eliminato" && <p role="status" className="wrap py-3 text-mint">Il tuo account e i dati collegati sono stati eliminati.</p>}
       <HeroStage slides={pub.heroes.map((h) => ({ key: h.slug, title: h.title, art: h.banner_url ?? artUrl(h.slug, h.genres, "banner"), node: <HeroSlide h={h} first={h === pub.heroes[0]} /> }))} />
+      <SponsorCard s={sponsor} className="mx-auto mt-10 w-[min(100%-2rem,56rem)]" />
       {pub.sections.map(({ key, title }) => {
         const items = pub.lists[key] ?? [];
         switch (key) {
@@ -86,7 +89,7 @@ const ContinueRail = ({ items }: { items: Continue[] }) => (
     </Link>); })}</RailScroller>
 );
 const RecentGrid = ({ items }: { items: RecentEpisode[] }) => (
-  <ul className="wrap grid gap-x-8 sm:grid-cols-2 xl:grid-cols-4">{items.map((e) => <li key={e.id} className="border-b border-line/60">
+  <ul className="wrap grid grid-cols-1 gap-x-8 sm:grid-cols-2 xl:grid-cols-4">{items.map((e) => <li key={e.id} className="border-b border-line/60">
     <Link href={e.playable ? `/guarda/${e.id}` : `/anime/${e.slug}?stagione=${e.season}#episodi`} prefetch={false} className="group flex items-center gap-3 py-2.5">
       <div className="@container w-11 shrink-0"><Poster slug={e.slug} title={e.anime_title} genres={e.genres} src={e.poster_url} sizes="44px" className="!rounded" /></div>
       <div className="min-w-0"><p className="truncate font-semibold group-hover:text-koi">{e.anime_title}</p><p className="truncate text-sm text-mist">{e.season > 1 ? `S${e.season} ` : ""}Ep. {e.number}{e.title && !/^Episode \d+$/.test(e.title) ? ` · ${e.title}` : ""}</p><p className="text-sm text-mist"><time dateTime={e.aired_at.toISOString()} title={fmtDate(e.aired_at)}>{ago(e.aired_at)}</time>{e.playable && <span className="ml-2 text-mint">Guardabile</span>}</p></div>

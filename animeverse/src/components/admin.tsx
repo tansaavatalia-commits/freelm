@@ -1,0 +1,5 @@
+import type { ReactNode } from "react";
+export const AHead = ({ title, children }: { title: string; children?: ReactNode }) => <header className="mb-6"><h1 className="text-2xl font-bold">{title}</h1>{children && <div className="mt-2 max-w-2xl text-mist">{children}</div>}</header>;
+export const Box = ({ title, children, className = "" }: { title?: string; children: ReactNode; className?: string }) => <section className={`panel mb-6 p-4 sm:p-5 ${className}`}>{title && <h2 className="mb-4 text-lg font-semibold">{title}</h2>}{children}</section>;
+export const Scroll = ({ children }: { children: ReactNode }) => <div className="overflow-x-auto">{children}</div>;
+export const Pill = ({ tone = "mist", children }: { tone?: "mist" | "mint" | "gold" | "bad"; children: ReactNode }) => <span className={`whitespace-nowrap rounded px-2 py-0.5 text-sm font-medium ${{ mist: "bg-tide text-mist", mint: "bg-mint/15 text-mint", gold: "bg-gold/15 text-gold", bad: "bg-koi/15 text-[#ff9aa6]" }[tone]}`}>{children}</span>;

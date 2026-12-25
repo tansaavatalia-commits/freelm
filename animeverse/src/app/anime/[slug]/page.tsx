@@ -11,6 +11,8 @@ import { commentsFor, discussions, reviewsFor } from "@/server/community";
 import { aiEnabled } from "@/server/ai/client";
 import { saveReview } from "@/actions/community";
 import { env } from "@/server/env";
+import { offersFor, sponsorFor } from "@/server/revenue";
+import { SponsorCard, Where } from "@/components/offers";
 import { track } from "@/server/request";
 import { artUrl, Area, Check, Empty, Field, JsonLd, Poster, Rail, Section, Select, vertical } from "@/components/ui";
 import { ActionForm, Submit } from "@/components/form";
@@ -32,8 +34,8 @@ export default async function AnimePage({ params, searchParams }: P) {
   const { slug } = await params, a = await load(slug);
   if (!a) notFound();
   const v = await getViewer(), s = Number((await searchParams).stagione);
-  const [eps, entry, lists, similar, reviews, comments, threads, ai] = await Promise.all([
-    getEpisodes(v, a.id, Number.isInteger(s) ? s : undefined), getEntry(v, a.id), v ? myLists(v, a.id) : null, similarTo(v, a.id), reviewsFor(v, a.id), commentsFor(v, { animeId: a.id }), discussions(v, 5, a.id), aiEnabled(),
+  const [eps, entry, lists, similar, reviews, comments, threads, ai, offers, sponsor] = await Promise.all([
+    getEpisodes(v, a.id, Number.isInteger(s) ? s : undefined), getEntry(v, a.id), v ? myLists(v, a.id) : null, similarTo(v, a.id), reviewsFor(v, a.id), commentsFor(v, { animeId: a.id }), discussions(v, 5, a.id), aiEnabled(), offersFor(a.links), sponsorFor(v, "ANIME"),
   ]);
   void track("anime_view", a.slug);
   const start = eps.items.find((e) => e.playable && !e.completed) ?? eps.items.find((e) => e.playable), mine = v && reviews.find((r) => r.user_id === v.id), ja = vertical(a.title_original, 14);
@@ -58,7 +60,7 @@ export default async function AnimePage({ params, searchParams }: P) {
             <h1 className="display text-[clamp(1.9rem,4.6vw,3.5rem)] [overflow-wrap:anywhere] xl:max-w-[80%]">{a.title}</h1>
             <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-mist">{a.score !== null ? <span className="flex items-center gap-1.5 text-lg font-semibold text-gold"><Icon name="star" fill />{a.score.toFixed(1)}<span className="text-sm font-normal text-mist">({plural(a.score_count, "voto", "voti")})</span></span> : <span>Ancora senza voti</span>}<span>{FORMAT[a.format]}</span>{a.year && <span>{a.year}</span>}<span className={a.status === "AIRING" ? "text-mint" : ""}>{STATUS[a.status]}</span></p>
             <p className="mt-3 flex flex-wrap gap-2">{a.all_genres.map((g) => <Link key={g.slug} href={`/catalogo?genere=${g.slug}`} className="rounded bg-tide px-2.5 py-1 text-sm hover:bg-line">{g.name}</Link>)}</p>
-            <div className="mt-6 flex flex-wrap items-start gap-3">{start && <Link href={`/guarda/${start.id}`} className="btn btn-koi"><Icon name="play" size={18} />{start.position_sec ? `Riprendi ep. ${start.number}` : a.format === "MOVIE" ? "Guarda" : `Guarda ep. ${start.number}`}</Link>}<LibraryPanel key={`${entry.status}${entry.is_favorite}${entry.score}`} animeId={a.id} entry={entry} lists={lists && lists.map(({ id, title, has }) => ({ id, title, has }))} /></div>
+            <div className="mt-6 flex flex-wrap items-start gap-3">{start && <Link href={`/guarda/${start.id}`} className="btn btn-koi"><Icon name="play" size={18} />{start.position_sec ? `Riprendi ep. ${start.number}` : a.format === "MOVIE" ? "Guarda" : `Guarda ep. ${start.number}`}</Link>}{!start && a.links[0] && <a href={`/vai/piattaforma/${a.links[0].id}`} target="_blank" rel={`noopener nofollow${offers.affiliated.has(a.links[0].url) ? " sponsored" : ""}`} className="btn btn-koi">Guarda su {a.links[0].platform}{offers.affiliated.has(a.links[0].url) && "*"}<Icon name="right" size={16} /></a>}<LibraryPanel key={`${entry.status}${entry.is_favorite}${entry.score}`} animeId={a.id} entry={entry} lists={lists && lists.map(({ id, title, has }) => ({ id, title, has }))} /></div>
           </div>
         </div>
       </div>
@@ -72,7 +74,8 @@ export default async function AnimePage({ params, searchParams }: P) {
           <Episodes a={a} eps={eps} />
         </div>
         <aside className="grid gap-8">
-          {a.links.length > 0 && <section aria-labelledby="dove"><h2 id="dove" className="mb-3 text-lg font-semibold">Dove guardarlo ufficialmente</h2><ul className="grid gap-2">{a.links.map((l) => <li key={l.url}><a href={l.url} target="_blank" rel="noopener noreferrer nofollow" className="btn btn-line w-full justify-between">{l.platform}<Icon name="right" size={16} /></a></li>)}</ul><p className="mt-2 text-sm text-mist">Si apre il sito della piattaforma. La disponibilità in Italia dipende da loro.</p></section>}
+          <Where links={a.links} affiliated={offers.affiliated} shops={offers.shops} slug={a.slug} />
+          <SponsorCard s={sponsor} />
           <dl className="grid grid-cols-[auto_1fr] gap-x-5 gap-y-2.5">{facts.filter(([, x]) => x).map(([k, x]) => <div key={k} className="contents"><dt className="text-mist">{k}</dt><dd className="[overflow-wrap:anywhere]">{x}</dd></div>)}</dl>
           <p className="text-sm text-mist">Dati: {a.metadata_source}.{a.image_rights ? ` Immagini: ${a.image_rights}.` : " Illustrazione originale ANIMEVERSE."} <Link href="/legale/fonti" className="link">Fonti</Link></p>
         </aside>
@@ -94,7 +97,7 @@ const youtube = (u: string) => u.match(/(?:youtube(?:-nocookie)?\.com\/(?:watch\
 function Episodes({ a, eps }: { a: AnimeDetail; eps: Awaited<ReturnType<typeof getEpisodes>> }) {
   if (!eps.items.length) return a.format === "MOVIE" ? null : <section id="episodi" className="mt-12"><h2 className="display mb-3 text-2xl">Episodi</h2><p className="text-mist">L&apos;elenco degli episodi non è ancora disponibile per questo titolo.</p></section>;
   return <section id="episodi" className="mt-12"><div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-2"><h2 className="display text-2xl">Episodi</h2>
-    {eps.seasons.length > 1 && <nav aria-label="Stagioni" className="flex flex-wrap gap-1.5">{eps.seasons.map((s) => <Link key={s.number} scroll={false} href={`/anime/${a.slug}?stagione=${s.number}#episodi`} aria-current={s.number === eps.current ? "true" : undefined} className="btn btn-line btn-sm aria-[current=true]:bg-paper aria-[current=true]:text-abyss">{s.title || (s.number ? `Stagione ${s.number}` : "Extra")}</Link>)}</nav>}</div>
+    {eps.seasons.length > 1 && <nav aria-label="Stagioni" className="flex w-full gap-1.5 overflow-x-auto pb-1 [scrollbar-width:thin] sm:flex-wrap">{eps.seasons.map((s) => <Link key={s.number} scroll={false} href={`/anime/${a.slug}?stagione=${s.number}#episodi`} aria-current={s.number === eps.current ? "true" : undefined} className="btn btn-line btn-sm shrink-0 aria-[current=true]:bg-paper aria-[current=true]:text-abyss">{s.title || (s.number ? `Stagione ${s.number}` : "Extra")}</Link>)}</nav>}</div>
     <ol className="max-h-[38rem] overflow-y-auto pr-1 [scrollbar-width:thin]">{eps.items.map((e) => <li key={e.id} className="border-b border-line/60"><Row e={e} /></li>)}</ol></section>;
 }
 function Row({ e }: { e: EpisodeRow }) {

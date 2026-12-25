@@ -41,7 +41,7 @@ export function CallButton<I>({ action, input, children, className = "btn btn-li
   const { pending, error, run } = useCall();
   return <><button type="button" disabled={pending} className={className} onClick={() => { if (!ask || window.confirm(ask)) run(() => action(input)); }} {...rest}>{children}</button>{error && <span role="alert" className="text-sm text-[#ff9aa6]">{error}</span>}</>;
 }
-export function RedirectButton({ action, children, className = "btn btn-koi" }: { action: (i: null) => Promise<CallResult<string>>; children: ReactNode; className?: string }) {
+export function RedirectButton<I>({ action, input, children, className = "btn btn-koi" }: { action: (i: I) => Promise<CallResult<string>>; input: I; children: ReactNode; className?: string }) {
   const { pending, error, run } = useCall();
-  return <><button type="button" disabled={pending} className={className} onClick={() => run(() => action(null), (url) => window.location.assign(url))}>{children}</button>{error && <span role="alert" className="text-sm text-[#ff9aa6]">{error}</span>}</>;
+  return <><button type="button" disabled={pending} className={className} onClick={() => run(() => action(input), (url) => window.location.assign(url))}>{children}</button>{error && <span role="alert" className="text-sm text-[#ff9aa6]">{error}</span>}</>;
 }

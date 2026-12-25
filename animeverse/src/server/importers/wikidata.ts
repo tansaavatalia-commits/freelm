@@ -22,16 +22,48 @@ const sparql = async (query: string) =>
 const qid = (u: string) => u.slice(u.lastIndexOf("/") + 1);
 const split = (r: Row, k: string) => (r[k]?.value ?? "").split("¦").filter(Boolean);
 
-export async function importWikidata({ minSitelinks = 6, recentFrom = 2025, limit = 3500, log = console.log } = {}) {
-  // La fama di un adattamento sta spesso sulla voce del manga o romanzo d'origine (P144): conta il valore più alto.
+type Fame = { own: number; source: number };
+/** La serie eredita la fama del manga o romanzo d'origine (P144); film, OVA e speciali contano solo per la propria. */
+export const popularity = (format: string, f: Fame | undefined) => (f ? f.own + (format === "TV" || format === "ONA" ? f.source : 0) : 0);
+async function fame(minSitelinks: number, recentFrom: number): Promise<Map<string, Fame>> {
   const [known, sources, recent] = await Promise.all([
     sparql(`SELECT DISTINCT ?a ?s WHERE { { VALUES ?t {${TYPES}} ?a wdt:P31 ?t } UNION { ?a wdt:P8729 [] } ?a wikibase:sitelinks ?s. FILTER(?s >= ${minSitelinks}) }`),
-    sparql(`SELECT DISTINCT ?a ?s WHERE { VALUES ?t {${TYPES}} ?a wdt:P31 ?t; wdt:P144 ?o. ?o wikibase:sitelinks ?s. FILTER(?s >= ${minSitelinks + 2}) FILTER EXISTS { ?o wdt:P31 ?k. VALUES ?k {${SOURCES}} } }`),
+    sparql(`SELECT DISTINCT ?a ?o_ ?s WHERE { VALUES ?t {${TYPES}} ?a wdt:P31 ?t; wdt:P144 ?o; wikibase:sitelinks ?o_. ?o wikibase:sitelinks ?s. FILTER(?s >= ${minSitelinks + 2}) FILTER EXISTS { ?o wdt:P31 ?k. VALUES ?k {${SOURCES}} } }`),
     sparql(`SELECT DISTINCT ?a ?s WHERE { VALUES ?t {${TYPES}} ?a wdt:P31 ?t; wikibase:sitelinks ?s; wdt:P580|wdt:P577 ?d. FILTER(YEAR(?d) >= ${recentFrom}) }`),
   ]);
-  const pop = new Map<string, number>();
-  for (const r of [...known, ...sources, ...recent]) pop.set(qid(r.a!.value), Math.max(pop.get(qid(r.a!.value)) ?? 0, Number(r.s!.value)));
-  const ids = [...pop].sort((x, y) => y[1] - x[1]).slice(0, limit).map(([id]) => id);
+  const out = new Map<string, Fame>();
+  const add = (id: string, own: number, source: number) => { const f = out.get(id) ?? { own: 0, source: 0 }; out.set(id, { own: Math.max(f.own, own), source: Math.max(f.source, source) }); };
+  for (const r of [...known, ...recent]) add(qid(r.a!.value), Number(r.s!.value), 0);
+  for (const r of sources) add(qid(r.a!.value), Number(r.o_!.value), Number(r.s!.value));
+  return out;
+}
+/** Molti anime condividono la voce di Wikipedia con il manga d'origine: se la scheda è senza trama la prende da lì. */
+export async function fillPlots({ log = console.log } = {}) {
+  const todo = await withSystem((tx) => tx.many<{ id: number; q: string }>("select id,external_ids->>'wikidata' q from anime where description='' and external_ids ? 'wikidata' and format in ('TV','ONA') order by base_popularity desc"));
+  const rows: Row[] = [];
+  for (const group of chunk(chunk(todo.map((t) => t.q), 200), 3)) rows.push(...(await Promise.all(group.map((g) => sparql(`SELECT ?a (SAMPLE(?n) AS ?wiki) WHERE { VALUES ?a {${g.map((q) => `wd:${q}`).join(" ")}} ?a wdt:P144 ?o. ?o wdt:P31 ?k. VALUES ?k {${SOURCES}} ?w schema:about ?o; schema:isPartOf <https://it.wikipedia.org/>; schema:name ?n } GROUP BY ?a`)))).flat());
+  const wiki = new Map(rows.map((r) => [qid(r.a!.value), r.wiki!.value])), plots = await wikipediaIntros([...new Set(wiki.values())]);
+  let n = 0;
+  await withSystem(async (tx) => {
+    for (const t of todo) {
+      const w = wiki.get(t.q), text = w && plots.get(w);
+      if (text) n += await tx.run("update anime set description=$2,description_credit=$3,description_url=$4 where id=$1 and description=''", [t.id, text, "Wikipedia, CC BY-SA 4.0 (voce dell'opera originale)", `https://it.wikipedia.org/wiki/${encodeURIComponent(w!.replace(/ /g, "_"))}`]);
+    }
+  });
+  log(`Trame dall'opera originale: ${n} su ${todo.length} schede senza trama`);
+}
+/** Ricalcola solo l'ordine di popolarità, senza riscaricare le schede. */
+export async function refreshPopularity({ minSitelinks = 6, recentFrom = 2025, log = console.log } = {}) {
+  const f = await fame(minSitelinks, recentFrom);
+  const n = await withSystem(async (tx) => {
+    const rows = await tx.many<{ id: number; format: string; q: string }>("select id,format,external_ids->>'wikidata' q from anime where external_ids ? 'wikidata'");
+    return tx.run("update anime a set base_popularity=x.p from unnest($1::int[],$2::int[]) x(id,p) where a.id=x.id", [rows.map((r) => r.id), rows.map((r) => popularity(r.format, f.get(r.q)))]);
+  });
+  log(`Popolarità aggiornata: ${n} titoli`);
+}
+export async function importWikidata({ minSitelinks = 6, recentFrom = 2025, limit = 3500, log = console.log } = {}) {
+  const pop = await fame(minSitelinks, recentFrom), top = (f: Fame) => Math.max(f.own, f.source);
+  const ids = [...pop].sort((x, y) => top(y[1]) - top(x[1])).slice(0, limit).map(([id]) => id);
   log(`Wikidata: ${ids.length} titoli selezionati`);
 
   const rows: Row[] = [];
@@ -67,7 +99,7 @@ SELECT ?a (SAMPLE(?it) AS ?lit) (SAMPLE(?en) AS ?len) (SAMPLE(?ja) AS ?lja) (SAM
  OPTIONAL{?a wdt:P11330 ?cr} OPTIONAL{?a wdt:P1874 ?nf} OPTIONAL{?a wdt:P14440 ?pv} OPTIONAL{?a wdt:P7595 ?dp} OPTIONAL{?a wdt:P8600 ?tm}
  OPTIONAL{?w schema:about ?a; schema:isPartOf <https://it.wikipedia.org/>; schema:name ?wt} } GROUP BY ?a`;
 
-export function toInput(r: Row, pop: Map<string, number>): (AnimeInput & { wiki?: string }) | null {
+export function toInput(r: Row, pop: Map<string, Fame>): (AnimeInput & { wiki?: string }) | null {
   const id = qid(r.a!.value), v = (k: string) => r[k]?.value;
   const title = v("lit") ?? v("len") ?? v("lja"), genres = split(r, "genres");
   const format = formatOf(split(r, "types").map(qid));
@@ -83,7 +115,7 @@ export function toInput(r: Row, pop: Map<string, number>): (AnimeInput & { wiki?
   return {
     key: { name: "wikidata", id }, title, titleOriginal: v("orig") ?? v("lja") ?? null, titleAlt: [...new Set([v("len"), ...split(r, "alts")])].filter((t): t is string => !!t && t !== title),
     format, startDate: date(v("start")) ?? date(v("published")), endDate: date(v("end")), episodeCount: format === "MOVIE" ? null : eps, durationMin: dur && dur < 400 ? dur : null,
-    director: v("director") ?? null, audio: ["ja"], popularity: pop.get(id) ?? 0, genres: mapGenres(genres), studios: split(r, "studios").slice(0, 3),
+    director: v("director") ?? null, audio: ["ja"], popularity: popularity(format, pop.get(id)), genres: mapGenres(genres), studios: split(r, "studios").slice(0, 3),
     externalIds: v("tvmaze") ? { tvmaze: v("tvmaze")! } : {}, links, source: "Wikidata (CC0)", wiki: v("wiki"),
   };
 }

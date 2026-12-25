@@ -16,7 +16,8 @@ const schema = z.object({
   CF_STREAM_CUSTOMER_CODE: opt, CF_STREAM_KEY_ID: opt, CF_STREAM_PRIVATE_KEY: opt,
   AI_BASE_URL: opt, AI_API_KEY: opt, AI_MODEL: list, AI_EMBEDDING_MODEL: opt,
   RESEND_API_KEY: opt, EMAIL_FROM: z.string().default("ANIMEVERSE <no-reply@example.com>"),
-  STRIPE_SECRET_KEY: opt, STRIPE_WEBHOOK_SECRET: opt, STRIPE_PRICE_PREMIUM: opt, STRIPE_ALLOW_LIVE: flag,
+  LEGAL_OWNER: opt, LEGAL_EMAIL: opt,
+  STRIPE_SECRET_KEY: opt, STRIPE_WEBHOOK_SECRET: opt, STRIPE_PRICE_PREMIUM: opt, STRIPE_PRICE_PREMIUM_YEAR: opt, STRIPE_ALLOW_LIVE: flag,
 });
 export type Env = z.infer<typeof schema>;
 

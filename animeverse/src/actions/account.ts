@@ -39,5 +39,5 @@ export const deleteAccount = formAction(z.object({ password: z.string().min(1, "
   await endSession();
   redirect("/?account=eliminato");
 });
-export const startCheckout = callAction(z.null(), async () => { const v = await mustViewer(); await rateLimit(`checkout:${v.id}`, 10, 3600); return checkoutUrl(v); });
+export const startCheckout = callAction(z.enum(["month", "year"]), async (plan) => { const v = await mustViewer(); await rateLimit(`checkout:${v.id}`, 10, 3600); return checkoutUrl(v, plan); });
 export const openPortal = callAction(z.null(), async () => portalUrl(await mustViewer()));

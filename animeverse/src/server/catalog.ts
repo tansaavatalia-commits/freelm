@@ -72,13 +72,13 @@ export type AnimeDetail = Card & {
   title_alt: string[]; description: string; description_credit: string | null; description_url: string | null; season: Season | null; start_date: string | null; end_date: string | null;
   duration_min: number | null; age_rating: string | null; director: string | null; audio_langs: string[]; subtitle_langs: string[]; territories: string[]; banner_url: string | null; image_rights: string | null;
   trailer_url: string | null; score_count: number; base_popularity: number; metadata_source: string; is_published: boolean; updated_at: Date;
-  all_genres: { slug: string; name: string }[]; studios: { slug: string; name: string }[]; links: { platform: string; url: string }[];
+  all_genres: { slug: string; name: string }[]; studios: { slug: string; name: string }[]; links: { id: number; platform: string; url: string }[];
 };
 export const getAnime = (actor: Actor, slug: string) => withActor(actor, (tx) => tx.one<AnimeDetail>(`
   select a.*, ${CARD.replace("a.id,a.slug,", "")},
     coalesce((select jsonb_agg(jsonb_build_object('slug',g.slug,'name',g.name) order by g.id) from anime_genres x join genres g on g.id=x.genre_id where x.anime_id=a.id),'[]') all_genres,
     coalesce((select jsonb_agg(jsonb_build_object('slug',s.slug,'name',s.name)) from anime_studios x join studios s on s.id=x.studio_id where x.anime_id=a.id),'[]') studios,
-    coalesce((select jsonb_agg(jsonb_build_object('platform',l.platform,'url',l.url) order by l.platform) from official_links l where l.anime_id=a.id),'[]') links
+    coalesce((select jsonb_agg(jsonb_build_object('id',l.id,'platform',l.platform,'url',l.url) order by l.platform) from official_links l where l.anime_id=a.id),'[]') links
   from anime a where a.slug=$1`, [slug]));
 
 export type EpisodeRow = {
@@ -108,7 +108,7 @@ export const rails = {
   latest: (tx: Tx) => list(tx, "where a.start_date<=current_date order by a.start_date desc,a.id limit 18"),
   upcoming: (tx: Tx) => list(tx, "where a.status='UPCOMING' order by a.start_date nulls last,a.base_popularity desc limit 18"),
   watchable: (tx: Tx) => list(tx, "where a.id in (select app.watchable_anime()) order by a.base_popularity desc limit 18"),
-  featured: (tx: Tx) => list(tx, "where a.id in (select anime_id from banners where is_active and (starts_at is null or starts_at<=now()) and (ends_at is null or ends_at>now())) limit 12"),
+  featured: (tx: Tx) => list(tx, "order by (a.id in (select anime_id from banners where is_active and (starts_at is null or starts_at<=now()) and (ends_at is null or ends_at>now()))) desc,(a.status='AIRING') desc,a.base_popularity desc,a.id limit 12"),
   weekly: (tx: Tx) => list(tx, "join app.weekly_ranking(10) w on w.anime_id=a.id order by w.points desc,a.id"),
   my_list: (tx: Tx) => list(tx, "join list_entries l on l.anime_id=a.id and l.user_id=app.uid() where l.status in ('PLANNED','WATCHING') order by l.updated_at desc limit 18"),
 };
@@ -117,13 +117,13 @@ export const recentEpisodes = (tx: Tx) => tx.many<RecentEpisode>(`select * from 
   from episodes e join anime a on a.id=e.anime_id join seasons s on s.id=e.season_id where e.aired_at between now()-interval '10 days' and now() order by a.id,e.aired_at desc) x order by aired_at desc limit 16`);
 
 export type Hero = { anime_id: number; slug: string; title: string; title_original: string | null; description: string; format: Format; year: number | null; episode_count: number | null; score: number | null; banner_url: string | null; genres: string[]; kicker: string; tagline: string; watch_id: number | null };
-/** Banner scelti in redazione; se mancano, i titoli in corso più popolari. */
+/** Prima i banner scelti in redazione, poi i titoli in corso più popolari. */
 export async function heroes(tx: Tx): Promise<Hero[]> {
   const cols = `a.id anime_id,a.slug,a.title,a.title_original,a.description,a.format,a.year,a.episode_count,a.score::float,a.banner_url,
     array(select g.name from anime_genres ag join genres g on g.id=ag.genre_id where ag.anime_id=a.id order by g.id limit 3) genres,
     (select e.id from episodes e join seasons s on s.id=e.season_id where e.anime_id=a.id and app.playable(e.id) order by s.number,e.number limit 1) watch_id`;
   const own = await tx.many<Hero>(`select ${cols},b.kicker,b.tagline from banners b join anime a on a.id=b.anime_id where b.is_active and (b.starts_at is null or b.starts_at<=now()) and (b.ends_at is null or b.ends_at>now()) order by b.position,b.id limit 6`);
-  return own.length ? own : tx.many<Hero>(`select ${cols},'In corso' kicker,'' tagline from anime a where a.status='AIRING' and a.description<>'' order by a.base_popularity desc limit 5`);
+  return [...own, ...(await tx.many<Hero>(`select ${cols},'In corso' kicker,'' tagline from anime a where a.status='AIRING' and a.description<>'' and a.id<>all($1) order by a.base_popularity desc,a.id limit $2`, [own.map((h) => h.anime_id), Math.max(0, 5 - own.length)]))];
 }
 export type Continue = { episode_id: number; number: number; season: number; episode_title: string; slug: string; title: string; poster_url: string | null; position_sec: number; duration_sec: number };
 /** L'ultimo episodio lasciato a metà per serie, oppure il successivo se l'ultimo è finito. */

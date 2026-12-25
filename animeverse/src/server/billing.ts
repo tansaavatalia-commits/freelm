@@ -2,6 +2,7 @@ import Stripe from "stripe";
 import { env } from "./env";
 import { withSystem } from "./db";
 import { AppError } from "./errors";
+import { memo } from "./memo";
 import type { Viewer } from "./auth";
 
 /** Pagamenti spenti finché non ci sono tutte le chiavi. Le chiavi live richiedono anche STRIPE_ALLOW_LIVE=true. */
@@ -13,10 +14,20 @@ export function billingMode(): "off" | "test" | "live" {
 }
 const stripe = () => { if (billingMode() === "off") throw new AppError("I pagamenti non sono ancora attivi.", 503); return new Stripe(env().STRIPE_SECRET_KEY!); };
 
-export async function checkoutUrl(v: Viewer): Promise<string> {
+export type Plan = "month" | "year";
+export type Price = { plan: Plan; amount: string };
+/** Prezzi letti da Stripe: la pagina Premium mostra sempre quello che verrà addebitato. */
+export const prices = () => memo("prices", 600, async (): Promise<Price[]> => {
+  if (billingMode() === "off") return [];
+  const ids: [Plan, string | undefined][] = [["month", env().STRIPE_PRICE_PREMIUM], ["year", env().STRIPE_PRICE_PREMIUM_YEAR]];
+  return Promise.all(ids.filter((x): x is [Plan, string] => !!x[1]).map(async ([plan, id]) => { const p = await stripe().prices.retrieve(id); return { plan, amount: new Intl.NumberFormat("it-IT", { style: "currency", currency: p.currency }).format((p.unit_amount ?? 0) / 100) }; }));
+});
+export async function checkoutUrl(v: Viewer, plan: Plan = "month"): Promise<string> {
+  const price = plan === "year" ? env().STRIPE_PRICE_PREMIUM_YEAR : env().STRIPE_PRICE_PREMIUM;
+  if (v.isPremium) throw new AppError("Hai già Premium.", 409);
   const sub = await withSystem((tx) => tx.one<{ stripe_customer_id: string | null }>("select stripe_customer_id from subscriptions where user_id=$1", [v.id]));
   const s = await stripe().checkout.sessions.create({
-    mode: "subscription", line_items: [{ price: env().STRIPE_PRICE_PREMIUM!, quantity: 1 }], client_reference_id: v.id, subscription_data: { metadata: { user_id: v.id } },
+    mode: "subscription", line_items: [{ price, quantity: 1 }], allow_promotion_codes: true, client_reference_id: v.id, subscription_data: { metadata: { user_id: v.id } },
     ...(sub?.stripe_customer_id ? { customer: sub.stripe_customer_id } : { customer_email: v.email }),
     success_url: `${env().APP_URL}/premium?esito=ok`, cancel_url: `${env().APP_URL}/premium?esito=annullato`,
   });
