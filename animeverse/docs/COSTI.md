@@ -15,12 +15,21 @@ Il sito pesa poco: sotto 48 visite insieme usava circa 270 MB di memoria, e il d
 - **Vercel gratis non va bene:** il piano gratuito vieta i siti che guadagnano. A pagamento parte da 20 $ e il database è a parte.
 - **Dominio .it:** OVHcloud 2,99 € il primo anno e 8,99 € dal secondo; Aruba 3,99 € e poi 11,99 €. Tutto più IVA. Attenzione a Register.it: gratis il primo anno, poi circa 60 € più IVA.
 
+## Hostinger
+
+Va bene il **VPS KVM 1**: 5,49 € al mese in offerta (listino 17,99 €), 4 GB di memoria, 50 GB di disco, backup settimanali, rimborso entro 30 giorni.
+
+- L'offerta si paga in anticipo per 24 mesi: circa 132 €, IVA da controllare nel carrello.
+- Al rinnovo sale: circa 12 $ al mese secondo siti terzi.
+- È un server nostro: aggiornamenti e sicurezza toccano a noi.
+- L'hosting web economico non basta: servono Node.js e PostgreSQL.
+
 ## Consiglio
 
-**Railway più un dominio .it.** Costa meno per iniziare e non c'è un server da curare. Il primo anno sono circa 60–120 $ più 4 € di dominio. Se le visite crescono si passa a un server fisso: il sito è in un contenitore Docker e si sposta.
+**Hostinger KVM 1 più un dominio .it**, se vuoi andare avanti per almeno due anni: prezzo fisso, memoria abbondante, e il sito è già pronto per un server con Docker. **Railway** se preferisci pagare mese per mese e poter smettere: 5–10 $ al mese.
 
-Da verificare al momento della pubblicazione: creazione dei ruoli e delle estensioni sul loro PostgreSQL, spazio persistente per i file caricati, attività pianificate.
+Da verificare se si sceglie Railway: creazione dei ruoli e delle estensioni sul loro PostgreSQL, spazio persistente per i file caricati, attività pianificate.
 
 ## Fonti
 
-[Railway](https://docs.railway.com/reference/pricing/plans) · [Render](https://render.com/pricing) · [Hetzner](https://www.hetzner.com/cloud/cost-optimized) e [modelli da 2 GB](https://costgoat.com/pricing/hetzner) · [regole Vercel](https://vercel.com/docs/limits/fair-use-guidelines) · [dominio OVHcloud](https://www.ovhcloud.com/it/domains/tld/it) · [dominio Aruba](https://hosting.aruba.it/domini/gtld/it) · [confronto .it](https://acquistadominio.com/dominio-it)
+[Railway](https://docs.railway.com/reference/pricing/plans) · [Render](https://render.com/pricing) · [Hetzner](https://www.hetzner.com/cloud/cost-optimized) e [modelli da 2 GB](https://costgoat.com/pricing/hetzner) · [Hostinger](https://www.hostinger.com/it/vps-hosting) e [rinnovo](https://host-compass.com/en/blog/hostinger-vps-pricing) · [regole Vercel](https://vercel.com/docs/limits/fair-use-guidelines) · [dominio OVHcloud](https://www.ovhcloud.com/it/domains/tld/it) · [dominio Aruba](https://hosting.aruba.it/domini/gtld/it) · [confronto .it](https://acquistadominio.com/dominio-it)
