@@ -7,7 +7,7 @@ const fits = async (page: import("@playwright/test").Page, path: string) => {
   expect(await page.evaluate(() => { const ids = [...document.querySelectorAll("[id]")].map((e) => e.id); return ids.filter((x, i) => ids.indexOf(x) !== i); }), `${path} ha id ripetuti`).toEqual([]);
 };
 test("nessuna pagina pubblica esce dallo schermo", async ({ page }) => {
-  for (const p of ["/", "/catalogo", "/calendario", "/community", "/ai", "/premium", "/richieste", "/anime/serie-di-prova-4", "/anime/prova-tecnica", "/accedi", "/registrati", "/recupera", "/legale/privacy", "/legale/termini", "/legale/copyright", "/legale/fonti", "/offline"]) await fits(page, p);
+  for (const p of ["/", "/catalogo", "/calendario", "/community", "/ai", "/premium", "/pubblicita", "/richieste", "/anime/serie-di-prova-4", "/anime/prova-tecnica", "/accedi", "/registrati", "/recupera", "/legale/privacy", "/legale/termini", "/legale/copyright", "/legale/fonti", "/offline"]) await fits(page, p);
 });
 test("area personale e amministrazione", async ({ page }) => {
   await login(page, "admin@example.com", "prova-1234-admin");

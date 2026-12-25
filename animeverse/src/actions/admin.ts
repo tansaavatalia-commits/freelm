@@ -164,6 +164,11 @@ export const saveSponsor = formAction(z.object({ name: z.string().trim().min(1, 
   return "Sponsor pubblicato.";
 });
 export const setSponsor = callAction(z.object({ id: rowId, op: z.enum(["on", "off", "delete"]) }), async (d) => { await staff(["admin"], `sponsor.${d.op}`, `sponsor ${d.id}`, async (tx) => must(await tx.run(d.op === "delete" ? "delete from sponsors where id=$1" : `update sponsors set is_active=${d.op === "on"} where id=$1`, [d.id]))); });
+export const saveOffer = formAction(z.object({ home: num(1, 100000), anime: num(1, 100000), support: z.union([z.literal("").transform(() => null), https]) }), async (d) => {
+  await staff(["admin"], "ricavi.offerta", "ricavi", (tx) => tx.run("insert into settings (key,value) values ('ricavi',$1) on conflict (key) do update set value=excluded.value,updated_at=now()", [JSON.stringify(d)]));
+  return "Salvato.";
+});
+export const setAdRequest = callAction(z.object({ id: rowId, op: z.enum(["done", "delete"]) }), async (d) => { await staff(["admin"], `pubblicita.${d.op}`, `richiesta ${d.id}`, async (tx) => must(await tx.run(d.op === "delete" ? "delete from ad_requests where id=$1" : "update ad_requests set status='DONE' where id=$1", [d.id]))); });
 
 // ── Moderazione ──
 const TARGET = { REVIEW: "reviews", COMMENT: "comments", DISCUSSION: "discussions" } as const;

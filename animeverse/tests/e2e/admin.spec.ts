@@ -66,7 +66,7 @@ test("moderazione: segnalazione, rimozione, scomparsa dal sito", async ({ page, 
   await expect(page.getByText(text)).toHaveCount(0);
 });
 
-test("sponsor: compare in home etichettato, il clic è contato, chi ha Premium non lo vede", async ({ page, browser }) => {
+test("sponsor: compare in home etichettato, il clic è contato, chi ha Premium non lo vede; un negozio può chiedere uno spazio", async ({ page, browser }) => {
   const title = `Fumetteria di prova ${Date.now()}`;
   await login(page, "admin@example.com", "prova-1234-admin", "/admin/ricavi");
   const box = page.locator("form").filter({ has: page.getByLabel("Spazio") }).first();
@@ -90,6 +90,25 @@ test("sponsor: compare in home etichettato, il clic è contato, chi ha Premium n
   await login(vip, "premium@example.com", "prova-1234-admin", "/");
   await expect(vip.locator("main").getByRole("heading").first()).toBeVisible();
   await expect(vip.locator("a[href^='/vai/sponsor/']")).toHaveCount(0);
+  // Vendita degli spazi: prezzi pubblici, richiesta di un negozio e link di sostegno.
+  await page.goto("/admin/ricavi");
+  await page.getByLabel("Homepage, euro al mese").fill("120");
+  await page.getByLabel("Link per il sostegno").fill("https://sostegno.example/animeverse");
+  await page.getByRole("button", { name: "Salva prezzi e link" }).click();
+  await expect(page.getByText("Salvato.")).toBeVisible();
+  const shop = `Fumetteria ${Date.now()}`;
+  await guest.goto("/pubblicita");
+  await expect(guest.getByText("120 € al mese")).toBeVisible();
+  await expect(guest.getByText("Prezzo su richiesta")).toBeVisible();
+  await expect(guest.getByRole("link", { name: "Sostieni il progetto" })).toHaveAttribute("href", "https://sostegno.example/animeverse");
+  await guest.getByLabel("Nome dell'attività").fill(shop);
+  await guest.getByLabel("Email").fill("negozio@example.com");
+  await guest.getByRole("button", { name: "Invia richiesta" }).click();
+  await expect(guest.getByText("Richiesta ricevuta.")).toBeVisible();
+  await page.goto("/admin/ricavi");
+  const row = page.getByRole("listitem").filter({ hasText: shop });
+  await row.getByRole("button", { name: "Segna come risposta" }).click();
+  await expect(row.getByText("Risposto", { exact: true })).toBeVisible();
 });
 
 test("parametri anomali nell'indirizzo non rompono le pagine", async ({ page }) => {

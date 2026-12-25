@@ -48,6 +48,10 @@ export async function applyOfficial(m: Manifest, log: (s: string) => void = cons
       }
       anime[slug] = id;
     }
+    // Chi finisce gli episodi gratuiti di Crunchyroll deve trovare dove continuare: la ricerca, quando manca il link diretto.
+    const cr = Object.keys(m.channels).filter((k) => m.channels[k]!.holder.startsWith("Crunchyroll"));
+    for (const slug of new Set(m.series.filter((s) => cr.includes(s.channel)).map((s) => s.slug)))
+      await tx.run("insert into official_links (anime_id,platform,url) select $1,'Crunchyroll',$2 where not exists(select 1 from official_links where anime_id=$1 and platform='Crunchyroll')", [anime[slug], `https://www.crunchyroll.com/it/search?q=${encodeURIComponent(m.titles[slug]!.title)}`]);
     const kept: number[] = [];
     for (const [i, s] of m.series.entries()) {
       const id = anime[s.slug]!, audio = s.audio.split(","), season = (await tx.one<{ id: number }>("insert into seasons (anime_id,number) values ($1,$2) on conflict (anime_id,number) do update set number=excluded.number returning id", [id, s.season]))!.id;

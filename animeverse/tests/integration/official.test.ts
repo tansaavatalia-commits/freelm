@@ -99,4 +99,13 @@ describe("video dei canali ufficiali", () => {
     expect(await seen()).toEqual([true, true]);
     expect((await withActor(null, (tx) => rails.watch_full(tx))).every((x) => x.watch!.n >= x.episode_count!)).toBe(true);
   });
+  it("ogni titolo di Crunchyroll porta alla piattaforma, senza doppioni né toccare i link veri", async () => {
+    const m = base({ channels: { A: { name: `Canale ${slug}`, url: "https://www.youtube.com/@canale", holder: "Crunchyroll, LLC" } } });
+    const links = () => withSystem((tx) => tx.many<{ url: string }>("select l.url from official_links l join anime a on a.id=l.anime_id where a.slug=$1", [slug]));
+    await applyOfficial(m, quiet); await applyOfficial(m, quiet);
+    expect(await links()).toEqual([{ url: `https://www.crunchyroll.com/it/search?q=${encodeURIComponent(`Titolo ${slug}`)}` }]);
+    await withSystem((tx) => tx.run("update official_links l set url='https://www.crunchyroll.com/series/X' from anime a where a.id=l.anime_id and a.slug=$1", [slug]));
+    await applyOfficial(m, quiet);
+    expect(await links()).toEqual([{ url: "https://www.crunchyroll.com/series/X" }]);
+  });
 });

@@ -5,6 +5,13 @@ import type { Viewer } from "./auth";
 export type Partner = { id: number; name: string; kind: "STREAMING" | "SHOP"; label: string; host: string; url_template: string; position: number; is_active: boolean };
 export type Sponsor = { id: number; name: string; title: string; body: string; url: string; image_url: string | null; placement: "HOME" | "ANIME" };
 
+export type AdRequest = { id: number; business: string; email: string; website: string | null; placement: "HOME" | "ANIME" | "BOTH"; message: string; status: "OPEN" | "DONE"; created_at: Date };
+/** Prezzi mensili degli spazi in euro (null: su richiesta) e pagina per il sostegno volontario. Li scrive l'amministratore. */
+export type Offer = { home: number | null; anime: number | null; support: string | null };
+export const offer = () => memo("offer", 60, () => withActor(null, async (tx): Promise<Offer> => ({ home: null, anime: null, support: null, ...(await tx.one<{ value: Partial<Offer> }>("select value from settings where key='ricavi'"))?.value })));
+export const requestAd = (d: Pick<AdRequest, "business" | "email" | "website" | "placement" | "message">) => withActor(null, (tx) =>
+  tx.run("insert into ad_requests (business,email,website,placement,message) values ($1,$2,$3,$4,$5)", [d.business, d.email, d.website, d.placement, d.message]));
+
 export const fill = (template: string, key: "url" | "title", value: string) => template.replaceAll(`{${key}}`, encodeURIComponent(value));
 const onHost = (url: string, host: string) => { const h = new URL(url).hostname; return h === host || h.endsWith(`.${host}`); };
 /** Il programma affiliato della piattaforma, se ne abbiamo uno attivo. */

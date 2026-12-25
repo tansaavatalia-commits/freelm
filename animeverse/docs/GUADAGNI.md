@@ -15,12 +15,14 @@
 - Il momento migliore è la fine dei primi episodi gratuiti: chi vuole continuare trova nella scheda il link alla piattaforma o al manga, che può essere affiliato.
 - Prima di vendere sponsor fai leggere al legale i Termini di YouTube insieme al sito finito.
 
-## Le tre entrate già costruite
+## Le entrate già costruite
 
 | Entrata | Come funziona | Cosa devi fare tu | Quando |
 |---|---|---|---|
 | **Link affiliati** | Chi clicca "Guarda su Crunchyroll" e si abbona, o compra un manga, ti fa avere una commissione | Iscriverti ai programmi e incollare il tuo link in Admin → Ricavi | Subito dopo la pubblicazione |
 | **Sponsor diretti** | Una fumetteria, un negozio o una fiera paga uno spazio in homepage o nelle schede | Contattarli e caricare l'annuncio in Admin → Ricavi | Da qualche migliaio di visite al mese |
+| **Vendita degli spazi dal sito** | La pagina "Pubblicità" mostra spazi e prezzi e raccoglie le richieste dei negozi | Mettere i prezzi in Admin → Ricavi e rispondere | Subito dopo la pubblicazione |
+| **Sostegno volontario** | Link "Sostieni il progetto" in fondo alle pagine | Aprire una pagina PayPal o Ko-fi e incollare il link in Admin → Ricavi | Subito dopo la pubblicazione |
 | **Premium** | Abbonamento senza sponsor e con limiti più alti. Non promette anime che non hai | Aprire Stripe e scegliere il prezzo | Quando hai utenti che tornano ogni settimana |
 
 Commissioni trovate in rete il 25 dicembre 2026. **Confermale con il programma prima di contarci.**
@@ -69,6 +71,12 @@ Cosa dice questa tabella:
 2. Parti con un prezzo basso, in prova con le chiavi di test di Stripe.
 
 **Più avanti: video tuoi.** Il video cita l'esempio di uno "Spotify dei video fitness" a 10 dollari al mese: una nicchia, con contenuti propri. Per te vuol dire contenuti originali, corsi di disegno o giapponese, oppure corti di autori indipendenti che ti danno il permesso scritto. Il player, le licenze e il blocco Premium sono già pronti.
+
+## Entrate da aggiungere dopo la pubblicazione
+
+- **Google AdSense** in home, catalogo e community, mai dove si guardano gli episodi. Si può chiedere solo con il sito online, e Google può rifiutarlo. In Europa serve un banner per il consenso certificato, che oggi il sito non ha perché non usa cookie pubblicitari.
+- **Canale YouTube e TikTok tuoi**, con classifiche e consigli fatti da te. Quella pubblicità la incassi tu e porta visite al sito. Non ripubblicare spezzoni degli episodi.
+- **Prodotti tuoi**: magliette o stampe con grafica originale, mai con personaggi altrui.
 
 ## Avere serie intere tue
 

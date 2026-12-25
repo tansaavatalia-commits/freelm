@@ -3,6 +3,7 @@ import Link from "next/link";
 import "./globals.css";
 import { getViewer } from "@/server/auth";
 import { env } from "@/server/env";
+import { offer } from "@/server/revenue";
 import { logout } from "@/actions/auth";
 import { Mark, Icon } from "@/components/icons";
 import { Menu, MobileSearch, NavLinks, Search, TabBar } from "@/components/nav";
@@ -19,10 +20,10 @@ export const generateMetadata = (): Metadata => ({
 export const viewport: Viewport = { themeColor: "#06141a", colorScheme: "dark", viewportFit: "cover", width: "device-width", initialScale: 1 };
 
 const LINKS: [string, string][] = [["/guarda", "Guarda"], ["/catalogo", "Catalogo"], ["/calendario", "Calendario"], ["/community", "Community"], ["/ai", "Chiedi un consiglio"]];
-const FOOT: [string, string][] = [["/richieste", "Richiedi un titolo"], ["/premium", "Premium"], ["/legale/fonti", "Fonti e licenze"], ["/legale/copyright", "Segnala una violazione"], ["/legale/termini", "Termini"], ["/legale/privacy", "Privacy"]];
+const FOOT: [string, string][] = [["/richieste", "Richiedi un titolo"], ["/premium", "Premium"], ["/pubblicita", "Pubblicità"], ["/legale/fonti", "Fonti e licenze"], ["/legale/copyright", "Segnala una violazione"], ["/legale/termini", "Termini"], ["/legale/privacy", "Privacy"]];
 
 export default async function Layout({ children }: LayoutProps<"/">) {
-  const v = await getViewer();
+  const v = await getViewer(), support = (await offer().catch(() => null))?.support;
   return (
     <html lang="it">
       <body className="flex flex-col pb-[calc(3.5rem+env(safe-area-inset-bottom))] lg:pb-0">
@@ -49,7 +50,7 @@ export default async function Layout({ children }: LayoutProps<"/">) {
         <footer className="mt-20 border-t border-line/60 py-8 text-sm text-mist">
           <div className="wrap flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
             <p className="max-w-md">Qui guardi solo video autorizzati: contenuti con licenza ed episodi pubblicati dai titolari sui loro canali YouTube. Per tutto il resto trovi il collegamento alle piattaforme ufficiali.</p>
-            <nav aria-label="Informazioni" className="flex flex-wrap gap-x-5 gap-y-2">{FOOT.map(([h, l]) => <Link key={h} href={h} className="hover:text-paper" prefetch={false}>{l}</Link>)}</nav>
+            <nav aria-label="Informazioni" className="flex flex-wrap gap-x-5 gap-y-2">{FOOT.map(([h, l]) => <Link key={h} href={h} className="hover:text-paper" prefetch={false}>{l}</Link>)}{support && <a href={support} target="_blank" rel="noopener noreferrer" className="hover:text-paper">Sostieni il progetto</a>}</nav>
           </div>
         </footer>
         <TabBar profile={v ? "/libreria" : "/accedi"} />

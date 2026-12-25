@@ -7,7 +7,7 @@ import { anime, reload, user } from "./helpers";
 import { clearHistory, getEntry, getList, history, LIST_LIMIT, saveList, saveProgress, setFavorite, setScore, setStatus, toggleListItem } from "@/server/library";
 import { addComment, commentsFor, createDiscussion, createRequest, deleteOwn, getProfile, notifications, report, reviewsFor, saveReview, setFollow, voteReview } from "@/server/community";
 import { controlParty, createParty, endParty, joinParty, partyState, sendPartyMessage, subscribe } from "@/server/party";
-import { destination, offersFor, sponsorFor } from "@/server/revenue";
+import { destination, offersFor, requestAd, sponsorFor } from "@/server/revenue";
 import { clearFeatures, forUser, tasteProfile } from "@/server/recommend";
 import { filterSchema, searchCatalog, suggest } from "@/server/catalog";
 import { ask, summarize } from "@/server/ai/assistant";
@@ -166,6 +166,14 @@ describe("catalogo", () => {
 });
 
 describe("ricavi", () => {
+  it("le richieste di pubblicità le legge solo un admin e scadono dopo un anno", async () => {
+    const business = `Fumetteria ${Date.now()}`, [free, admin] = [await user(), await user({ role: "admin" })], count = (v: typeof free | null) => withActor(v, async (tx) => (await tx.many("select id from ad_requests where business=$1", [business])).length);
+    await requestAd({ business, email: "negozio@example.com", website: null, placement: "HOME", message: "" });
+    expect([await count(null), await count(free), await count(admin)]).toEqual([0, 0, 1]);
+    await expect(requestAd({ business, email: "a@example.com", website: "javascript:alert(1)", placement: "HOME", message: "" })).rejects.toMatchObject({ code: "23514" });
+    await withSystem(async (tx) => { await tx.run("update ad_requests set created_at=now()-interval '13 months' where business=$1", [business]); await tx.run("select app.cleanup()"); });
+    expect(await count(admin)).toBe(0);
+  });
   it("link affiliato, negozio, sponsor nascosto a Premium", async () => {
     const [admin, free, premium] = await Promise.all([user({ role: "admin" }), user(), user({ premium: true })]), t = await anime([], { title: "Alfa & Beta" });
     const link = await withSystem((tx) => tx.one<{ id: number }>("insert into official_links (anime_id,platform,url) values ($1,'Piattaforma','https://www.piattaforma.example/s/1') returning id", [t.id]));
