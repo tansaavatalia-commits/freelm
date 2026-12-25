@@ -1,0 +1,92 @@
+import Image from "next/image";
+import Link from "next/link";
+import { headers } from "next/headers";
+import type { ReactNode } from "react";
+import type { Card } from "@/server/catalog";
+import { FORMAT, STATUS } from "@/lib/labels";
+import { Icon } from "./icons";
+import { RailScroller } from "./rail";
+
+export const artUrl = (slug: string, genres: string[], kind: "poster" | "banner") => `/art/${slug}/${kind}.svg?g=${encodeURIComponent(genres.join(","))}`;
+const isJa = (s: string | null) => Boolean(s && /[\u3040-\u30ff\u4e00-\u9fff]/.test(s));
+/** Titolo giapponese per la composizione verticale: prima parte, senza sottotitoli. */
+export function vertical(s: string | null, max: number): string | null {
+  if (!isJa(s)) return null;
+  const t = s!.split(/[\s　〜~\-–—:：!！(（「]/).find((p) => isJa(p) && p.length > 1) ?? s!;
+  return t.length <= max ? t : null;
+}
+export function Poster({ slug, title, original, genres, src, sizes = "(max-width:640px) 42vw, 200px", priority, className = "" }: { slug: string; title: string; original?: string | null; genres: string[]; src: string | null; sizes?: string; priority?: boolean; className?: string }) {
+  const v = src ? null : vertical(original ?? null, 9);
+  return (
+    <div className={`relative aspect-[2/3] overflow-hidden rounded-card bg-tide ${className}`}>
+      {src ? <Image src={src} alt={`Locandina di ${title}`} fill sizes={sizes} preload={priority} className="object-cover" />
+        // eslint-disable-next-line @next/next/no-img-element -- SVG generato da noi: l'ottimizzatore non serve
+        : <img src={artUrl(slug, genres, "poster")} alt="" width={600} height={900} loading={priority ? "eager" : "lazy"} decoding="async" className="size-full object-cover" />}
+      {v && <span aria-hidden lang="ja" className="absolute right-[7%] top-[5%] text-[clamp(1.05rem,15cqw,2.1rem)] font-black leading-none text-paper [font-family:'Hiragino_Kaku_Gothic_StdN','Hiragino_Sans','Yu_Gothic','Noto_Sans_JP',sans-serif] [text-shadow:0_1px_10px_rgb(6_20_26/.65)] [writing-mode:vertical-rl]">{v}</span>}
+    </div>
+  );
+}
+export function AnimeCard({ a, note, priority, rank }: { a: Card; note?: ReactNode; priority?: boolean; rank?: number }) {
+  return (
+    <article className="@container relative min-w-0">
+      <Link href={`/anime/${a.slug}`} className="group block" prefetch={false}>
+        <Poster slug={a.slug} title={a.title} original={a.title_original} genres={a.genres} src={a.poster_url} priority={priority} className="card-art" />
+        {a.watchable && <span className="absolute left-2 top-2 flex items-center gap-1 rounded bg-mint px-1.5 py-0.5 text-xs font-bold text-abyss"><Icon name="play" size={11} />Guardabile</span>}
+        {rank !== undefined && <span className="display absolute left-2 top-2 text-4xl text-paper [text-shadow:0_2px_12px_rgb(0_0_0/.8)]">{rank}</span>}
+        <h3 className="mt-2.5 line-clamp-2 font-semibold leading-snug group-hover:text-koi">{a.title}</h3>
+      </Link>
+      <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm text-mist">
+        {a.score !== null && <span className="flex items-center gap-1 text-gold"><Icon name="star" size={13} fill /><span className="sr-only">Voto </span>{a.score.toFixed(1)}</span>}
+        <span>{FORMAT[a.format]}</span>{a.year && <span>{a.year}</span>}{a.status === "AIRING" && <span className="text-mint">{STATUS.AIRING}</span>}
+      </p>
+      {note && <p className="mt-1 text-sm text-mist">{note}</p>}
+    </article>
+  );
+}
+export const GRID = "grid grid-cols-[repeat(auto-fill,minmax(min(9.5rem,42vw),1fr))] gap-x-4 gap-y-7";
+export function Section({ title, href, hrefLabel = "Vedi tutti", note, children, id }: { title: string; href?: string; hrefLabel?: string; note?: ReactNode; children: ReactNode; id?: string }) {
+  return (
+    <section className="mt-12 sm:mt-16" id={id} aria-label={title}>
+      <div className="wrap mb-3 flex items-end justify-between gap-4">
+        <div><h2 className="display text-xl sm:text-2xl">{title}</h2>{note && <p className="mt-1.5 text-sm text-mist">{note}</p>}</div>
+        {href && <Link href={href} className="link shrink-0 text-sm">{hrefLabel}</Link>}
+      </div>
+      {children}
+    </section>
+  );
+}
+export const Rail = ({ items, label, notes }: { items: Card[]; label: string; notes?: Record<number, string> }) => (
+  <RailScroller label={label} className="auto-cols-[min(42vw,11.5rem)]">{items.map((a) => <AnimeCard key={a.id} a={a} note={notes?.[a.id]} />)}</RailScroller>
+);
+export function Avatar({ name, hue, url, size = 36 }: { name: string | null; hue: number | null; url: string | null; size?: number }) {
+  if (url) return <Image src={url} alt="" width={size} height={size} className="shrink-0 rounded-full object-cover" style={{ width: size, height: size }} />;
+  return <span aria-hidden className="grid shrink-0 place-items-center rounded-full font-bold text-abyss" style={{ width: size, height: size, fontSize: size * 0.42, background: `oklch(.8 .1 ${hue ?? 200})` }}>{(name ?? "U").slice(0, 1).toUpperCase()}</span>;
+}
+export const UserName = ({ a }: { a: { username: string | null; display_name: string | null } }) => a.username ? <Link href={`/u/${a.username}`} className="font-semibold hover:text-koi" prefetch={false}>{a.display_name}</Link> : <span className="font-semibold">Utente</span>;
+export const Empty = ({ title, children }: { title: string; children?: ReactNode }) => <div className="rounded-lg border border-dashed border-line px-6 py-10 text-center"><p className="font-semibold">{title}</p>{children && <div className="mx-auto mt-2 max-w-md text-mist">{children}</div>}</div>;
+export const PageHead = ({ title, children }: { title: string; children?: ReactNode }) => <header className="wrap pb-6 pt-8 sm:pt-12"><h1 className="display text-3xl sm:text-4xl">{title}</h1>{children && <div className="mt-3 max-w-2xl text-mist">{children}</div>}</header>;
+export function Tabs({ items, current }: { items: { href: string; label: string; key: string; n?: number }[]; current: string }) {
+  return <nav aria-label="Sezioni" className="-mx-1 flex gap-1 overflow-x-auto border-b border-line [scrollbar-width:none]">{items.map((t) => (
+    <Link key={t.key} href={t.href} aria-current={t.key === current ? "page" : undefined} className="whitespace-nowrap border-b-2 border-transparent px-3 py-3 font-medium text-mist hover:text-paper aria-[current=page]:border-koi aria-[current=page]:text-paper">{t.label}{t.n !== undefined && <span className="ml-1.5 text-sm text-mist">{t.n}</span>}</Link>))}</nav>;
+}
+export function Pager({ page, pages, href }: { page: number; pages: number; href: (p: number) => string }) {
+  if (pages < 2) return null;
+  const nums = [...new Set([1, page - 1, page, page + 1, pages])].filter((p) => p >= 1 && p <= pages);
+  return <nav aria-label="Pagine" className="mt-10 flex flex-wrap items-center justify-center gap-2">
+    {page > 1 && <Link className="btn btn-line btn-sm" rel="prev" href={href(page - 1)}>Precedente</Link>}
+    {nums.map((p, i) => <span key={p} className="flex items-center gap-2">{i > 0 && p - nums[i - 1]! > 1 && <span className="text-mist">…</span>}<Link href={href(p)} aria-current={p === page ? "page" : undefined} className="btn btn-sm btn-line aria-[current=page]:bg-paper aria-[current=page]:text-abyss">{p}</Link></span>)}
+    {page < pages && <Link className="btn btn-line btn-sm" rel="next" href={href(page + 1)}>Successiva</Link>}
+  </nav>;
+}
+export async function JsonLd({ data }: { data: object }) {
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
+  return <script type="application/ld+json" nonce={nonce} dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />;
+}
+/** Testo scritto dagli utenti: sempre come testo, mai HTML. */
+export const UserText = ({ body, spoiler }: { body: string; spoiler?: boolean }) => spoiler
+  ? <details className="group"><summary className="w-fit rounded bg-tide px-2 py-1 text-sm font-medium">Contiene spoiler, tocca per leggere</summary><p className="mt-2 whitespace-pre-wrap [overflow-wrap:anywhere]">{body}</p></details>
+  : <p className="whitespace-pre-wrap [overflow-wrap:anywhere]">{body}</p>;
+export const Field = ({ label, name, hint, ...rest }: { label: string; name: string; hint?: string } & React.InputHTMLAttributes<HTMLInputElement>) => <div><label className="label" htmlFor={`f-${name}`}>{label}</label><input id={`f-${name}`} name={name} className="field" aria-describedby={hint ? `h-${name}` : undefined} {...rest} />{hint && <p id={`h-${name}`} className="mt-1 text-sm text-mist">{hint}</p>}</div>;
+export const Area = ({ label, name, hint, rows = 5, ...rest }: { label: string; name: string; hint?: string } & React.TextareaHTMLAttributes<HTMLTextAreaElement>) => <div><label className="label" htmlFor={`f-${name}`}>{label}</label><textarea id={`f-${name}`} name={name} rows={rows} className="field" {...rest} />{hint && <p className="mt-1 text-sm text-mist">{hint}</p>}</div>;
+export const Select = ({ label, name, options, empty, ...rest }: { label: string; name: string; options: Record<string, string> | [string, string][]; empty?: string } & React.SelectHTMLAttributes<HTMLSelectElement>) => <div><label className="label" htmlFor={`f-${name}`}>{label}</label><select id={`f-${name}`} name={name} className="field" {...rest}>{empty !== undefined && <option value="">{empty}</option>}{(Array.isArray(options) ? options : Object.entries(options)).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></div>;
+export const Check = ({ label, ...rest }: { label: ReactNode } & React.InputHTMLAttributes<HTMLInputElement>) => <label className="flex min-h-8 items-start gap-2.5"><input type="checkbox" className="mt-0.5 size-5 shrink-0 accent-koi" {...rest} /><span>{label}</span></label>;

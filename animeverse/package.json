@@ -1,0 +1,52 @@
+{
+  "name": "animeverse",
+  "version": "0.1.0",
+  "private": true,
+  "description": "ANIMEVERSE — piattaforma anime: catalogo, streaming autorizzato e community",
+  "type": "module",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "next typegen && tsc --noEmit",
+    "test": "vitest run",
+    "test:unit": "vitest run tests/unit",
+    "test:integration": "vitest run tests/integration",
+    "test:e2e": "playwright test",
+    "db:migrate": "tsx --env-file-if-exists=.env scripts/migrate.ts",
+    "db:seed": "tsx --env-file-if-exists=.env scripts/seed.ts",
+    "db:import": "tsx --env-file-if-exists=.env scripts/import-catalog.ts",
+    "db:embed": "tsx --env-file-if-exists=.env scripts/embed.ts",
+    "user:role": "tsx --env-file-if-exists=.env scripts/set-role.ts",
+    "media:demo": "tsx --env-file-if-exists=.env scripts/demo-media.ts",
+    "maintenance": "tsx --env-file-if-exists=.env scripts/maintenance.ts"
+  },
+  "dependencies": {
+    "@fontsource-variable/instrument-sans": "^6.0.0",
+    "@fontsource/dela-gothic-one": "^6.0.0",
+    "hls.js": "^1.7.5",
+    "next": "^16.5.3",
+    "pg": "^8.23.1",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "sharp": "^0.35.6",
+    "stripe": "^23.4.0",
+    "tsx": "^4.23.16",
+    "zod": "^4.6.7"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.63.0",
+    "@tailwindcss/postcss": "^4.3.5",
+    "@types/node": "^22.20.8",
+    "@types/pg": "^8.23.1",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "postcss": "^8.5.35",
+    "tailwindcss": "^4.3.5",
+    "typescript": "5.9",
+    "vitest": "^5.1.2"
+  }
+}
