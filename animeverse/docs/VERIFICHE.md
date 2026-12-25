@@ -37,7 +37,7 @@ Le misure sono precedenti alla nuova home con le anteprime dei video.
 - **Visione oltre il primo minuto.** Al browser automatico dei test YouTube serve solo circa 60 secondi di qualsiasi video. Per lo stesso motivo non è provato l'avvio degli episodi che cominciano a metà di un video lungo: Slime, Tougen Anki stagione 1, Kill Blue 4–12, Fermat Kitchen.
 - **Inizio degli episodi di Slime:** calcolato dividendo il video in 24 parti uguali. Per gli altri video lunghi si usano i capitoli del titolare.
 - **Visibilità dall'Italia:** le prove partono da un server estero. Un titolare può limitare i Paesi; in quel caso il sito lo spiega e propone alternative.
-- **Codespaces:** lo script è provato qui, il primo avvio su GitHub no.
+- **Codespaces:** avvio e riavvio provati nella stessa immagine e con lo stesso utente, ma non sui server di GitHub.
 
 - **Pagamenti Stripe veri o di prova:** mancano le chiavi. Provati solo firma ed eventi simulati.
 - **Risposte di un modello AI reale:** le credenziali disponibili sono state rifiutate (OpenRouter 401, Gemini 403).

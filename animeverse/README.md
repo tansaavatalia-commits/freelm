@@ -6,7 +6,7 @@ Piattaforma di streaming anime in italiano, gratis e legale: 180 titoli da guard
 
 ## Provarlo subito
 
-**Senza installare nulla:** apri [questo collegamento](https://codespaces.new/tansaavatalia-commits/freelm/tree/claude/bold-albattani-2gcup2?devcontainer_path=.devcontainer%2Fanimeverse%2Fdevcontainer.json) da un computer, accedi a GitHub e premi "Create codespace". Dopo qualche minuto il sito si apre da solo, visibile soltanto a te. Quando hai finito, ferma il codespace da github.com/codespaces.
+**Senza installare nulla:** apri [questo collegamento](https://codespaces.new/tansaavatalia-commits/freelm/tree/claude/bold-albattani-2gcup2?devcontainer_path=.devcontainer%2Fanimeverse%2Fdevcontainer.json) anche dal telefono, accedi a GitHub e premi "Create codespace". Quando l'editor si è aperto, copia il suo indirizzo e cambia la fine: `NOME.github.dev` diventa `NOME-3000.app.github.dev`. Trovi una pagina di attesa e, dopo qualche minuto, il sito, visibile soltanto a te. Quando hai finito, ferma il codespace da github.com/codespaces.
 
 **Su Debian o Ubuntu:** `bash scripts/prova.sh`.
 

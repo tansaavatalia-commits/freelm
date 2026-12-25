@@ -2,7 +2,9 @@
   "name": "ANIMEVERSE, prova privata",
   "image": "mcr.microsoft.com/devcontainers/javascript-node:22-bookworm",
   "forwardPorts": [3000],
-  "portsAttributes": { "3000": { "label": "ANIMEVERSE", "onAutoForward": "openBrowser", "visibility": "private" } },
+  "portsAttributes": { "3000": { "label": "ANIMEVERSE", "onAutoForward": "notify" } },
   "otherPortsAttributes": { "onAutoForward": "ignore" },
-  "postAttachCommand": "bash animeverse/scripts/prova.sh"
+  "postStartCommand": "nohup setsid bash animeverse/scripts/prova.sh > /tmp/animeverse.log 2>&1 < /dev/null & sleep 1",
+  "postAttachCommand": "tail -n +1 -f /tmp/animeverse.log",
+  "customizations": { "vscode": { "settings": { "workbench.startupEditor": "none", "workbench.secondarySideBar.defaultVisibility": "hidden" } } }
 }
