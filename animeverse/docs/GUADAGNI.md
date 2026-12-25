@@ -70,6 +70,14 @@ Cosa dice questa tabella:
 
 **Più avanti: video tuoi.** Il video cita l'esempio di uno "Spotify dei video fitness" a 10 dollari al mese: una nicchia, con contenuti propri. Per te vuol dire contenuti originali, corsi di disegno o giapponese, oppure corti di autori indipendenti che ti danno il permesso scritto. Il player, le licenze e il blocco Premium sono già pronti.
 
+## Avere serie intere tue
+
+Scaricare gli episodi e caricarli nel cloud non dà il diritto di trasmetterli. Con una licenza invece sì: file nel nostro player, pubblicità e abbonamenti tuoi, senza logo di YouTube.
+
+- **Quanto costa:** una serie di catalogo non in esclusiva può stare sotto i 1.000 $ a episodio, o arrivare a un paio di migliaia. È una [stima del 2021](https://www.animenewsnetwork.com/feature/2021-08-02/how-much-does-it-cost-to-license-anime-series/.175579).
+- **Senza anticipo:** per titoli di catalogo e Paesi non di lingua inglese esistono accordi a percentuale sugli incassi. È la strada da provare per prima.
+- **A chi chiedere:** distributori italiani come Yamato Video e Dynit, e autori indipendenti.
+
 ## Cosa non fare
 
 - **Niente video pirata.** Oltre a essere illegale, ti farebbe perdere account affiliati, pagamenti e dominio.

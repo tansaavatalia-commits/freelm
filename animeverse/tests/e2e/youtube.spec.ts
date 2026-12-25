@@ -18,9 +18,10 @@ test("dalla home al video senza account: YouTube si contatta solo dopo il play",
   await page.goto("/");
   const rail = page.locator("section", { has: page.getByRole("heading", { name: "In italiano: doppiati e sottotitolati" }) });
   await expect(rail.getByText("Dub ITA")).toBeVisible();
-  await expect(rail.getByText("Primi 2 episodi")).toBeVisible();
+  await expect(rail.getByText("2 di 12 episodi")).toBeVisible();
   await rail.getByRole("link", { name: "Guarda Serie ufficiale" }).click();
   await page.waitForURL(/\/guarda\/\d+/);
+  await expect(page.getByTestId("parziale")).toContainText("Qui ci sono 2 episodi su 12");
   expect(outside).toEqual([]);
   await page.getByRole("button", { name: /Guarda l'episodio/ }).click();
   await expect.poll(() => made(page)).toMatchObject({ host: "https://www.youtube-nocookie.com", videoId: "prova000003", start: 0, end: 1400 });

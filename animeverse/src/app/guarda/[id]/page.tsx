@@ -12,7 +12,7 @@ import { Player } from "@/components/player";
 import { YouTubePlayer } from "@/components/youtube-player";
 import { Comments } from "@/components/community";
 import { PartyButton } from "@/components/party-button";
-import { artUrl } from "@/components/ui";
+import { artUrl, isWhole } from "@/components/ui";
 import { Icon } from "@/components/icons";
 
 type P = PageProps<"/guarda/[id]">;
@@ -43,6 +43,7 @@ export default async function Watch({ params }: P) {
             : <Unavailable reason={play.reason} next={here} slug={e.slug} genres={e.genres} links={a?.links ?? []} />}
           <div className="px-4 pt-5 lg:px-0">
             <div className="flex flex-wrap items-start justify-between gap-4"><div><p><Link href={`/anime/${e.slug}`} className="link font-semibold">{e.anime_title}</Link></p><h1 className="mt-1 text-2xl font-semibold">{label}</h1></div>{play.ok && play.partyAllowed && <PartyButton episodeId={e.id} />}</div>
+            {play.ok && a?.watch && !isWhole(a.watch.n, a.episode_count) && <p data-testid="parziale" className="mt-3 max-w-prose text-mist">Qui {a.watch.n === 1 ? "c'è 1 episodio" : `ci sono ${a.watch.n} episodi`}{a.episode_count ? ` su ${a.episode_count}` : ""}, quelli pubblicati gratis dal titolare. {a.links.length > 0 ? <Link className="link" href={`/anime/${e.slug}#dove`}>Dove continuare la serie</Link> : <Link className="link" href="/guarda?vista=intere">Guarda una serie intera</Link>}</p>}
             {e.synopsis && <p className="mt-3 max-w-prose text-mist">{e.synopsis}</p>}
             {play.ok && play.kind !== "youtube" && play.attribution && <p className="mt-3 text-sm text-mist">Licenza: {play.attribution}</p>}
             {play.ok && play.kind !== "youtube" && <details className="mt-3 text-sm text-mist"><summary>Scorciatoie da tastiera</summary><p className="mt-1">Spazio o K pausa, J e L 10 secondi, frecce 5 secondi, M audio, C sottotitoli, F schermo intero, Maiusc+N prossimo episodio.</p></details>}

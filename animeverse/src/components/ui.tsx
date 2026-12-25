@@ -49,7 +49,8 @@ export function Thumb({ video, slug, genres, sizes = "(max-width:640px) 70vw, 30
   return <div className={`relative aspect-video overflow-hidden rounded-card bg-tide bg-cover bg-center ${className}`} style={{ backgroundImage: `url("${artUrl(slug, genres, "banner")}")` }}>{video && <Image src={youtubeThumb(video, big ? "hq720" : "mq")} alt="" fill sizes={sizes} preload={priority} className="object-cover" />}</div>;
 }
 /** Quanto c'è da vedere, detto senza far credere che la serie sia intera quando non lo è. */
-export const watchAmount = (n: number, total: number | null) => n === 1 ? (total === 1 ? "Completo" : "Primo episodio") : n <= 3 && total !== n ? `Primi ${n} episodi` : plural(n, "episodio", "episodi");
+export const isWhole = (n: number, total: number | null) => total !== null && n >= total;
+export const watchAmount = (n: number, total: number | null) => isWhole(n, total) ? (n === 1 ? "Completo" : `Serie intera, ${n} episodi`) : total ? `${n} di ${total} episodi` : n === 1 ? "Solo il primo episodio" : plural(n, "episodio", "episodi");
 export function WatchCard({ a, priority }: { a: Card; priority?: boolean }) {
   const w = a.watch;
   if (!w?.first_id) return null;

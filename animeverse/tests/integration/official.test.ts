@@ -90,4 +90,13 @@ describe("video dei canali ufficiali", () => {
     expect(await withSystem((tx) => tx.one("select (select count(*)::int from episodes where anime_id=$1) e,(select count(*)::int from list_entries where anime_id=$1) l,(select count(*)::int from anime where id=$2) g", [a.id, b.id]))).toEqual({ e: 2, l: 1, g: 0 });
     await expect(withActor(u, (tx) => tx.run("select app.merge_anime($1,$2)", [a.id, b.id]))).rejects.toThrow(/riservata/);
   });
+  it("fra le serie intere ci sono solo quelle con tutti gli episodi", async () => {
+    const a = await anime([{}, {}]), total = (n: number) => withSystem((tx) => tx.run("update anime set episode_count=$2 where id=$1", [a.id, n]));
+    const seen = () => withActor(null, async (tx) => [(await watchList(tx, "intere")).some((x) => x.id === a.id), (await watchList(tx, "tutti")).some((x) => x.id === a.id)]);
+    await total(12);
+    expect(await seen()).toEqual([false, true]);
+    await total(2);
+    expect(await seen()).toEqual([true, true]);
+    expect((await withActor(null, (tx) => rails.watch_full(tx))).every((x) => x.watch!.n >= x.episode_count!)).toBe(true);
+  });
 });

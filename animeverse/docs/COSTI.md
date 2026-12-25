@@ -1,0 +1,26 @@
+# Quanto costa mettere online ANIMEVERSE
+
+Prezzi letti il 25 dicembre 2026. Ricontrollali prima di pagare.
+
+Il sito pesa poco: sotto 48 visite insieme usava circa 270 MB di memoria, e il database occupa 33 MB su disco. I video li trasmette YouTube, quindi non si paga il loro traffico.
+
+| | Railway | Render | Server Hetzner |
+|---|---|---|---|
+| **Al mese** | circa 5–10 $ (stima) | da circa 14 $ | 5,99 € + IVA, ma oggi esaurito; 11,99 € + IVA il modello da 2 GB |
+| **Come si paga** | 5 $ fissi che coprono i primi 5 $ di consumo, poi a consumo | Sito 7 $, database 6 $, spazio 0,30 $ al GB | Fisso |
+| **Chi fa manutenzione** | Loro | Loro | Noi: aggiornamenti, sicurezza, backup |
+| **Rischio** | Il conto sale con le visite: va messo un limite di spesa | 512 MB di memoria: pochi se le visite crescono, il gradino dopo costa 25 $ | Se si rompe, tocca a noi |
+
+- **Consumi di Railway:** memoria 10 $ al GB, processore 20 $ per vCPU, traffico 0,05 $ al GB, disco 0,15 $ al GB. La stima considera circa 0,5 GB di memoria fra sito e database.
+- **Vercel gratis non va bene:** il piano gratuito vieta i siti che guadagnano. A pagamento parte da 20 $ e il database è a parte.
+- **Dominio .it:** OVHcloud 2,99 € il primo anno e 8,99 € dal secondo; Aruba 3,99 € e poi 11,99 €. Tutto più IVA. Attenzione a Register.it: gratis il primo anno, poi circa 60 € più IVA.
+
+## Consiglio
+
+**Railway più un dominio .it.** Costa meno per iniziare e non c'è un server da curare. Il primo anno sono circa 60–120 $ più 4 € di dominio. Se le visite crescono si passa a un server fisso: il sito è in un contenitore Docker e si sposta.
+
+Da verificare al momento della pubblicazione: creazione dei ruoli e delle estensioni sul loro PostgreSQL, spazio persistente per i file caricati, attività pianificate.
+
+## Fonti
+
+[Railway](https://docs.railway.com/reference/pricing/plans) · [Render](https://render.com/pricing) · [Hetzner](https://www.hetzner.com/cloud/cost-optimized) e [modelli da 2 GB](https://costgoat.com/pricing/hetzner) · [regole Vercel](https://vercel.com/docs/limits/fair-use-guidelines) · [dominio OVHcloud](https://www.ovhcloud.com/it/domains/tld/it) · [dominio Aruba](https://hosting.aruba.it/domini/gtld/it) · [confronto .it](https://acquistadominio.com/dominio-it)
