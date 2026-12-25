@@ -9,7 +9,7 @@ export function proxy(req: NextRequest) {
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   const csp = [
     "default-src 'self'", `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${dev ? " 'unsafe-eval'" : ""}`, "style-src 'self' 'unsafe-inline'",
-    `img-src 'self' data: blob: ${images}`, "font-src 'self'", `connect-src 'self' ${media}${dev ? " ws:" : ""}`, `media-src 'self' blob: ${media}`, "worker-src 'self' blob:",
+    `img-src 'self' data: blob: ${images}`, "font-src 'self'", `connect-src 'self' ${media}${dev ? " ws:" : ""}`, `media-src 'self' blob: data: ${media}`, "worker-src 'self' blob:",
     "frame-src https://www.youtube-nocookie.com", "object-src 'none'", "base-uri 'self'", "form-action 'self' https://checkout.stripe.com https://billing.stripe.com", "frame-ancestors 'none'",
     ...(process.env.APP_URL?.startsWith("https") ? ["upgrade-insecure-requests"] : []),
   ].join("; ");

@@ -4,7 +4,7 @@ import { z } from "zod";
 import { callAction, formAction } from "@/server/action";
 import { mustViewer } from "@/server/auth";
 import * as c from "@/server/community";
-import { clientIp, rateLimit } from "@/server/request";
+import { limitByIp, rateLimit } from "@/server/request";
 import { REASON } from "@/lib/labels";
 
 const id = z.number().int().positive(), cid = z.coerce.number().int().positive();
@@ -45,4 +45,4 @@ export const report = formAction(z.object({ type: z.enum(["REVIEW", "COMMENT", "
 export const copyrightClaim = formAction(z.object({
   claimant: z.string().trim().min(2, "Indica chi segnala.").max(200), email: z.email("Controlla l'indirizzo email."), work: z.string().trim().min(2, "Indica l'opera.").max(300), url: z.url("Incolla il link completo della pagina.").max(500),
   statement: z.string().trim().min(20, "Descrivi il problema in almeno 20 caratteri.").max(4000), goodFaith: z.literal("on", "Serve la dichiarazione di buona fede."),
-}), async (d) => { await rateLimit(`dmca:${await clientIp()}`, 10, 3600); await c.copyrightClaim(d); return "Segnalazione ricevuta. Ti rispondiamo all'indirizzo indicato."; });
+}), async (d) => { await limitByIp("dmca", 10, 3600); await c.copyrightClaim(d); return "Segnalazione ricevuta. Ti rispondiamo all'indirizzo indicato."; });

@@ -10,3 +10,5 @@ export function clip(s: string, max: number): string {
 }
 export const norm = (s: string) => s.normalize("NFKD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 export const seasonOf = (month: number) => (["WINTER", "SPRING", "SUMMER", "FALL"] as const)[Math.floor((month - 1) / 3)]!;
+/** Solo percorsi interni: niente "//sito", "/\\sito" o tabulazioni che il browser scarta. */
+export const localPath = (v?: string | null) => (v && /^\/(?![/\\])[^\u0000-\u001f\\]*$/.test(v) ? v : "/");

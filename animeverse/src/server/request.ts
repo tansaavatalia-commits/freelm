@@ -19,6 +19,10 @@ export async function rateLimit(key: string, max: number, seconds: number): Prom
   const row = await withSystem((tx) => tx.one<{ ok: boolean }>("select app.hit($1,$2,$3) as ok", [key, max, seconds]));
   if (!row?.ok) throw new AppError("Troppe richieste ravvicinate. Aspetta un momento e riprova.", 429);
 }
+/** Limite per indirizzo. Senza un proxy fidato l'indirizzo non è noto: resta un tetto generale più alto, così pochi utenti non bloccano tutti. */
+export async function limitByIp(key: string, max: number, seconds: number): Promise<void> {
+  await rateLimit(`${key}:${await clientIp()}`, env().TRUST_PROXY ? max : max * 50, seconds);
+}
 /** CSRF per le route JSON: SameSite=Lax + verifica dell'origine. */
 export function assertSameOrigin(req: Request) {
   const origin = req.headers.get("origin");

@@ -1,0 +1,35 @@
+name: ANIMEVERSE CI
+on:
+  push: { branches: [main], paths: ["animeverse/**", ".github/workflows/animeverse-ci.yml"] }
+  pull_request: { paths: ["animeverse/**", ".github/workflows/animeverse-ci.yml"] }
+permissions: { contents: read }
+concurrency: { group: "animeverse-${{ github.ref }}", cancel-in-progress: true }
+defaults: { run: { working-directory: animeverse } }
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: postgres:16
+        env: { POSTGRES_USER: animeverse_owner, POSTGRES_PASSWORD: prova, POSTGRES_DB: animeverse_test }
+        ports: ["5432:5432"]
+        options: --health-cmd "pg_isready -U animeverse_owner" --health-interval 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgres://animeverse_owner:prova@localhost:5432/animeverse_test
+      E2E_DATABASE_URL: postgres://animeverse_owner:prova@localhost:5432/animeverse_e2e
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with: { node-version: 22, cache: npm, cache-dependency-path: animeverse/package-lock.json }
+      - run: npm ci
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: PGPASSWORD=prova createdb -h localhost -U animeverse_owner animeverse_e2e && sudo apt-get update && sudo apt-get install -y ffmpeg fonts-ipafont-gothic
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+      - uses: actions/upload-artifact@v4
+        if: failure()
+        with: { name: playwright, path: animeverse/test-results }
+      - run: npm audit --omit=dev --audit-level=high

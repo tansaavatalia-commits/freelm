@@ -120,6 +120,8 @@ export function toInput(r: Row, pop: Map<string, Fame>): (AnimeInput & { wiki?: 
   };
 }
 
+/** Il testo semplice di Wikipedia lascia un "?" al posto del rimando sulle letture giapponesi: "(ナルト?, Naruto)". */
+export const tidy = (t: string) => t.replace(/([ぁ-んァ-ヶ一-龯ー々])\?(?=[,);])/g, "$1");
 async function wikipediaIntros(titles: string[]): Promise<Map<string, string>> {
   type Page = { title: string; extract?: string };
   const out = new Map<string, string>();
@@ -128,7 +130,7 @@ async function wikipediaIntros(titles: string[]): Promise<Map<string, string>> {
       const q = new URLSearchParams({ action: "query", format: "json", formatversion: "2", prop: "extracts", exintro: "1", explaintext: "1", exlimit: "20", titles: g.join("|"), maxlag: "5" });
       const d = await getJson<{ query?: { pages: Page[]; normalized?: { from: string; to: string }[] } }>("https://it.wikipedia.org/w/api.php", { method: "POST", body: q });
       const back = new Map(d?.query?.normalized?.map((n) => [n.to, n.from]));
-      for (const p of d?.query?.pages ?? []) if (p.extract && p.extract.length > 80) out.set(back.get(p.title) ?? p.title, clip(p.extract, 1100));
+      for (const p of d?.query?.pages ?? []) if (p.extract && p.extract.length > 80) out.set(back.get(p.title) ?? p.title, clip(tidy(p.extract), 1100));
     }));
   }
   return out;
