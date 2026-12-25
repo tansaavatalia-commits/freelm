@@ -150,10 +150,10 @@ export const calendar = (actor: Actor, from: Date, days: number) => withActor(ac
   select e.id,e.number,s.number season,e.title,e.aired_at,a.slug,a.title anime_title,exists(select 1 from list_entries l where l.user_id=app.uid() and l.anime_id=a.id) mine,app.playable(e.id) playable
   from episodes e join anime a on a.id=e.anime_id join seasons s on s.id=e.season_id where e.aired_at>=$1 and e.aired_at<$1::timestamptz+make_interval(days=>$2) order by e.aired_at,a.title`, [from, days]));
 
-export const WATCH_VIEWS = { tutti: "Tutti", doppiati: "Doppiati in italiano", italiano: "In italiano", novita: "Novità", complete: "Serie intere" } as const;
+export const WATCH_VIEWS = { tutti: "Tutti", doppiati: "Doppiati in italiano", italiano: "In italiano", novita: "Novità", maratona: "Da maratona" } as const;
 export type WatchView = keyof typeof WATCH_VIEWS;
 const VIEW_SQL: Record<WatchView, string> = {
   tutti: "true", doppiati: "(select w.dub from app.watch_info(a.id) w)", italiano: "a.id in (select app.watchable_it())",
-  novita: "a.year>=extract(year from now())-1", complete: "(select w.n from app.watch_info(a.id) w)>=10",
+  novita: "a.year>=extract(year from now())-1", maratona: "(select w.n from app.watch_info(a.id) w)>=10",
 };
 export const watchList = (tx: Tx, view: WatchView) => list(tx, `where a.id in (select app.watchable_anime()) and ${VIEW_SQL[view]} order by a.trend desc,a.base_popularity desc,a.year desc nulls last,a.id limit 400`);

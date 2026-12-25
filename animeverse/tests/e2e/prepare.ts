@@ -6,6 +6,7 @@ import { seed } from "../../scripts/seed";
 import { pool, withSystem } from "@/server/db";
 import { GENRES } from "@/server/importers/genres";
 import { createUser } from "@/server/auth";
+import { applyOfficial, manifest } from "@/server/importers/official";
 
 const url = process.env.DATABASE_URL ?? "";
 if (!/\/[^/?]+_e2e(\?|$)/.test(url)) throw new Error("Il database end-to-end deve finire in _e2e.");
@@ -31,6 +32,14 @@ await withSystem(async (tx) => {
     }
   }
 });
+// Un titolo da un canale YouTube ufficiale, con un video lungo diviso in episodi. Nei test YouTube è simulato.
+await applyOfficial(manifest.parse({ checked: "2026-12-25", trending: ["serie-ufficiale"], twins: [],
+  channels: { A: { name: "Canale di prova", url: "https://www.youtube.com/@prova", holder: "Titolare di prova" } },
+  titles: { "serie-ufficiale": { title: "Serie ufficiale", original: "公式", year: new Date().getFullYear(), episodes: 12, genres: ["azione"], format: "TV", status: "AIRING" } },
+  series: [{ slug: "serie-ufficiale", season: 1, channel: "A", audio: "ja", subs: ["it"], episodes: [[1, "prova000001", "Primo"], [2, "prova000002", "Secondo"]] }, { slug: "serie-ufficiale", season: 1, channel: "A", audio: "it", subs: [], episodes: [[1, "prova000003", "", 0, 1400], [2, "prova000003", "", 1400, 2800]] }],
+}), () => {});
+// Il resto della suite usa il segnale di prova e il banner dimostrativo, che l'importazione vera nasconde.
+await withSystem(async (tx) => { await tx.run("update anime set is_published=true where slug='prova-tecnica'"); await tx.run("update banners set is_active=true"); await tx.run("update anime set description='Trama della serie ufficiale.' where slug='serie-ufficiale'"); });
 const admin = await createUser({ email: "admin@example.com", password: "prova-1234-admin", username: "capo" });
 await withSystem((tx) => tx.run("update users set role='admin' where id=$1", [admin]));
 const vip = await createUser({ email: "premium@example.com", password: "prova-1234-admin", username: "abbonata" });

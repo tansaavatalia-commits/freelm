@@ -1,14 +1,20 @@
 # ANIMEVERSE
 
-Piattaforma anime in italiano: catalogo, calendario, streaming autorizzato, community e strumenti per guadagnare. Il nome è provvisorio. La cartella è indipendente da `freelm`, il progetto che la ospita.
+Piattaforma di streaming anime in italiano, gratis e legale: 180 titoli da guardare subito, più catalogo, calendario, community e strumenti per guadagnare. Il nome è provvisorio. La cartella è indipendente da `freelm`, il progetto che la ospita.
 
-**Regola di base:** si trasmettono solo video con una licenza registrata. Per tutto il resto c'è il collegamento alle piattaforme ufficiali.
+**Regola di base:** si guardano solo video con licenza registrata o pubblicati dai titolari sui propri canali YouTube, con il player di YouTube. Per tutto il resto c'è il collegamento alle piattaforme ufficiali.
+
+## Provarlo subito
+
+**Senza installare nulla:** apri [questo collegamento](https://codespaces.new/tansaavatalia-commits/freelm/tree/claude/bold-albattani-2gcup2?devcontainer_path=.devcontainer%2Fanimeverse%2Fdevcontainer.json) da un computer, accedi a GitHub e premi "Create codespace". Dopo qualche minuto il sito si apre da solo, visibile soltanto a te. Quando hai finito, ferma il codespace da github.com/codespaces.
+
+**Su Debian o Ubuntu:** `bash scripts/prova.sh`.
 
 ## Avvio rapido
 
 ```bash
 npm ci && cp .env.example .env    # compila DATABASE_URL e APP_SECRET
-npm run db:migrate && npm run db:seed && npm run db:import && npm run media:demo
+npm run db:setup                  # tabelle, catalogo e video ufficiali
 npm run build && npm start        # http://localhost:3000
 ```
 
@@ -16,9 +22,10 @@ Istruzioni complete e servizi mancanti in [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## Cosa c'è
 
-- **Catalogo:** 4.377 titoli, 2.969 con trama, 16.448 episodi, 1.566 titoli con link a piattaforme ufficiali. Ricerca tollerante agli errori, filtri, calendario.
+- **Da guardare:** 180 titoli e 1.077 episodi da canali ufficiali. 98 titoli in italiano (7 doppiati, gli altri sottotitolati), 51 del 2025 o 2026, 29 con almeno 10 episodi. Di molte serie recenti i titolari pubblicano solo i primi episodi: ogni scheda dice quanti sono.
+- **Catalogo:** 4.377 titoli, 2.959 con trama, oltre 17.000 episodi schedati, 1.566 titoli con link a piattaforme ufficiali. Ricerca tollerante agli errori, filtri, calendario.
 - **Consigli a parole:** "un anime simile a Solo Leveling, almeno 24 episodi". Funziona anche senza AI.
-- **Player:** HLS, sottotitoli, velocità, salta sigla, ripresa, episodio successivo, scorciatoie, schermo intero.
+- **Player:** quello di YouTube per i video ufficiali, con ripresa, scelta della versione ed episodio successivo; per i video propri HLS, sottotitoli, velocità, salta sigla, ripresa, episodio successivo, scorciatoie, schermo intero.
 - **Account:** liste, preferiti, voti, cronologia, statistiche, esportazione ed eliminazione dei dati.
 - **Community:** commenti, recensioni, discussioni, profili, avvisi, visione di gruppo, moderazione.
 - **Ricavi:** link affiliati, sponsor, Premium con Stripe (spento finché non lo configuri).

@@ -5,8 +5,8 @@ Ultima esecuzione completa: 25 dicembre 2026.
 | Controllo | Esito |
 |---|---|
 | Tipi TypeScript | Nessun errore |
-| Test unitari e di integrazione su PostgreSQL | 66 su 66 |
-| Test nel browser, computer e iPhone simulato | 21 su 21 |
+| Test unitari e di integrazione su PostgreSQL | 77 su 77 |
+| Test nel browser, computer e iPhone simulato | 25 su 25 |
 | Build di produzione, anche senza `.env` | Riuscita |
 | `npm audit` | 0 vulnerabilità |
 | Backup e ripristino | Stessi conteggi di titoli, episodi, utenti e regole |
@@ -15,6 +15,10 @@ Ultima esecuzione completa: 25 dicembre 2026.
 **Integrazione:** RLS su ogni tabella, tentativi di aumentare i propri permessi, sessioni, recupero password, limiti di frequenza, accesso ai video per licenza, Paese e abbonamento, webhook Stripe firmati, doppi e fuori ordine, liste, community, visione di gruppo, ricerca, consigli, ricavi, avvisi, AI con un server finto che inventa titoli o si rompe.
 
 **Browser:** riproduzione reale con salto, sigla, velocità, sottotitoli e tastiera, ripresa, blocco Premium, visione di gruppo a due, registrazione, libreria, recensioni, commenti, moderazione, link affiliato e sponsor con clic, intestazioni di sicurezza, SEO, app offline. 35 pagine senza sbordi né id doppi su iPhone simulato. Ogni errore in console fa fallire il test.
+
+**Video ufficiali.** Per tutti i 1.024 video YouTube conferma che esistono e appartengono al canale ufficiale. Con il player di YouTube ne sono stati avviati 252 di Crunchyroll e altri canali: 249 partivano, i 3 bloccati sono fuori dall'elenco. Dal sito vero sono partiti i 30 titoli in evidenza su 30, con il punto salvato: episodio 1, circa 12 secondi ciascuno. Gli altri test del player usano un YouTube simulato.
+
+**Installazione da zero** con `scripts/prova.sh`: database vuoto, 180 titoli visibili.
 
 ## Velocità
 
@@ -26,7 +30,14 @@ Misura locale, senza rete: non equivale a un sito online.
 | Home, iPhone simulato | 204 ms | 0 | 360 KB |
 | Scheda One Piece | 260 ms | 0 | 113 KB con file già in cache |
 
+Le misure sono precedenti alla nuova home con le anteprime dei video.
+
 ## Non verificato
+
+- **Visione oltre il primo minuto.** Al browser automatico dei test YouTube serve solo circa 60 secondi di qualsiasi video. Per lo stesso motivo non è provato l'avvio degli episodi che cominciano a metà di un video lungo: Slime, Tougen Anki stagione 1, Kill Blue 4–12, Fermat Kitchen.
+- **Inizio degli episodi di Slime:** calcolato dividendo il video in 24 parti uguali. Per gli altri video lunghi si usano i capitoli del titolare.
+- **Visibilità dall'Italia:** le prove partono da un server estero. Un titolare può limitare i Paesi; in quel caso il sito lo spiega e propone alternative.
+- **Codespaces:** lo script è provato qui, il primo avvio su GitHub no.
 
 - **Pagamenti Stripe veri o di prova:** mancano le chiavi. Provati solo firma ed eventi simulati.
 - **Risposte di un modello AI reale:** le credenziali disponibili sono state rifiutate (OpenRouter 401, Gemini 403).

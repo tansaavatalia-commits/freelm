@@ -88,6 +88,7 @@ Fonti ammesse: file HLS propri, host esterni autorizzati in `MEDIA_HOSTS`, Mux, 
 | Trame | Wikipedia in italiano | CC BY-SA 4.0, citata in ogni scheda |
 | Calendario, episodi | TVmaze | CC BY-SA 4.0, citata |
 | Copertine | Generate dal progetto | Originali |
+| Episodi e anteprime | Canali YouTube di Crunchyroll, Crunchyroll Italia, Kodansha, TMS, GundamInfo, REMOW | Player di YouTube e anteprime ufficiali non modificate, secondo i Termini di YouTube; nessuna copia |
 | Video dimostrativi | Blender Foundation | CC BY, citata nel player |
 
 AniList non è usato: i termini vietano servizi concorrenti e raccolte massive, e l'uso commerciale richiede un accordo.

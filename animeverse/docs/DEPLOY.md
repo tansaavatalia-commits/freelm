@@ -8,12 +8,12 @@ Servono Node 22 e PostgreSQL 16. Per i video dimostrativi anche ffmpeg e unzip.
 cd animeverse
 npm ci
 cp .env.example .env         # DATABASE_URL e APP_SECRET (openssl rand -hex 32)
-npm run db:migrate           # crea le tabelle
-npm run db:seed              # generi, sezioni della home, impostazioni
-npm run db:import            # catalogo vero: Wikidata, Wikipedia, TVmaze
-npm run media:demo           # corti Blender con licenza aperta
+npm run db:setup             # tabelle, catalogo già pronto, 180 titoli da guardare
+npm run media:demo           # facoltativo: corti Blender con licenza aperta
 npm run build && npm start   # http://localhost:3000
 ```
+
+`npm run db:import` riscarica il catalogo aggiornato da Wikidata, Wikipedia e TVmaze: richiede tempo e non serve per partire.
 
 Registrati dal sito, poi diventa amministratore: `npm run user:role -- tua@email.it admin`. Il pannello è su `/admin`.
 
@@ -24,8 +24,7 @@ L'utente del database deve poter creare ruoli alla prima migrazione.
 ```bash
 cp .env.example .env         # APP_SECRET, APP_URL, e aggiungi POSTGRES_PASSWORD=…
 docker compose up -d --build
-docker compose run --rm tools npm run db:seed
-docker compose run --rm tools npm run db:import
+docker compose run --rm tools npm run db:setup
 ```
 
 `POSTGRES_PASSWORD` finisce dentro un indirizzo: usa solo lettere e numeri. Il sito ascolta su `127.0.0.1:3000`: davanti va un proxy con HTTPS.
@@ -41,6 +40,7 @@ Basta un piccolo server con Docker, oppure un servizio per contenitori con Postg
 5. Attività pianificate con cron:
    - ogni ora `npm run notify`: avvisa chi segue una serie quando esce la puntata
    - ogni giorno `npm run db:import -- --only=schedule`: aggiorna il calendario
+   - ogni giorno `npm run db:youtube -- --verifica`: spegne i video che i titolari hanno tolto
    - ogni giorno `npm run maintenance`: pulizia
 6. Controllo di salute: `GET /api/stato`.
 
@@ -49,6 +49,14 @@ Basta un piccolo server con Docker, oppure un servizio per contenitori con Postg
 **Aggiornamenti:** backup, `git pull`, `npm ci`, `npm run db:migrate`, `npm run build`, riavvio.
 
 **Più copie del sito:** la cache breve è in memoria e i file stanno in `DATA_DIR`. Con più copie serve una cartella condivisa. Una copia basta a lungo.
+
+## Video dai canali ufficiali
+
+L'elenco è in `db/official-videos.json`; `npm run db:youtube` lo applica e si può ripetere. Un singolo video si aggiunge anche da Admin → episodio → Video: incolli il link, e il sito controlla che appartenga al canale ufficiale registrato in Licenze.
+
+- **Regole di YouTube da rispettare:** niente Premium o registrazione per vederli, niente elementi sopra il player, niente blocco della pubblicità, niente download. Il database rifiuta un video YouTube su un episodio Premium.
+- **Due scadenze note:** That Time I Got Reincarnated as a Slime il 14 giugno 2028, gli episodi 4–12 di Kill Blue il 9 gennaio 2027. Dopo quella data spariscono da soli.
+- **Video che non partono:** Admin → Panoramica mostra quali e in quale Paese.
 
 ## Cosa manca, e chi deve darlo
 

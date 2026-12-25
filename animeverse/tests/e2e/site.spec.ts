@@ -3,7 +3,7 @@ import { expect, register, login, test } from "./helpers";
 test("home con dati del database, in primo piano e sezioni", async ({ page }) => {
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-  for (const h of ["In evidenza", "Episodi appena usciti", "Guardabili qui", "I più popolari", "Dalla community"]) await expect(page.getByRole("heading", { name: h })).toBeVisible();
+  for (const h of ["Usciti in Giappone in questi giorni", "I titoli del momento", "I più popolari di sempre", "Dalla community"]) await expect(page.getByRole("heading", { name: h })).toBeVisible();
   await expect(page.getByRole("link", { name: /Solo Leveling di prova/ }).first()).toBeVisible();
 });
 

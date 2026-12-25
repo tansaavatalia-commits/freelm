@@ -2,10 +2,18 @@
 
 ## In breve
 
-1. **Il sito è pronto. Ora servono visitatori.** È la lezione più utile del video che hai mandato: la parte più costosa non è creare il codice, è trovare i clienti.
-2. **Parti da una nicchia:** "in Italia, dove guardo legalmente questo anime e quando esce il prossimo episodio?"
-3. **Accendi le entrate in questo ordine:** link affiliati, poi sponsor, poi Premium.
-4. **Non comprare licenze anime adesso.** Costano molto e senza pubblico non rientri.
+1. **Ora hai 180 anime da guardare gratis: sono ciò che porta visitatori.** Non si vendono, perché YouTube lo vieta. Il guadagno arriva da ciò che sta intorno.
+2. **Servono visitatori.** È la lezione più utile del video che hai mandato: la parte più costosa non è creare il codice, è trovare i clienti.
+3. **Parti da una nicchia:** "gli anime che in Italia puoi guardare gratis e legalmente".
+4. **Accendi le entrate in questo ordine:** link affiliati, poi sponsor, poi Premium.
+5. **Non comprare licenze anime adesso.** Costano molto e senza pubblico non rientri.
+
+## I video di YouTube e i soldi
+
+- La pubblicità dentro quei video la incassa il titolare, non tu.
+- Non puoi metterli dietro Premium, né vendere spazi pubblicitari sopra o accanto al video. Nel sito gli sponsor stanno in homepage e nelle schede, mai nella pagina di visione.
+- Il momento migliore è la fine dei primi episodi gratuiti: chi vuole continuare trova nella scheda il link alla piattaforma o al manga, che può essere affiliato.
+- Prima di vendere sponsor fai leggere al legale i Termini di YouTube insieme al sito finito.
 
 ## Le tre entrate già costruite
 

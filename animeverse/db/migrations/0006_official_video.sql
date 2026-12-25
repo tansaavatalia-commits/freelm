@@ -63,6 +63,9 @@ create function app.merge_anime(keep int, gone int) returns void language plpgsq
 declare r record; t record; begin
   if not app.is_system() then raise exception 'operazione riservata' using errcode = '42501'; end if;
   if keep = gone then return; end if;
+  -- Stagioni con lo stesso numero: gli episodi mancanti passano a quella che resta.
+  update episodes e set season_id = k.id, anime_id = keep from seasons g join seasons k on k.anime_id = keep and k.number = g.number
+    where g.anime_id = gone and e.season_id = g.id and not exists (select 1 from episodes x where x.season_id = k.id and x.number = e.number);
   for r in select c.conrelid::regclass tbl, a.attname col from pg_constraint c join pg_attribute a on a.attrelid = c.conrelid and a.attnum = c.conkey[1]
     where c.contype = 'f' and c.confrelid = 'anime'::regclass and array_length(c.conkey, 1) = 1 loop
     for t in execute format('select ctid from %s where %I = $1', r.tbl, r.col) using gone loop
@@ -78,7 +81,7 @@ revoke all on function app.merge_anime(int, int) from public;
 grant execute on function app.merge_anime(int, int) to animeverse_app;
 
 -- La home parte da ciò che si può guardare.
-insert into home_sections (key, title, position) values ('watch_ita', 'In italiano: doppiati e sottotitolati', 3), ('watch_new', 'Novità 2025 e 2026', 4), ('watch_full', 'Serie complete da maratona', 6) on conflict (key) do nothing;
+insert into home_sections (key, title, position) values ('watch_ita', 'In italiano: doppiati e sottotitolati', 3), ('watch_new', 'Novità 2025 e 2026', 4), ('watch_full', 'Da maratona: 10 episodi o più', 6) on conflict (key) do nothing;
 update home_sections h set position = v.p, title = v.t from (values ('continue', 1, 'Continua a guardare'), ('watchable', 2, 'I titoli del momento'), ('for_you', 5, 'Consigliati per te'), ('my_list', 7, 'La mia lista'),
   ('recent_episodes', 8, 'Usciti in Giappone in questi giorni'), ('weekly', 9, 'Classifica della settimana'), ('season', 10, 'Anime della stagione'), ('popular', 11, 'I più popolari di sempre'), ('latest', 12, 'Ultime uscite'), ('upcoming', 13, 'In arrivo'), ('community', 14, 'Dalla community')) v(k, p, t) where h.key = v.k;
 update home_sections set is_enabled = false, position = 15 where key = 'featured';
