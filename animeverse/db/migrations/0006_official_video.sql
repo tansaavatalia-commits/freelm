@@ -49,7 +49,11 @@ language sql stable security definer set search_path = public as $$
     (array_agg(id order by sn, en))[1], (array_agg(ref order by sn, en, coalesce(start_sec, 0), priority) filter (where p = 'YOUTUBE'))[1] from s $$;
 create function app.episode_thumb(eid int) returns text language sql stable security definer set search_path = public as $$
   select ref from video_sources where episode_id = eid and is_active and provider::text = 'YOUTUBE' and coalesce(start_sec, 0) = 0 order by priority, id limit 1 $$;
-grant execute on function app.watch_info(int), app.episode_thumb(int) to animeverse_app;
+create function app.watchable_it() returns setof int language sql stable security definer set search_path = public as $$
+  select distinct e.anime_id from episodes e join video_sources s on s.episode_id = e.id join licenses l on l.id = s.license_id
+  where e.is_published and s.is_active and l.revoked_at is null and ('it' = any (s.audio) or 'it' = any (s.subs))
+    and (l.starts_at is null or l.starts_at <= now()) and (l.ends_at is null or l.ends_at > now()) $$;
+grant execute on function app.watch_info(int), app.episode_thumb(int), app.watchable_it() to animeverse_app;
 
 alter table episodes drop constraint episodes_season_id_anime_id_fkey;
 alter table episodes add constraint episodes_season_id_anime_id_fkey foreign key (season_id, anime_id) references seasons (id, anime_id) on delete cascade on update cascade;
@@ -75,6 +79,6 @@ grant execute on function app.merge_anime(int, int) to animeverse_app;
 
 -- La home parte da ciò che si può guardare.
 insert into home_sections (key, title, position) values ('watch_ita', 'In italiano: doppiati e sottotitolati', 3), ('watch_new', 'Novità 2025 e 2026', 4), ('watch_full', 'Serie complete da maratona', 6) on conflict (key) do nothing;
-update home_sections h set position = v.p, title = v.t from (values ('continue', 1, 'Continua a guardare'), ('watchable', 2, 'I più visti del momento'), ('for_you', 5, 'Consigliati per te'), ('my_list', 7, 'La mia lista'),
+update home_sections h set position = v.p, title = v.t from (values ('continue', 1, 'Continua a guardare'), ('watchable', 2, 'I titoli del momento'), ('for_you', 5, 'Consigliati per te'), ('my_list', 7, 'La mia lista'),
   ('recent_episodes', 8, 'Usciti in Giappone in questi giorni'), ('weekly', 9, 'Classifica della settimana'), ('season', 10, 'Anime della stagione'), ('popular', 11, 'I più popolari di sempre'), ('latest', 12, 'Ultime uscite'), ('upcoming', 13, 'In arrivo'), ('community', 14, 'Dalla community')) v(k, p, t) where h.key = v.k;
 update home_sections set is_enabled = false, position = 15 where key = 'featured';

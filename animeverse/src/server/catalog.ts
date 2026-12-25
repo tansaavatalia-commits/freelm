@@ -5,11 +5,13 @@ import { norm } from "@/lib/text";
 
 export type Card = {
   id: number; slug: string; title: string; title_original: string | null; format: Format; status: Status; year: number | null; episode_count: number | null;
-  score: number | null; poster_url: string | null; genres: string[]; watchable: boolean;
+  score: number | null; poster_url: string | null; genres: string[]; watchable: boolean; watch: WatchInfo | null;
 };
+/** Cosa si può guardare qui: numero di episodi, doppiaggio e sottotitoli italiani, primo episodio, video per l'anteprima. */
+export type WatchInfo = { n: number; dub: boolean; sub: boolean; first_id: number | null; thumb: string | null };
 export const CARD = `a.id,a.slug,a.title,a.title_original,a.format,a.status,a.year,a.episode_count,a.score::float,a.poster_url,
   array(select g.name from anime_genres ag join genres g on g.id=ag.genre_id where ag.anime_id=a.id order by g.id limit 3) as genres,
-  a.id in (select app.watchable_anime()) as watchable`;
+  a.id in (select app.watchable_anime()) as watchable,(select to_jsonb(w) from app.watch_info(a.id) w where w.n>0) as watch`;
 
 const csv = z.preprocess((v) => (Array.isArray(v) ? v : typeof v === "string" ? v.split(",") : []).filter(Boolean), z.array(z.string().max(60)).max(12));
 const int = (min: number, max: number) => z.preprocess((v) => (v === "" || v == null ? undefined : Number(v)), z.number().int().min(min).max(max).optional()).catch(undefined);
@@ -45,7 +47,7 @@ export function buildWhere(f: Partial<Filters>) {
   return { where: where.join(" and "), params };
 }
 const ORDER: Record<string, string> = {
-  popolari: "a.base_popularity desc,a.id", valutazione: "a.rank_score desc,a.base_popularity desc,a.id", aggiornati: "a.updated_at desc,a.id",
+  popolari: "a.trend desc,a.base_popularity desc,a.id", valutazione: "a.rank_score desc,a.base_popularity desc,a.id", aggiornati: "a.updated_at desc,a.id",
   recenti: "a.start_date desc nulls last,a.id", titolo: "a.title,a.id",
 };
 export async function searchCatalog(actor: Actor, f: Partial<Filters>) {
@@ -82,10 +84,10 @@ export const getAnime = (actor: Actor, slug: string) => withActor(actor, (tx) =>
   from anime a where a.slug=$1`, [slug]));
 
 export type EpisodeRow = {
-  id: number; season: number; season_title: string; number: number; title: string; synopsis: string; duration_sec: number | null; aired_at: Date | null; is_premium: boolean; playable: boolean;
+  id: number; season: number; season_title: string; number: number; title: string; synopsis: string; duration_sec: number | null; aired_at: Date | null; is_premium: boolean; playable: boolean; thumb: string | null;
   position_sec: number | null; progress_duration: number | null; completed: boolean | null;
 };
-export const EPISODES = `select e.id,s.number season,s.title season_title,e.number,e.title,e.synopsis,e.duration_sec,e.aired_at,e.is_premium,app.playable(e.id) playable,
+export const EPISODES = `select e.id,s.number season,s.title season_title,e.number,e.title,e.synopsis,e.duration_sec,e.aired_at,e.is_premium,app.playable(e.id) playable,app.episode_thumb(e.id) thumb,
   w.position_sec,w.duration_sec progress_duration,w.completed from episodes e join seasons s on s.id=e.season_id left join watch_progress w on w.episode_id=e.id and w.user_id=app.uid()`;
 export const getEpisodes = (actor: Actor, animeId: number, season?: number) => withActor(actor, async (tx) => {
   const seasons = await tx.many<{ number: number; title: string; n: number }>("select s.number,s.title,count(e.id)::int n from seasons s join episodes e on e.season_id=s.id where s.anime_id=$1 group by s.id order by s.number", [animeId]);
@@ -96,7 +98,7 @@ export const getEpisodes = (actor: Actor, animeId: number, season?: number) => w
 
 const list = (tx: Tx, tail: string, params: unknown[] = []) => tx.many<Card>(`select ${CARD} from anime a ${tail}`, params);
 export type RecentEpisode = { id: number; number: number; season: number; title: string; aired_at: Date; slug: string; anime_title: string; poster_url: string | null; genres: string[]; playable: boolean };
-export type HomeKey = "continue" | "featured" | "recent_episodes" | "for_you" | "season" | "weekly" | "watchable" | "popular" | "latest" | "my_list" | "upcoming" | "community";
+export type HomeKey = "continue" | "featured" | "recent_episodes" | "for_you" | "season" | "weekly" | "watchable" | "watch_ita" | "watch_new" | "watch_full" | "popular" | "latest" | "my_list" | "upcoming" | "community";
 
 export function currentSeason(d = new Date()): { season: Season; year: number } {
   const m = d.getUTCMonth();
@@ -107,7 +109,10 @@ export const rails = {
   season: (tx: Tx) => { const c = currentSeason(); return list(tx, "where a.year=$1 and a.season=$2::anime_season order by a.base_popularity desc,a.id limit 18", [c.year, c.season]); },
   latest: (tx: Tx) => list(tx, "where a.start_date<=current_date order by a.start_date desc,a.id limit 18"),
   upcoming: (tx: Tx) => list(tx, "where a.status='UPCOMING' order by a.start_date nulls last,a.base_popularity desc limit 18"),
-  watchable: (tx: Tx) => list(tx, "where a.id in (select app.watchable_anime()) order by a.base_popularity desc limit 18"),
+  watchable: (tx: Tx) => list(tx, "where a.id in (select app.watchable_anime()) order by a.trend desc,a.base_popularity desc,a.id limit 24"),
+  watch_ita: (tx: Tx) => list(tx, "where a.id in (select app.watchable_it()) order by (select w.dub from app.watch_info(a.id) w) desc,a.trend desc,a.year desc nulls last,a.id limit 24"),
+  watch_new: (tx: Tx) => list(tx, "where a.id in (select app.watchable_anime()) and a.year>=extract(year from now())-1 order by a.start_date desc nulls last,a.trend desc,a.id limit 24"),
+  watch_full: (tx: Tx) => list(tx, "where a.id in (select app.watchable_anime()) and (select w.n from app.watch_info(a.id) w)>=10 order by a.trend desc,a.base_popularity desc,a.id limit 24"),
   featured: (tx: Tx) => list(tx, "order by (a.id in (select anime_id from banners where is_active and (starts_at is null or starts_at<=now()) and (ends_at is null or ends_at>now()))) desc,(a.status='AIRING') desc,a.base_popularity desc,a.id limit 12"),
   weekly: (tx: Tx) => list(tx, "join app.weekly_ranking(10) w on w.anime_id=a.id order by w.points desc,a.id"),
   my_list: (tx: Tx) => list(tx, "join list_entries l on l.anime_id=a.id and l.user_id=app.uid() where l.status in ('PLANNED','WATCHING') order by l.updated_at desc limit 18"),
@@ -116,14 +121,17 @@ export const recentEpisodes = (tx: Tx) => tx.many<RecentEpisode>(`select * from 
   array(select g.name from anime_genres ag join genres g on g.id=ag.genre_id where ag.anime_id=a.id order by g.id limit 3) genres,app.playable(e.id) playable
   from episodes e join anime a on a.id=e.anime_id join seasons s on s.id=e.season_id where e.aired_at between now()-interval '10 days' and now() order by a.id,e.aired_at desc) x order by aired_at desc limit 16`);
 
-export type Hero = { anime_id: number; slug: string; title: string; title_original: string | null; description: string; format: Format; year: number | null; episode_count: number | null; score: number | null; banner_url: string | null; genres: string[]; kicker: string; tagline: string; watch_id: number | null };
-/** Prima i banner scelti in redazione, poi i titoli in corso più popolari. */
+export type Hero = { thumb: string | null; anime_id: number; slug: string; title: string; title_original: string | null; description: string; format: Format; year: number | null; episode_count: number | null; score: number | null; banner_url: string | null; genres: string[]; kicker: string; tagline: string; watch_id: number | null };
+/** Prima i banner scelti in redazione, poi i titoli del momento che si possono guardare subito, poi quelli in corso. */
 export async function heroes(tx: Tx): Promise<Hero[]> {
   const cols = `a.id anime_id,a.slug,a.title,a.title_original,a.description,a.format,a.year,a.episode_count,a.score::float,a.banner_url,
     array(select g.name from anime_genres ag join genres g on g.id=ag.genre_id where ag.anime_id=a.id order by g.id limit 3) genres,
-    (select e.id from episodes e join seasons s on s.id=e.season_id where e.anime_id=a.id and app.playable(e.id) order by s.number,e.number limit 1) watch_id`;
+    (select e.id from episodes e join seasons s on s.id=e.season_id where e.anime_id=a.id and app.playable(e.id) order by s.number,e.number limit 1) watch_id,
+    (select w.thumb from app.watch_info(a.id) w) thumb`;
   const own = await tx.many<Hero>(`select ${cols},b.kicker,b.tagline from banners b join anime a on a.id=b.anime_id where b.is_active and (b.starts_at is null or b.starts_at<=now()) and (b.ends_at is null or b.ends_at>now()) order by b.position,b.id limit 6`);
-  return [...own, ...(await tx.many<Hero>(`select ${cols},'In corso' kicker,'' tagline from anime a where a.status='AIRING' and a.description<>'' and a.id<>all($1) order by a.base_popularity desc,a.id limit $2`, [own.map((h) => h.anime_id), Math.max(0, 5 - own.length)]))];
+  const fill = (kicker: string, where: string, got: Hero[]) => got.length >= 6 ? Promise.resolve([]) : tx.many<Hero>(`select ${cols},${kicker} kicker,'' tagline from anime a where a.description<>'' and a.id<>all($1) and ${where} order by a.trend desc,a.base_popularity desc,a.id limit $2`, [got.map((h) => h.anime_id), 6 - got.length]);
+  const now = [...own, ...(await fill("(select case when w.dub then 'Da guardare ora, doppiato in italiano' when w.sub then 'Da guardare ora, sottotitoli in italiano' else 'Da guardare ora' end from app.watch_info(a.id) w)", "a.trend>0 and a.id in (select app.watchable_anime()) and coalesce(a.description_credit,'') not like '%inglese%'", own))];
+  return now.length >= 3 ? now : [...now, ...(await fill("'In corso'", "a.status='AIRING'", now)).slice(0, 5 - now.length)];
 }
 export type Continue = { episode_id: number; number: number; season: number; episode_title: string; slug: string; title: string; poster_url: string | null; position_sec: number; duration_sec: number };
 /** L'ultimo episodio lasciato a metà per serie, oppure il successivo se l'ultimo è finito. */
@@ -141,3 +149,11 @@ export type CalendarItem = { id: number; number: number; season: number; title: 
 export const calendar = (actor: Actor, from: Date, days: number) => withActor(actor, (tx) => tx.many<CalendarItem>(`
   select e.id,e.number,s.number season,e.title,e.aired_at,a.slug,a.title anime_title,exists(select 1 from list_entries l where l.user_id=app.uid() and l.anime_id=a.id) mine,app.playable(e.id) playable
   from episodes e join anime a on a.id=e.anime_id join seasons s on s.id=e.season_id where e.aired_at>=$1 and e.aired_at<$1::timestamptz+make_interval(days=>$2) order by e.aired_at,a.title`, [from, days]));
+
+export const WATCH_VIEWS = { tutti: "Tutti", doppiati: "Doppiati in italiano", italiano: "In italiano", novita: "Novità", complete: "Serie intere" } as const;
+export type WatchView = keyof typeof WATCH_VIEWS;
+const VIEW_SQL: Record<WatchView, string> = {
+  tutti: "true", doppiati: "(select w.dub from app.watch_info(a.id) w)", italiano: "a.id in (select app.watchable_it())",
+  novita: "a.year>=extract(year from now())-1", complete: "(select w.n from app.watch_info(a.id) w)>=10",
+};
+export const watchList = (tx: Tx, view: WatchView) => list(tx, `where a.id in (select app.watchable_anime()) and ${VIEW_SQL[view]} order by a.trend desc,a.base_popularity desc,a.year desc nulls last,a.id limit 400`);

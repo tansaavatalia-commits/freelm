@@ -9,7 +9,7 @@ import { memo } from "@/server/memo";
 import { env } from "@/server/env";
 import { sponsorFor } from "@/server/revenue";
 import { SponsorCard } from "@/components/offers";
-import { AnimeCard, artUrl, Avatar, Empty, JsonLd, Poster, Rail, Section, UserName, vertical } from "@/components/ui";
+import { AnimeCard, artUrl, Avatar, Empty, JsonLd, Poster, Rail, Section, Thumb, UserName, vertical, WatchRail } from "@/components/ui";
 import { HeroStage } from "@/components/hero";
 import { RailScroller } from "@/components/rail";
 import { Icon } from "@/components/icons";
@@ -22,7 +22,7 @@ type Sec = { key: HomeKey; title: string };
 const publicHome = () => memo("home", 60, () => withActor(null, async (tx) => {
   const sections = await tx.many<Sec>("select key,title from home_sections where is_enabled order by position,key");
   const on = new Set(sections.map((s) => s.key)), lists: Partial<Record<HomeKey, Card[]>> = {};
-  for (const k of ["featured", "season", "weekly", "watchable", "popular", "latest", "upcoming"] as const) if (on.has(k)) lists[k] = await rails[k](tx);
+  for (const k of ["featured", "season", "weekly", "watchable", "watch_ita", "watch_new", "watch_full", "popular", "latest", "upcoming"] as const) if (on.has(k)) lists[k] = await rails[k](tx);
   return { sections, lists, heroes: await heroes(tx), recent: on.has("recent_episodes") ? await recentEpisodes(tx) : [] };
 }));
 
@@ -33,9 +33,9 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   const community = has("community") ? { reviews: await latestReviews(v, 3), feed: await feed(v, "all", 6) } : null;
   return (
     <>
-      <h1 className="sr-only">ANIMEVERSE: catalogo, streaming autorizzato e community anime</h1>
+      <h1 className="sr-only">ANIMEVERSE: anime in streaming gratis e legale</h1>
       {(await searchParams).account === "eliminato" && <p role="status" className="wrap py-3 text-mint">Il tuo account e i dati collegati sono stati eliminati.</p>}
-      <HeroStage slides={pub.heroes.map((h) => ({ key: h.slug, title: h.title, art: h.banner_url ?? artUrl(h.slug, h.genres, "banner"), node: <HeroSlide h={h} first={h === pub.heroes[0]} /> }))} />
+      <HeroStage slides={pub.heroes.map((h) => ({ key: h.slug, title: h.title, video: h.thumb, art: h.banner_url ?? artUrl(h.slug, h.genres, "banner"), node: <HeroSlide h={h} first={h === pub.heroes[0]} /> }))} />
       <SponsorCard s={sponsor} className="mx-auto mt-10 w-[min(100%-2rem,56rem)]" />
       {pub.sections.map(({ key, title }) => {
         const items = pub.lists[key] ?? [];
@@ -48,8 +48,9 @@ export default async function Home({ searchParams }: PageProps<"/">) {
           case "weekly": return items.length ? <Section key={key} title={title} note="Conta visioni, liste e voti della community negli ultimi 7 giorni"><RailScroller label={title} className="auto-cols-[min(42vw,11.5rem)]">{items.map((a, i) => <AnimeCard key={a.id} a={{ ...a, watchable: false }} rank={i + 1} />)}</RailScroller></Section> : null;
           case "season": { const c = currentSeason(); return items.length ? <Section key={key} title={title} note={`${SEASON[c.season]} ${c.year}`} href={`/catalogo?anno=${c.year}&stagione=${c.season}`}><Rail items={items} label={title} /></Section> : null; }
           case "community": return community ? <Section key={key} title={title} href="/community" hrefLabel="Entra"><Community reviews={community.reviews} feed={community.feed} /></Section> : null;
-          default: { const href = { featured: undefined, watchable: "/catalogo?guardabili=1", popular: "/catalogo", latest: "/catalogo?ordina=recenti", upcoming: "/catalogo?stato=UPCOMING" }[key];
-            return items.length ? <Section key={key} title={title} href={href} note={key === "watchable" ? "In streaming su ANIMEVERSE, con licenza registrata" : undefined}><Rail items={items} label={title} /></Section> : null; }
+          case "watchable": case "watch_ita": case "watch_new": case "watch_full": return items.length ? <Section key={key} title={title} href={{ watchable: "/guarda", watch_ita: "/guarda?vista=italiano", watch_new: "/guarda?vista=novita", watch_full: "/guarda?vista=complete" }[key]}><WatchRail items={items} label={title} /></Section> : null;
+          default: { const href = { featured: undefined, popular: "/catalogo", latest: "/catalogo?ordina=recenti", upcoming: "/catalogo?stato=UPCOMING" }[key];
+            return items.length ? <Section key={key} title={title} href={href}><Rail items={items} label={title} /></Section> : null; }
         }
       })}
       <JsonLd data={{ "@context": "https://schema.org", "@type": "WebSite", name: "ANIMEVERSE", url: env().APP_URL, inLanguage: "it", potentialAction: { "@type": "SearchAction", target: `${env().APP_URL}/catalogo?q={search_term_string}`, "query-input": "required name=search_term_string" } }} />
@@ -64,8 +65,9 @@ function HeroSlide({ h, first }: { h: Hero; first: boolean }) {
         // eslint-disable-next-line @next/next/no-img-element
         : <img src={artUrl(h.slug, h.genres, "banner")} alt="" className="size-full object-cover" fetchPriority={first ? "high" : "low"} />}
       <div className="absolute inset-0 bg-[linear-gradient(to_top,var(--color-abyss)_4%,rgb(6_20_26/.88)_40%,rgb(6_20_26/.72)_56%,transparent_84%)] lg:bg-[linear-gradient(to_top,var(--color-abyss),transparent_38%),linear-gradient(to_right,rgb(6_20_26/.9),rgb(6_20_26/.55)_38%,transparent_64%)]" />
-      <div className="wrap absolute inset-x-0 bottom-20 flex items-end justify-between lg:bottom-28">
-        <div className="max-w-2xl animate-rise">
+      <div className="wrap absolute inset-x-0 bottom-20 flex items-end justify-between gap-10 lg:bottom-28">
+        <div className="min-w-0 max-w-2xl animate-rise">
+          {h.thumb && h.watch_id ? <Link href={`/guarda/${h.watch_id}`} tabIndex={-1} aria-hidden className="mb-5 block max-w-sm lg:hidden"><Thumb video={h.thumb} slug={h.slug} genres={h.genres} big priority={first} sizes="(max-width:1023px) 92vw, 1px" /></Link> : null}
           {h.kicker && <p className="mb-3 font-semibold text-mint">{h.kicker}</p>}
           <h2 className="display text-[clamp(2.1rem,5.2vw,4.25rem)] [overflow-wrap:anywhere]">{h.title}</h2>
           <p className="mt-3 flex flex-wrap gap-x-3 text-mist">{h.score !== null && <span className="flex items-center gap-1 text-gold"><Icon name="star" size={16} fill />{h.score.toFixed(1)}</span>}<span>{FORMAT[h.format]}</span>{h.year && <span>{h.year}</span>}{h.episode_count && <span>{plural(h.episode_count, "episodio", "episodi")}</span>}<span className="max-sm:hidden">{h.genres.join(", ")}</span></p>
@@ -75,7 +77,8 @@ function HeroSlide({ h, first }: { h: Hero; first: boolean }) {
             <Link href={`/anime/${h.slug}`} className={`btn ${h.watch_id ? "btn-ghost" : "btn-koi"}`}>{h.watch_id ? "Scheda" : "Apri la scheda"}</Link>
           </div>
         </div>
-        {v && <span aria-hidden lang="ja" className="tategaki hidden max-h-[32rem] text-[clamp(3rem,5.4vw,5.5rem)] leading-none text-paper [text-shadow:0_4px_40px_rgb(6_20_26/.6)] lg:block">{v}</span>}
+        {h.thumb && h.watch_id ? <Link href={`/guarda/${h.watch_id}`} tabIndex={-1} aria-hidden className="group relative mb-8 hidden w-[min(38vw,34rem)] shrink-0 lg:block"><Thumb video={h.thumb} slug={h.slug} genres={h.genres} big priority={first} sizes="38vw" className="rounded-lg shadow-2xl" /><span className="absolute inset-0 grid place-items-center"><span className="grid size-16 place-items-center rounded-full bg-koi text-koi-ink transition-transform group-hover:scale-110"><Icon name="play" size={30} /></span></span></Link>
+        : v && <span aria-hidden lang="ja" className="tategaki hidden max-h-[32rem] text-[clamp(3rem,5.4vw,5.5rem)] leading-none text-paper [text-shadow:0_4px_40px_rgb(6_20_26/.6)] lg:block">{v}</span>}
       </div>
     </div>
   );

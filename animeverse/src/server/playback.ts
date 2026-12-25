@@ -2,6 +2,7 @@ import path from "node:path";
 import { withSystem } from "./db";
 import { env } from "./env";
 import { hmac, safeEqual, signRs256 } from "./crypto";
+import { youtubeId } from "@/lib/youtube";
 import type { Viewer } from "./auth";
 
 export type PlaybackEpisode = {
@@ -10,8 +11,11 @@ export type PlaybackEpisode = {
 };
 export type Playback =
   | { ok: true; kind: "hls" | "mp4"; url: string; attribution: string; partyAllowed: boolean; licenseKind: string }
+  | { ok: true; kind: "youtube"; versions: YtVersion[]; attribution: string; partyAllowed: false; licenseKind: string }
   | { ok: false; reason: "NO_SOURCE" | "REGION" | "LOGIN" | "PREMIUM" | "NOT_CONFIGURED" };
-type Source = { provider: string; ref: string; kind: string; attribution: string; watch_party_allowed: boolean; territories: string[]; duration_sec: number | null };
+/** Una versione dell'episodio su un canale ufficiale (doppiata, sottotitolata). `start` ed `end` servono nei video che contengono più episodi. */
+export type YtVersion = { id: number; video: string; start: number; end: number | null; audio: string[]; subs: string[]; channel: string; channelUrl: string | null };
+type Source = { id: number; audio: string[]; subs: string[]; start_sec: number | null; end_sec: number | null; name: string; proof_url: string | null; provider: string; ref: string; kind: string; attribution: string; watch_party_allowed: boolean; territories: string[]; duration_sec: number | null };
 
 export const getPlaybackEpisode = (id: number) => withSystem((tx) => tx.one<PlaybackEpisode>(`
   with seq as (select e.id,lag(e.id) over w prev_id,lead(e.id) over w next_id from episodes e join seasons s on s.id=e.season_id
@@ -24,12 +28,18 @@ export const getPlaybackEpisode = (id: number) => withSystem((tx) => tx.one<Play
 export async function resolvePlayback(viewer: Viewer | null, episodeId: number, country: string): Promise<Playback> {
   const r = await withSystem(async (tx) => ({
     ep: await tx.one<{ is_premium: boolean }>("select e.is_premium from episodes e join anime a on a.id=e.anime_id where e.id=$1 and e.is_published and a.is_published", [episodeId]),
-    sources: await tx.many<Source>(`select s.provider,s.ref,l.kind,l.attribution,l.watch_party_allowed,l.territories,e.duration_sec from video_sources s join licenses l on l.id=s.license_id join episodes e on e.id=s.episode_id
+    sources: await tx.many<Source>(`select s.id,s.audio,s.subs,s.start_sec,s.end_sec,l.name,l.proof_url,s.provider,s.ref,l.kind,l.attribution,l.watch_party_allowed,l.territories,e.duration_sec from video_sources s join licenses l on l.id=s.license_id join episodes e on e.id=s.episode_id
       where s.episode_id=$1 and s.is_active and l.revoked_at is null and (l.starts_at is null or l.starts_at<=now()) and (l.ends_at is null or l.ends_at>now()) order by s.priority,s.id`, [episodeId]),
   }));
   if (!r.ep || !r.sources.length) return { ok: false, reason: "NO_SOURCE" };
   const here = r.sources.filter((s) => !s.territories.length || s.territories.includes(country));
   if (!here.length) return { ok: false, reason: "REGION" };
+  // I video di YouTube si guardano sempre gratis e senza account: lo impongono le sue regole.
+  const yt = here.filter((s) => s.provider === "YOUTUBE" && youtubeId(s.ref));
+  if (here[0]!.provider === "YOUTUBE" && yt.length) return {
+    ok: true, kind: "youtube", partyAllowed: false, licenseKind: "EMBED", attribution: yt[0]!.attribution,
+    versions: yt.map((s) => ({ id: s.id, video: s.ref, start: s.start_sec ?? 0, end: s.end_sec, audio: s.audio, subs: s.subs, channel: s.name.replace(/^Canale YouTube ufficiale: /, "").replace(/ \(fino .*\)$/, ""), channelUrl: s.proof_url })),
+  };
   if (r.ep.is_premium && !viewer) return { ok: false, reason: "LOGIN" };
   if (r.ep.is_premium && !viewer!.isPremium && viewer!.role === "user") return { ok: false, reason: "PREMIUM" };
   for (const s of here) {

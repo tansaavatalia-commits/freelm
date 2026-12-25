@@ -9,6 +9,7 @@ import { getAnime, getEpisodes } from "@/server/catalog";
 import { commentsFor } from "@/server/community";
 import { clientCountry, track } from "@/server/request";
 import { Player } from "@/components/player";
+import { YouTubePlayer } from "@/components/youtube-player";
 import { Comments } from "@/components/community";
 import { PartyButton } from "@/components/party-button";
 import { artUrl } from "@/components/ui";
@@ -34,15 +35,17 @@ export default async function Watch({ params }: P) {
     <div className="mx-auto w-full max-w-[100rem] lg:px-8 lg:pt-6">
       <div className="grid items-start gap-6 lg:grid-cols-[1fr_21rem]">
         <div className="min-w-0">
-          {play.ok ? <Player key={e.id} episodeId={e.id} src={play.url} kind={play.kind} title={e.anime_title} subtitle={label} art={artUrl(e.slug, e.genres, "banner")} startAt={at} signedIn={Boolean(v)}
+          {play.ok && play.kind === "youtube" ? <YouTubePlayer key={e.id} episodeId={e.id} versions={play.versions} title={e.anime_title} subtitle={label} art={artUrl(e.slug, e.genres, "banner")} startAt={at} signedIn={Boolean(v)}
+            prefs={v ? { audio: v.prefs.audio, subtitles: v.prefs.subtitles, autoplay: v.prefs.autoplay } : { audio: "it", subtitles: "it", autoplay: true }} prevHref={e.prev_id ? `/guarda/${e.prev_id}` : null} nextHref={e.next_id ? `/guarda/${e.next_id}` : null} />
+            : play.ok ? <Player key={e.id} episodeId={e.id} src={play.url} kind={play.kind} title={e.anime_title} subtitle={label} art={artUrl(e.slug, e.genres, "banner")} startAt={at} signedIn={Boolean(v)}
             prefs={v ? { audio: v.prefs.audio, subtitles: v.prefs.subtitles, autoplay: v.prefs.autoplay, autoSkip: v.prefs.autoSkip } : { audio: "ja", subtitles: "it", autoplay: true, autoSkip: false }}
             intro={pair(e.intro_start, e.intro_end)} outro={pair(e.outro_start, e.outro_end)} prevHref={e.prev_id ? `/guarda/${e.prev_id}` : null} nextHref={e.next_id ? `/guarda/${e.next_id}` : null} />
             : <Unavailable reason={play.reason} next={here} slug={e.slug} genres={e.genres} links={a?.links ?? []} />}
           <div className="px-4 pt-5 lg:px-0">
             <div className="flex flex-wrap items-start justify-between gap-4"><div><p><Link href={`/anime/${e.slug}`} className="link font-semibold">{e.anime_title}</Link></p><h1 className="mt-1 text-2xl font-semibold">{label}</h1></div>{play.ok && play.partyAllowed && <PartyButton episodeId={e.id} />}</div>
             {e.synopsis && <p className="mt-3 max-w-prose text-mist">{e.synopsis}</p>}
-            {play.ok && play.attribution && <p className="mt-3 text-sm text-mist">Licenza: {play.attribution}</p>}
-            {play.ok && <details className="mt-3 text-sm text-mist"><summary>Scorciatoie da tastiera</summary><p className="mt-1">Spazio o K pausa, J e L 10 secondi, frecce 5 secondi, M audio, C sottotitoli, F schermo intero, Maiusc+N prossimo episodio.</p></details>}
+            {play.ok && play.kind !== "youtube" && play.attribution && <p className="mt-3 text-sm text-mist">Licenza: {play.attribution}</p>}
+            {play.ok && play.kind !== "youtube" && <details className="mt-3 text-sm text-mist"><summary>Scorciatoie da tastiera</summary><p className="mt-1">Spazio o K pausa, J e L 10 secondi, frecce 5 secondi, M audio, C sottotitoli, F schermo intero, Maiusc+N prossimo episodio.</p></details>}
           </div>
         </div>
         <aside aria-label="Episodi" className="px-4 lg:px-0"><h2 className="mb-2 font-semibold">Episodi</h2><ol className="max-h-[32rem] overflow-y-auto rounded-lg bg-deep [scrollbar-width:thin]">{eps.items.map((x) => <li key={x.id}>{x.playable ? <Link href={`/guarda/${x.id}`} aria-current={x.id === e.id ? "page" : undefined} className="flex items-center gap-3 px-3 py-3 hover:bg-tide aria-[current=page]:bg-tide aria-[current=page]:font-semibold"><span className="w-6 text-right tabular-nums text-mist">{x.number}</span><span className="min-w-0 flex-1 truncate">{x.title || `Episodio ${x.number}`}</span>{x.completed ? <Icon name="check" size={16} className="text-mint" /> : x.is_premium ? <Icon name="lock" size={16} className="text-gold" /> : null}</Link> : <span className="flex gap-3 px-3 py-3 text-mist"><span className="w-6 text-right tabular-nums">{x.number}</span><span className="truncate">{x.title || `Episodio ${x.number}`}</span></span>}</li>)}</ol></aside>

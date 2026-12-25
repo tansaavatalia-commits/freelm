@@ -13,7 +13,7 @@ export function NavLinks({ links }: { links: [string, string][] }) {
 export function TabBar({ profile }: { profile: string }) {
   const path = usePathname();
   if (path.startsWith("/admin")) return null;
-  const tabs: [string, string, IconName][] = [["/", "Home", "home"], ["/catalogo", "Catalogo", "grid"], ["/calendario", "Calendario", "calendar"], ["/community", "Community", "chat"], [profile, profile === "/libreria" ? "Libreria" : "Accedi", "user"]];
+  const tabs: [string, string, IconName][] = [["/", "Home", "home"], ["/guarda", "Guarda", "play"], ["/catalogo", "Catalogo", "grid"], ["/community", "Community", "chat"], [profile, profile === "/libreria" ? "Libreria" : "Accedi", "user"]];
   return <nav aria-label="Navigazione rapida" className="fixed inset-x-0 bottom-0 z-40 grid grid-cols-5 border-t border-line bg-abyss/95 pb-[env(safe-area-inset-bottom)] backdrop-blur lg:hidden">{tabs.map(([href, label, icon]) => (
     <Link key={href} href={href} aria-current={active(path, href) ? "page" : undefined} className="flex min-h-14 flex-col items-center justify-center gap-0.5 text-xs text-mist aria-[current=page]:text-koi"><Icon name={icon} size={22} />{label}</Link>))}</nav>;
 }

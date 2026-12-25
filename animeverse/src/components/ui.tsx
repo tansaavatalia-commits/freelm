@@ -3,7 +3,8 @@ import Link from "next/link";
 import { headers } from "next/headers";
 import { useId, type ReactNode } from "react";
 import type { Card } from "@/server/catalog";
-import { FORMAT, STATUS } from "@/lib/labels";
+import { FORMAT, STATUS, plural } from "@/lib/labels";
+import { youtubeThumb } from "@/lib/youtube";
 import { Icon } from "./icons";
 import { RailScroller } from "./rail";
 
@@ -31,7 +32,7 @@ export function AnimeCard({ a, note, priority, rank }: { a: Card; note?: ReactNo
     <article className="@container relative min-w-0">
       <Link href={`/anime/${a.slug}`} className="group block" prefetch={false}>
         <Poster slug={a.slug} title={a.title} original={a.title_original} genres={a.genres} src={a.poster_url} priority={priority} className="card-art" />
-        {a.watchable && <span className="absolute left-2 top-2 flex items-center gap-1 rounded bg-mint px-1.5 py-0.5 text-xs font-bold text-abyss"><Icon name="play" size={11} />Guardabile</span>}
+        {a.watchable && <span className="absolute left-2 top-2 flex items-center gap-1 rounded bg-mint px-1.5 py-0.5 text-xs font-bold text-abyss"><Icon name="play" size={11} />{a.watch?.dub ? "Dub ITA" : a.watch?.sub ? "Sub ITA" : "Guarda"}</span>}
         {rank !== undefined && <span className="display absolute left-2 top-2 text-4xl text-paper [text-shadow:0_2px_12px_rgb(0_0_0/.8)]">{rank}</span>}
         <h3 className="mt-2.5 line-clamp-2 font-semibold leading-snug group-hover:text-koi">{a.title}</h3>
       </Link>
@@ -43,6 +44,27 @@ export function AnimeCard({ a, note, priority, rank }: { a: Card; note?: ReactNo
     </article>
   );
 }
+/** Fotogramma ufficiale del video; se manca o non si carica resta l'illustrazione. */
+export function Thumb({ video, slug, genres, sizes = "(max-width:640px) 70vw, 300px", big, priority, className = "" }: { video: string | null; slug: string; genres: string[]; sizes?: string; big?: boolean; priority?: boolean; className?: string }) {
+  return <div className={`relative aspect-video overflow-hidden rounded-card bg-tide bg-cover bg-center ${className}`} style={{ backgroundImage: `url("${artUrl(slug, genres, "banner")}")` }}>{video && <Image src={youtubeThumb(video, big ? "hq720" : "mq")} alt="" fill sizes={sizes} preload={priority} className="object-cover" />}</div>;
+}
+/** Quanto c'è da vedere, detto senza far credere che la serie sia intera quando non lo è. */
+export const watchAmount = (n: number, total: number | null) => n === 1 ? (total === 1 ? "Completo" : "Primo episodio") : n <= 3 && total !== n ? `Primi ${n} episodi` : plural(n, "episodio", "episodi");
+export function WatchCard({ a, priority }: { a: Card; priority?: boolean }) {
+  const w = a.watch;
+  if (!w?.first_id) return null;
+  return (
+    <article className="min-w-0">
+      <Link href={`/guarda/${w.first_id}`} className="group block" prefetch={false} aria-label={`Guarda ${a.title}`}>
+        <div className="card-art relative"><Thumb video={w.thumb} slug={a.slug} genres={a.genres} priority={priority} />
+          <span aria-hidden className="absolute inset-0 grid place-items-center rounded-card bg-abyss/35 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"><Icon name="play" size={40} /></span></div>
+      </Link>
+      <h3 className="mt-2.5 truncate font-semibold leading-snug"><Link href={`/anime/${a.slug}`} prefetch={false} className="hover:text-koi" title={a.title}>{a.title}</Link></h3>
+      <p className="mt-0.5 flex flex-wrap gap-x-2 text-sm text-mist">{(w.dub || w.sub) && <span className="font-semibold text-mint">{w.dub ? "Dub ITA" : "Sub ITA"}</span>}<span>{watchAmount(w.n, a.episode_count)}</span>{a.year && <span>{a.year}</span>}</p>
+    </article>
+  );
+}
+export const WatchRail = ({ items, label }: { items: Card[]; label: string }) => <RailScroller label={label} className="auto-cols-[min(70vw,18.5rem)]">{items.map((a, i) => <WatchCard key={a.id} a={a} priority={i < 2} />)}</RailScroller>;
 export const GRID = "grid grid-cols-[repeat(auto-fill,minmax(min(9.5rem,42vw),1fr))] gap-x-4 gap-y-7";
 export function Section({ title, href, hrefLabel = "Vedi tutti", note, children, id }: { title: string; href?: string; hrefLabel?: string; note?: ReactNode; children: ReactNode; id?: string }) {
   return (

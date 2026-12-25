@@ -19,6 +19,8 @@
     "db:migrate": "tsx --env-file-if-exists=.env scripts/migrate.ts",
     "db:seed": "tsx --env-file-if-exists=.env scripts/seed.ts",
     "db:youtube": "tsx --env-file-if-exists=.env scripts/official-videos.ts",
+    "db:catalog": "tsx --env-file-if-exists=.env scripts/catalog-snapshot.ts",
+    "db:setup": "npm run -s db:migrate && npm run -s db:catalog && npm run -s db:seed && npm run -s db:youtube",
     "db:import": "tsx --env-file-if-exists=.env scripts/import-catalog.ts",
     "db:embed": "tsx --env-file-if-exists=.env scripts/embed.ts",
     "user:role": "tsx --env-file-if-exists=.env scripts/set-role.ts",

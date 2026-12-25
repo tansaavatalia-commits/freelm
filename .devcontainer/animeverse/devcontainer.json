@@ -1,0 +1,8 @@
+{
+  "name": "ANIMEVERSE, prova privata",
+  "image": "mcr.microsoft.com/devcontainers/javascript-node:22-bookworm",
+  "forwardPorts": [3000],
+  "portsAttributes": { "3000": { "label": "ANIMEVERSE", "onAutoForward": "openBrowser", "visibility": "private" } },
+  "otherPortsAttributes": { "onAutoForward": "ignore" },
+  "postAttachCommand": "bash animeverse/scripts/prova.sh"
+}

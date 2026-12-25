@@ -11,14 +11,14 @@ import { Pwa } from "@/components/pwa";
 
 export const generateMetadata = (): Metadata => ({
   metadataBase: new URL(env().APP_URL),
-  title: { default: "ANIMEVERSE: catalogo, streaming autorizzato e community anime", template: "%s · ANIMEVERSE" },
-  description: "Scopri cosa guardare, tieni il conto degli episodi e parlane con altri appassionati. Streaming solo da fonti autorizzate.",
+  title: { default: "ANIMEVERSE: anime in streaming gratis e legale", template: "%s · ANIMEVERSE" },
+  description: "Guarda anime in streaming gratis dai canali ufficiali, molti doppiati o sottotitolati in italiano. Salva dove sei arrivato e parlane con altri appassionati.",
   applicationName: "ANIMEVERSE", appleWebApp: { capable: true, title: "ANIMEVERSE", statusBarStyle: "black-translucent" },
   openGraph: { siteName: "ANIMEVERSE", locale: "it_IT", type: "website" }, twitter: { card: "summary_large_image" }, formatDetection: { telephone: false },
 });
 export const viewport: Viewport = { themeColor: "#06141a", colorScheme: "dark", viewportFit: "cover", width: "device-width", initialScale: 1 };
 
-const LINKS: [string, string][] = [["/catalogo", "Catalogo"], ["/calendario", "Calendario"], ["/community", "Community"], ["/ai", "Chiedi un consiglio"]];
+const LINKS: [string, string][] = [["/guarda", "Guarda"], ["/catalogo", "Catalogo"], ["/calendario", "Calendario"], ["/community", "Community"], ["/ai", "Chiedi un consiglio"]];
 const FOOT: [string, string][] = [["/richieste", "Richiedi un titolo"], ["/premium", "Premium"], ["/legale/fonti", "Fonti e licenze"], ["/legale/copyright", "Segnala una violazione"], ["/legale/termini", "Termini"], ["/legale/privacy", "Privacy"]];
 
 export default async function Layout({ children }: LayoutProps<"/">) {
@@ -48,7 +48,7 @@ export default async function Layout({ children }: LayoutProps<"/">) {
         <main id="contenuto" className="flex-1">{children}</main>
         <footer className="mt-20 border-t border-line/60 py-8 text-sm text-mist">
           <div className="wrap flex flex-col gap-5 sm:flex-row sm:items-start sm:justify-between">
-            <p className="max-w-md">ANIMEVERSE trasmette solo video con licenza registrata. Per tutto il resto trovi il collegamento alle piattaforme ufficiali.</p>
+            <p className="max-w-md">Qui guardi solo video autorizzati: contenuti con licenza ed episodi pubblicati dai titolari sui loro canali YouTube. Per tutto il resto trovi il collegamento alle piattaforme ufficiali.</p>
             <nav aria-label="Informazioni" className="flex flex-wrap gap-x-5 gap-y-2">{FOOT.map(([h, l]) => <Link key={h} href={h} className="hover:text-paper" prefetch={false}>{l}</Link>)}</nav>
           </div>
         </footer>

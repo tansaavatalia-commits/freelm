@@ -1,4 +1,6 @@
 "use server";
+import { youtubeId } from "@/lib/youtube";
+import { oembed, sameChannel } from "@/server/youtube";
 import { redirect } from "next/navigation";
 import { z } from "zod";
 import { callAction, formAction } from "@/server/action";
@@ -106,16 +108,29 @@ export const deleteEpisode = callAction(z.object({ id: rowId, animeId: rowId }),
   await staff(["editor"], "episodio.elimina", `episodio ${d.id}`, async (tx) => must(await tx.run("delete from episodes where id=$1", [d.id])));
   redirect(`/admin/catalogo/${d.animeId}`);
 });
-export const addSource = formAction(z.object({ episodeId: rowId, licenseId: z.coerce.number("Scegli una licenza.").int().positive("Scegli una licenza."), provider: z.enum(["LOCAL_HLS", "HLS", "MP4", "MUX", "CLOUDFLARE"]), ref: z.string().trim().min(1, "Indica il video.").max(1000), priority: num(0, 100) }), async (d) => {
+/** Solo video del canale registrato nella licenza: così nessuno può aggiungere caricamenti abusivi, nemmeno per sbaglio. */
+async function officialVideo(ref: string, licenseId: number) {
+  const id = youtubeId(ref), lic = await withSystem((tx) => tx.one<{ proof_url: string | null }>("select proof_url from licenses where id=$1 and kind='EMBED'", [licenseId]));
+  if (!id) throw new AppError("Incolla il link del video, per esempio https://www.youtube.com/watch?v=…");
+  if (!lic?.proof_url) throw new AppError("Per un video di YouTube scegli il canale ufficiale fra le licenze.");
+  const r = await oembed(id);
+  if (r.state === "unknown") throw new AppError("YouTube non risponde. Riprova fra poco.", 503);
+  if (r.state !== "ok") throw new AppError(r.state === "gone" ? "Il video non esiste più o è privato." : "Il titolare non consente di mostrare questo video su altri siti.");
+  if (!sameChannel(r.channel, lic.proof_url)) throw new AppError("Il video non appartiene al canale ufficiale scelto.");
+  return id;
+}
+export const addSource = formAction(z.object({ episodeId: rowId, licenseId: z.coerce.number("Scegli una licenza.").int().positive("Scegli una licenza."), provider: z.enum(["YOUTUBE", "LOCAL_HLS", "HLS", "MP4", "MUX", "CLOUDFLARE"]), ref: z.string().trim().min(1, "Indica il video.").max(1000), priority: num(0, 100), audio: z.string().regex(/^([a-z]{2,3})?$/).default(""), subs: text(60).transform((s) => s.toLowerCase().split(/[\s,]+/).filter((x) => /^[a-z]{2,3}$/.test(x))) }), async (d) => {
+  if (d.provider === "YOUTUBE") d.ref = await officialVideo(d.ref, d.licenseId);
   if (["HLS", "MP4"].includes(d.provider) && !isAllowedHost(d.ref)) throw new AppError("L'indirizzo deve essere https e su un host presente in MEDIA_HOSTS.");
   if (d.provider === "LOCAL_HLS" && !isAssetName(d.ref)) throw new AppError("Per l'HLS locale serve il nome della cartella: lettere minuscole, numeri e trattini.");
   if (["MUX", "CLOUDFLARE"].includes(d.provider) && !/^[A-Za-z0-9]{8,128}$/.test(d.ref)) throw new AppError("Inserisci l'ID del video, non un indirizzo.");
-  await staff(["editor"], "sorgente.aggiungi", `episodio ${d.episodeId}`, (tx) => tx.run("insert into video_sources (episode_id,license_id,provider,ref,priority) values ($1,$2,$3,$4,$5)", [d.episodeId, d.licenseId, d.provider, d.ref, d.priority ?? 0]), { provider: d.provider, licenza: d.licenseId });
+  await staff(["editor"], "sorgente.aggiungi", `episodio ${d.episodeId}`, (tx) => tx.run("insert into video_sources (episode_id,license_id,provider,ref,priority,audio,subs) values ($1,$2,$3,$4,$5,$6,$7)", [d.episodeId, d.licenseId, d.provider, d.ref, d.provider === "YOUTUBE" ? 1000 + (d.priority ?? 0) : d.priority ?? 0, d.audio ? [d.audio] : [], d.subs]), { provider: d.provider, licenza: d.licenseId });
   return "Sorgente aggiunta.";
 });
 export const setSource = callAction(z.object({ id: rowId, active: z.boolean() }), async (d) => { await staff(["editor"], d.active ? "sorgente.attiva" : "sorgente.disattiva", `sorgente ${d.id}`, async (tx) => must(await tx.run("update video_sources set is_active=$2 where id=$1", [d.id, d.active]))); });
-export const saveLicense = formAction(z.object({ id: optId, name: z.string().trim().min(3, "Dai un nome alla licenza.").max(200), kind: z.enum(["OWNED", "LICENSED", "OPEN"]), holder: z.string().trim().min(2, "Indica il titolare dei diritti.").max(200), proof: z.union([z.literal("").transform(() => null), https]), attribution: text(500), territories: countries, starts: day, ends: day, party: on })
-  .refine((d) => d.kind === "OWNED" || d.proof, "Per licenze acquisite o aperte serve il link al contratto o alla licenza."), async (d) => {
+export const saveLicense = formAction(z.object({ id: optId, name: z.string().trim().min(3, "Dai un nome alla licenza.").max(200), kind: z.enum(["OWNED", "LICENSED", "OPEN", "EMBED"]), holder: z.string().trim().min(2, "Indica il titolare dei diritti.").max(200), proof: z.union([z.literal("").transform(() => null), https]), attribution: text(500), territories: countries, starts: day, ends: day, party: on })
+  .refine((d) => d.kind === "OWNED" || d.proof, "Serve il link al contratto, alla licenza o al canale ufficiale.")
+  .refine((d) => d.kind !== "EMBED" || (/^https:\/\/www\.youtube\.com\/@[\w.-]+$/.test(d.proof ?? "") && !d.party), "Per un canale ufficiale indica https://www.youtube.com/@nome e lascia spenta la visione di gruppo."), async (d) => {
   const vals = [d.name, d.kind, d.holder, d.proof, d.attribution, d.territories, d.starts, d.ends, d.party];
   await staff(["admin"], d.id ? "licenza.modifica" : "licenza.crea", d.name, async (tx) => d.id
     ? must(await tx.run("update licenses set name=$1,kind=$2,holder=$3,proof_url=$4,attribution=$5,territories=$6,starts_at=$7,ends_at=$8,watch_party_allowed=$9 where id=$10", [...vals, d.id]))
