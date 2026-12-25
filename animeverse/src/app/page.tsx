@@ -63,7 +63,7 @@ function HeroSlide({ h, first }: { h: Hero; first: boolean }) {
       {h.banner_url ? <Image src={h.banner_url} alt="" fill sizes="100vw" preload={first} className="object-cover" />
         // eslint-disable-next-line @next/next/no-img-element
         : <img src={artUrl(h.slug, h.genres, "banner")} alt="" className="size-full object-cover" fetchPriority={first ? "high" : "low"} />}
-      <div className="absolute inset-0 bg-[linear-gradient(to_top,var(--color-abyss)_2%,rgb(6_20_26/.72)_38%,transparent_75%)] lg:bg-[linear-gradient(to_top,var(--color-abyss),transparent_38%),linear-gradient(to_right,rgb(6_20_26/.9),rgb(6_20_26/.55)_38%,transparent_64%)]" />
+      <div className="absolute inset-0 bg-[linear-gradient(to_top,var(--color-abyss)_4%,rgb(6_20_26/.88)_40%,rgb(6_20_26/.72)_56%,transparent_84%)] lg:bg-[linear-gradient(to_top,var(--color-abyss),transparent_38%),linear-gradient(to_right,rgb(6_20_26/.9),rgb(6_20_26/.55)_38%,transparent_64%)]" />
       <div className="wrap absolute inset-x-0 bottom-20 flex items-end justify-between lg:bottom-28">
         <div className="max-w-2xl animate-rise">
           {h.kicker && <p className="mb-3 font-semibold text-mint">{h.kicker}</p>}

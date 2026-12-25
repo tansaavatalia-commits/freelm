@@ -91,3 +91,9 @@ test("sponsor: compare in home etichettato, il clic è contato, chi ha Premium n
   await expect(vip.locator("main").getByRole("heading").first()).toBeVisible();
   await expect(vip.locator("a[href^='/vai/sponsor/']")).toHaveCount(0);
 });
+
+test("parametri anomali nell'indirizzo non rompono le pagine", async ({ page }) => {
+  await login(page, "admin@example.com", "prova-1234-admin", "/admin");
+  for (const u of ["/libreria?vista=constructor", "/admin/catalogo?filtro=constructor", "/admin/catalogo?q=%27%3Bdrop--&pagina=-4", "/catalogo?ordina=constructor&formato=__proto__&stato=toString&anno=abc&pagina=99999", "/catalogo?q=%25%27%22%3Cscript%3E", "/community?vista=constructor", "/calendario?settimana=zzz"])
+    expect((await page.goto(u))!.status(), u).toBe(200);
+});

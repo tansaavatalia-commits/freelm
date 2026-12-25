@@ -22,6 +22,7 @@
     "db:embed": "tsx --env-file-if-exists=.env scripts/embed.ts",
     "user:role": "tsx --env-file-if-exists=.env scripts/set-role.ts",
     "media:demo": "tsx --env-file-if-exists=.env scripts/demo-media.ts",
+    "notify": "tsx --env-file-if-exists=.env scripts/notify.ts",
     "maintenance": "tsx --env-file-if-exists=.env scripts/maintenance.ts"
   },
   "dependencies": {

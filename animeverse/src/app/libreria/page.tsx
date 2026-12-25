@@ -12,7 +12,7 @@ const VIEWS: Record<string, ListStatus | "FAVORITE"> = { "in-visione": "WATCHING
 const NAMES: Record<string, string> = { ...LIST, FAVORITE: "Preferiti", COMPLETED: "Completati", DROPPED: "Abbandonati" };
 
 export default async function Library({ searchParams }: PageProps<"/libreria">) {
-  const v = await requireViewer("/libreria"), q = (await searchParams).vista, view = typeof q === "string" && (q in VIEWS || q === "liste" || q === "cronologia") ? q : "in-visione", counts = await libraryCounts(v);
+  const v = await requireViewer("/libreria"), q = (await searchParams).vista, view = typeof q === "string" && (Object.hasOwn(VIEWS, q) || q === "liste" || q === "cronologia") ? q : "in-visione", counts = await libraryCounts(v);
   const tabs = [...Object.entries(VIEWS).map(([k, s]) => ({ key: k, href: `/libreria?vista=${k}`, label: NAMES[s]!, n: counts[s] ?? 0 })), { key: "liste", href: "/libreria?vista=liste", label: "Le mie liste" }, { key: "cronologia", href: "/libreria?vista=cronologia", label: "Cronologia" }];
   return <><PageHead title="Libreria" /><div className="wrap"><Tabs items={tabs} current={view} /><div className="pt-8">{view === "liste" ? <Lists v={v} /> : view === "cronologia" ? <History v={v} /> : <Entries v={v} status={VIEWS[view]!} />}</div></div></>;
 }

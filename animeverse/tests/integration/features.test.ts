@@ -1,3 +1,4 @@
+import pg from "pg";
 import { createServer } from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterAll, afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -213,5 +214,24 @@ describe("assistente AI", () => {
     answer = () => { calls++; return "Riassunto breve."; };
     expect([await summarize(t.slug), await summarize(t.slug)]).toEqual(["Riassunto breve.", "Riassunto breve."]);
     expect(calls).toBe(1);
+  });
+});
+
+describe("avvisi per le puntate appena uscite", () => {
+  it("avvisa solo chi segue la serie, una volta sola, e non per puntate precedenti", async () => {
+    const [fan, other] = [await user(), await user()], a = await anime([{ source: false }, { source: false }, { source: false }]);
+    await withSystem(async (tx) => {
+      await tx.run("insert into list_entries (user_id,anime_id,status,created_at) values ($1,$3,'WATCHING',now()-interval '1 day'),($2,$3,'PLANNED',now()-interval '1 day')", [fan.id, other.id, a.id]);
+      await tx.run("update episodes set aired_at=now()-interval '1 hour' where id=$1", [a.episodes[1]]);
+      await tx.run("update episodes set aired_at=now()-interval '40 hours' where id=$1", [a.episodes[0]]);
+      await tx.run("update episodes set aired_at=now()+interval '1 hour' where id=$1", [a.episodes[2]]);
+    });
+    await expect(withActor(fan, (tx) => tx.run("select app.notify_aired()"))).rejects.toMatchObject({ code: "42501" });
+    const owner = new pg.Client({ connectionString: process.env.DATABASE_URL });
+    await owner.connect();
+    try { await owner.query("select app.notify_aired()"); await owner.query("select app.notify_aired()"); } finally { await owner.end(); }
+    const get = (u: typeof fan) => withActor(u, (tx) => tx.many<{ body: string }>("select body from notifications where user_id=app.uid() and kind='EPISODE'"));
+    expect(await get(fan)).toEqual([{ body: `${a.slug}: è uscito l'episodio 2` }]);
+    expect(await get(other)).toEqual([]);
   });
 });
