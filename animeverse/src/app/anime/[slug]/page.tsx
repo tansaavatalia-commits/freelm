@@ -37,7 +37,7 @@ export default async function AnimePage({ params, searchParams }: P) {
   const [eps, entry, lists, similar, reviews, comments, threads, ai, offers, sponsor] = await Promise.all([
     getEpisodes(v, a.id, Number.isInteger(s) ? s : undefined), getEntry(v, a.id), v ? myLists(v, a.id) : null, similarTo(v, a.id), reviewsFor(v, a.id), commentsFor(v, { animeId: a.id }), discussions(v, 5, a.id), aiEnabled(), offersFor(a.links), sponsorFor(v, "ANIME"),
   ]);
-  void track("anime_view", a.slug);
+  void track("anime_view", String(a.id));
   const start = eps.items.find((e) => e.playable && !e.completed) ?? eps.items.find((e) => e.playable), mine = v && reviews.find((r) => r.user_id === v.id), ja = vertical(a.title_original, 14);
   const facts: [string, React.ReactNode][] = [
     ["Formato", FORMAT[a.format]], ["Stato", STATUS[a.status]], ["Uscita", a.start_date && fmtDate(a.start_date)], ["Stagione", a.season && a.year && <Link className="link" href={`/catalogo?anno=${a.year}&stagione=${a.season}`}>{SEASON[a.season]} {a.year}</Link>],

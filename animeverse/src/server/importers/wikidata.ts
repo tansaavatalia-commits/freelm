@@ -14,12 +14,12 @@ const GENERIC: Record<string, string> = { Q581714: "TV", Q5398426: "TV", Q117467
 const formatOf = (types: string[]) => types.map((t) => FORMATS[t]).find(Boolean) ?? types.map((t) => GENERIC[t]).find(Boolean) ?? null;
 const TYPES = Object.keys(FORMATS).map((q) => `wd:${q}`).join(" ");
 // Manga, light novel, manhwa/webtoon, videogiochi. Non i classici: la fama dell'Odissea non è quella di "Ulisse 31".
-const SOURCES = ["Q21198342", "Q8274", "Q104213567", "Q747381", "Q562214", "Q74262765", "Q7889", "Q7058673"].map((q) => `wd:${q}`).join(" ");
-const sparql = async (query: string) =>
+export const SOURCES = ["Q21198342", "Q8274", "Q104213567", "Q747381", "Q562214", "Q74262765", "Q7889", "Q7058673"].map((q) => `wd:${q}`).join(" ");
+export const sparql = async (query: string) =>
   (await getJson<{ results: { bindings: Row[] } }>("https://query.wikidata.org/sparql", {
     method: "POST", body: new URLSearchParams({ query }), headers: { accept: "application/sparql-results+json" },
   }))!.results.bindings;
-const qid = (u: string) => u.slice(u.lastIndexOf("/") + 1);
+export const qid = (u: string) => u.slice(u.lastIndexOf("/") + 1);
 const split = (r: Row, k: string) => (r[k]?.value ?? "").split("¦").filter(Boolean);
 
 type Fame = { own: number; source: number };
