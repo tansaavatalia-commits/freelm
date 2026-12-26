@@ -22,7 +22,7 @@ Istruzioni complete e servizi mancanti in [docs/DEPLOY.md](docs/DEPLOY.md).
 
 ## Cosa c'è
 
-- **Da guardare:** 230 titoli e 2.404 episodi da canali ufficiali. 198 titoli con sottotitoli in inglese, 158 in italiano (7 doppiati, gli altri sottotitolati), 56 del 2025 o 2026, 33 serie intere (6 con sottotitoli in italiano). Chi non ha un account trova già scelta la versione adatta alla lingua del browser: giapponese con sottotitoli nella sua lingua, altrimenti in inglese. Di molte serie recenti i titolari pubblicano solo i primi episodi: ogni scheda dice quanti sono.
+- **Da guardare:** 273 titoli e 4.915 episodi da 22 canali ufficiali. 235 titoli con sottotitoli in inglese, 171 in italiano (7 doppiati, gli altri sottotitolati), 44 serie intere. Chi non ha un account trova già scelta la versione adatta alla lingua del browser: giapponese con sottotitoli nella sua lingua, altrimenti in inglese. Di molte serie recenti i titolari pubblicano solo i primi episodi: ogni scheda dice quanti sono.
 - **Catalogo:** 4.377 titoli, 2.959 con trama, oltre 17.000 episodi schedati, 1.566 titoli con link a piattaforme ufficiali. Ricerca tollerante agli errori, filtri, calendario.
 - **Consigli a parole:** "un anime simile a Solo Leveling, almeno 24 episodi". Funziona anche senza AI.
 - **Player:** quello di YouTube per i video ufficiali, con ripresa, scelta della versione ed episodio successivo; per i video propri HLS, sottotitoli, velocità, salta sigla, ripresa, episodio successivo, scorciatoie, schermo intero.
