@@ -11,7 +11,7 @@ const episode = z.tuple([z.number().int().min(0), z.string().refine((s) => youtu
 export const manifest = z.object({
   checked: z.string(), trending: z.array(z.string()), twins: z.array(z.tuple([z.string(), z.string()])),
   channels: z.record(z.string(), z.object({ name: z.string(), url: z.url(), holder: z.string(), until: z.string().optional() })),
-  titles: z.record(z.string(), z.object({ title: z.string(), original: z.string().nullable(), year: z.number().nullable(), episodes: z.number().nullable(), genres: z.array(z.string()), format: z.string(), status: z.string(), count: z.number().int().positive().optional() })),
+  titles: z.record(z.string(), z.object({ title: z.string(), original: z.string().nullable(), year: z.number().nullable(), episodes: z.number().nullable(), genres: z.array(z.string()), format: z.string(), status: z.string(), count: z.number().int().positive().optional(), about: z.object({ it: z.string(), en: z.string() }).optional() })),
   series: z.array(z.object({ slug: z.string(), season: z.number().int().min(0), channel: z.string(), audio: z.string(), subs: z.array(z.string()), name: z.string().max(100).optional(), episodes: z.array(episode).min(1) })),
 }).superRefine((m, c) => { for (const s of m.series) if (!m.channels[s.channel] || !m.titles[s.slug]) c.addIssue({ code: "custom", message: `${s.slug}: canale o scheda mancante` }); });
 export type Manifest = z.infer<typeof manifest>;
@@ -48,6 +48,8 @@ export async function applyOfficial(m: Manifest, log: (s: string) => void = cons
       }
       // `count` corregge il totale quando la fonte del catalogo è indietro o conta un'altra edizione.
       if (t.count) await tx.run("update anime set episode_count=$2 where id=$1 and episode_count is distinct from $2", [id, t.count]);
+      // Trama scritta da noi per le schede nate da questo elenco: un testo già presente non si tocca.
+      if (t.about) await tx.run("update anime set description=case when description='' then $2 else description end,description_en=coalesce(nullif(description_en,''),$3) where id=$1 and metadata_source='editoriale'", [id, t.about.it, t.about.en]);
       anime[slug] = id;
     }
     // Chi finisce gli episodi gratuiti di Crunchyroll deve trovare dove continuare: la ricerca, quando manca il link diretto.

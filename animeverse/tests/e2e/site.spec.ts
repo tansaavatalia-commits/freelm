@@ -4,7 +4,7 @@ test("home con dati del database, in primo piano e sezioni", async ({ page }) =>
   await page.goto("/");
   await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
   for (const h of ["Usciti in Giappone in questi giorni", "I titoli del momento", "I più popolari di sempre", "Dalla community"]) await expect(page.getByRole("heading", { name: h })).toBeVisible();
-  await expect(page.getByRole("link", { name: /Solo Leveling di prova/ }).first()).toBeVisible();
+  await expect(page.getByRole("link", { name: /Serie ufficiale/ }).first()).toBeVisible();
 });
 
 test("ricerca con suggerimenti, filtri e scheda", async ({ page }) => {
@@ -12,7 +12,17 @@ test("ricerca con suggerimenti, filtri e scheda", async ({ page }) => {
   await page.getByRole("combobox", { name: "Cerca un anime" }).fill("solo lev");
   await page.getByRole("option", { name: /Solo Leveling di prova/ }).click();
   await expect(page.getByRole("heading", { level: 1, name: "Solo Leveling di prova" })).toBeVisible();
+  // Di base solo ciò che si può guardare; il resto si aggiunge con una casella e si trova sempre cercando il nome.
   await page.goto("/catalogo");
+  const cards = page.locator("main a[href^='/anime/']");
+  await expect(cards.filter({ hasText: "Serie ufficiale" }).first()).toBeVisible();
+  await expect(cards.filter({ hasText: "Serie di prova" })).toHaveCount(0);
+  await page.getByLabel("Mostra anche i titoli non ancora guardabili").check();
+  await expect(page).toHaveURL(/tutti=1/);
+  await expect(cards.filter({ hasText: "Serie di prova" }).first()).toBeVisible();
+  await page.goto("/catalogo?q=serie di prova 7");
+  await expect(cards.filter({ hasText: "Serie di prova 7" }).first()).toBeVisible();
+  await page.goto("/catalogo?tutti=1");
   await page.getByLabel("Formato").selectOption("MOVIE");
   await expect(page).toHaveURL(/formato=MOVIE/);
   await expect(page.getByText("6 titoli")).toBeVisible();

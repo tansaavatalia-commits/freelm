@@ -155,6 +155,10 @@ describe("catalogo", () => {
     expect((await searchCatalog(null, { genere: ["horror", "sport"] })).items.map((x) => x.id)).toEqual([t.id]);
     expect((await searchCatalog(null, { genere: ["horror"], escludi: ["sport"] })).items.map((x) => x.id)).not.toContain(t.id);
     expect((await searchCatalog(null, { guardabili: true })).items.map((x) => x.id)).toContain(t.id);
+    // Cercando un nome si trova tutto, ma prima ciò che si può guardare.
+    const plain = await anime([], { title: "Zanzibarland Chronicle Zero", genres: ["horror"] });
+    expect(await find("zanzibarland")).toEqual([t.id, plain.id]);
+    expect((await searchCatalog(null, { genere: ["horror"], guardabili: true })).items.map((x) => x.id)).not.toContain(plain.id);
   });
   it("i consigli partono da ciò che piace", async () => {
     const u = await user(), g = ["mistero", "thriller"], [like, near, far] = [await anime([], { genres: g }), await anime([], { genres: g }), await anime([], { genres: ["musica"] })];

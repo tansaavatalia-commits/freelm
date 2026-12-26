@@ -16,7 +16,7 @@ export default async function PartyPage({ params }: PageProps<"/party/[code]">) 
   const { code } = await params, v = await getViewer();
   if (!v) { const e = /^[a-z0-9]{8}$/i.test(code) ? await partyEpisode(code) : null; return <Stop title={e ? tr("Ti hanno invitato a guardare {0}, episodio {1}", e.title, e.number) : tr("Visione di gruppo")}><Link className="btn btn-koi mt-3" href={`/accedi?next=/party/${encodeURIComponent(code)}`}>{tr("Accedi per entrare")}</Link></Stop>; }
   let room: { id: string; episodeId: number };
-  try { await rateLimit(`join:${v.id}`, 20, 300); room = await joinParty(v, code); } catch (e) { return <Stop title={publicError(e).message}><Link className="link" href="/catalogo?guardabili=1">{tr("Scegli un video")}</Link> {tr("e apri una nuova stanza.")}</Stop>; }
+  try { await rateLimit(`join:${v.id}`, 20, 300); room = await joinParty(v, code); } catch (e) { return <Stop title={publicError(e).message}><Link className="link" href="/guarda">{tr("Scegli un video")}</Link> {tr("e apri una nuova stanza.")}</Stop>; }
   // ogni partecipante passa dagli stessi controlli di licenza di chi guarda da solo
   const [play, e, state] = await Promise.all([resolvePlayback(v, room.episodeId, await clientCountry()), getPlaybackEpisode(room.episodeId), partyState(v, room.id)]);
   if (!play.ok || !e || play.kind === "youtube" || !play.partyAllowed) return <Stop title={tr("Non puoi vedere questo video")}>{!play.ok && (play.reason === "PREMIUM" || play.reason === "LOGIN") ? <>{tr("Serve")} <Link className="link" href="/premium">{tr("Premium")}</Link>{tr(": ogni partecipante ha bisogno del proprio accesso.")}</> : tr("La licenza non lo consente nel tuo caso.")}</Stop>;

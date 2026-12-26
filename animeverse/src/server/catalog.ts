@@ -23,9 +23,10 @@ const text = z.preprocess((v) => (Array.isArray(v) ? v[0] : v), z.string().trim(
 export const filterSchema = z.object({
   q: text, genere: csv.catch([]), escludi: csv.catch([]), studio: text, anno: int(1900, 2100), dal: int(1900, 2100), al: int(1900, 2100),
   stagione: pick(SEASON), stato: pick(STATUS), formato: pick(FORMAT), lingua: text, episodi_min: int(1, 5000), episodi_max: int(1, 5000),
-  guardabili: z.preprocess((v) => v === "1", z.boolean()), ordina: pick(SORT), pagina: int(1, 500),
+  tutti: z.preprocess((v) => v === "1", z.boolean()), ordina: pick(SORT), pagina: int(1, 500),
 });
-export type Filters = z.infer<typeof filterSchema>;
+/** `guardabili` non arriva dall'indirizzo: il catalogo lo accende da solo, tranne nelle ricerche per nome e con `tutti=1`. */
+export type Filters = z.infer<typeof filterSchema> & { guardabili?: boolean };
 export const PAGE_SIZE = 36;
 
 export function buildWhere(f: Partial<Filters>) {
@@ -55,7 +56,7 @@ export async function searchCatalog(actor: Actor, f: Partial<Filters>) {
   const { where, params } = buildWhere(f);
   const page = f.pagina ?? 1;
   let order = ORDER[f.ordina ?? "popolari"]!;
-  if (f.q && !f.ordina) { params.push(norm(f.q)); order = `(a.search_text like $${params.length}||'%') desc, word_similarity($${params.length},a.search_text) desc, ${order}`; }
+  if (f.q && !f.ordina) { params.push(norm(f.q)); order = `(a.id in (select app.watchable_anime())) desc, (a.search_text like $${params.length}||'%') desc, word_similarity($${params.length},a.search_text) desc, ${order}`; }
   return withActor(actor, async (tx) => {
     const total = (await tx.one<{ n: number }>(`select count(*)::int n from anime a where ${where}`, f.q && !f.ordina ? params.slice(0, -1) : params))!.n;
     const items = await tx.many<Card>(`select ${CARD} from anime a where ${where} order by ${order} limit ${PAGE_SIZE} offset ${(page - 1) * PAGE_SIZE}`, params);
@@ -66,7 +67,7 @@ export const suggest = (actor: Actor, q: string) => withActor(actor, (tx) => tx.
   `select a.slug,a.title,a.year,a.format from anime a where ${buildWhere({ q }).where} order by (a.search_text like app.norm($1)||'%') desc, a.base_popularity desc limit 7`, [q]));
 
 export const facets = (actor: Actor) => withActor(actor, async (tx) => ({
-  genres: await tx.many<{ slug: string; name: string; n: number }>("select g.slug,g.name,count(*)::int n from genres g join anime_genres x on x.genre_id=g.id join anime a on a.id=x.anime_id group by g.id,g.slug,g.name order by n desc"),
+  genres: await tx.many<{ slug: string; name: string; n: number; ready: number }>("select g.slug,g.name,count(*)::int n,count(*) filter (where a.id in (select app.watchable_anime()))::int ready from genres g join anime_genres x on x.genre_id=g.id join anime a on a.id=x.anime_id group by g.id,g.slug,g.name order by n desc"),
   langs: (await tx.many<{ l: string }>("select distinct unnest(audio_langs||subtitle_langs) l from anime order by 1")).map((r) => r.l),
   studios: (await tx.many<{ name: string }>("select s.name from studios s join anime_studios x on x.studio_id=s.id group by s.id order by count(*) desc limit 80")).map((r) => r.name),
 }));
@@ -118,9 +119,9 @@ export async function cardsBySlug(tx: Tx, slugs: string[]): Promise<Map<string, 
   return new Map(slugs.flatMap((s) => { const id = (ids.find((r) => r.slug_en === s) ?? ids.find((r) => r.slug === s))?.id, c = cards.get(String(id)); return c ? [[s, c] as const] : []; }));
 }
 export const rails = {
-  popular: (tx: Tx) => list(tx, "order by a.base_popularity desc,a.id limit 18"),
-  season: (tx: Tx) => { const c = currentSeason(); return list(tx, "where a.year=$1 and a.season=$2::anime_season order by a.base_popularity desc,a.id limit 18", [c.year, c.season]); },
-  latest: (tx: Tx) => list(tx, "where a.start_date<=current_date order by a.start_date desc,a.id limit 18"),
+  popular: (tx: Tx) => list(tx, "where a.id in (select app.watchable_anime()) order by a.base_popularity desc,a.id limit 18"),
+  season: (tx: Tx) => { const c = currentSeason(); return list(tx, "where a.year=$1 and a.season=$2::anime_season and a.id in (select app.watchable_anime()) order by a.base_popularity desc,a.id limit 18", [c.year, c.season]); },
+  latest: (tx: Tx) => list(tx, "where a.start_date<=current_date and a.id in (select app.watchable_anime()) order by a.start_date desc,a.id limit 18"),
   upcoming: (tx: Tx) => list(tx, "where a.status='UPCOMING' order by a.start_date nulls last,a.base_popularity desc limit 18"),
   watchable: (tx: Tx) => list(tx, "where a.id in (select app.watchable_anime()) order by a.trend desc,a.base_popularity desc,a.id limit 24"),
   watch_ita: (tx: Tx) => list(tx, "where a.id in (select app.watchable_it()) order by (select w.dub from app.watch_info(a.id) w) desc,a.trend desc,a.year desc nulls last,a.id limit 24"),
@@ -128,7 +129,7 @@ export const rails = {
   watch_new: (tx: Tx) => list(tx, "where a.id in (select app.watchable_anime()) and a.year>=extract(year from now())-1 order by a.start_date desc nulls last,a.trend desc,a.id limit 24"),
   watch_full: (tx: Tx) => list(tx, `where ${WHOLE} order by a.id in (select app.watchable_it()) desc,a.trend desc,a.base_popularity desc,a.id limit 24`),
   featured: (tx: Tx) => list(tx, "order by (a.id in (select anime_id from banners where is_active and (starts_at is null or starts_at<=now()) and (ends_at is null or ends_at>now()))) desc,(a.status='AIRING') desc,a.base_popularity desc,a.id limit 12"),
-  weekly: (tx: Tx) => list(tx, "join app.weekly_ranking(10) w on w.anime_id=a.id order by w.points desc,a.id"),
+  weekly: (tx: Tx) => list(tx, "join app.weekly_ranking(50) w on w.anime_id=a.id where a.id in (select app.watchable_anime()) order by w.points desc,a.id limit 10"),
   my_list: (tx: Tx) => list(tx, "join list_entries l on l.anime_id=a.id and l.user_id=app.uid() where l.status in ('PLANNED','WATCHING') order by l.updated_at desc limit 18"),
 };
 export const recentEpisodes = (tx: Tx) => tx.many<RecentEpisode>(`select * from (select distinct on (a.id) e.id,e.number,s.number season,e.title,e.aired_at,a.slug,a.title anime_title,a.poster_url,

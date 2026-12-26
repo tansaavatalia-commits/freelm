@@ -27,7 +27,8 @@ describe("video dei canali ufficiali", () => {
     expect(ita.size).toBeGreaterThanOrEqual(50);
     expect(m.trending.length).toBeGreaterThanOrEqual(20);
     for (const t of m.trending) expect(m.series.some((s) => s.slug === t), t).toBe(true);
-    for (const s of m.series) for (const [, , , start, end] of s.episodes) if (start !== undefined) expect(end).toBeGreaterThan(start + 600);
+    // Anche gli episodi più corti, da cinque minuti, hanno una durata sensata.
+    for (const s of m.series) for (const [, , , start, end] of s.episodes) if (start !== undefined) expect(end).toBeGreaterThan(start + 240);
     expect(Object.values(m.channels).every((c) => c.url.startsWith("https://www.youtube.com/@"))).toBe(true);
   });
   it("si importa, si può ripetere e non riempie le notifiche", async () => {
