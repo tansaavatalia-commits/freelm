@@ -10,6 +10,7 @@ import { makeTr } from "@/i18n/core";
 import enClient from "@/i18n/en-client.json";
 import enServer from "@/i18n/en.json";
 import { readable } from "@/server/importers/english";
+import { adSpot, blocks, GUIDES, slugsIn, spans, TOPICS, words } from "@/content/guides";
 import { publicError, AppError } from "@/server/errors";
 
 describe("ricerca conversazionale a regole", () => {
@@ -146,5 +147,31 @@ describe("titoli importati", () => {
     const { seriesTitle } = await import("@/server/importers/wikidata");
     expect(seriesTitle("episodi di Shaman King (2021)")).toBe("Shaman King (2021)");
     expect(seriesTitle("One Piece")).toBe("One Piece");
+  });
+});
+
+describe("guide", () => {
+  it("hanno indirizzi unici, testi veri e descrizioni adatte a Google", () => {
+    expect(new Set(GUIDES.map((g) => g.slug)).size).toBe(GUIDES.length);
+    for (const g of GUIDES) {
+      expect(g.slug).toMatch(/^[a-z0-9-]+$/); expect(TOPICS).toContain(g.topic); expect(words(g), g.slug).toBeGreaterThan(300);
+      expect(g.description.length, g.slug).toBeLessThan(175); expect(blocks(g.body).filter((b) => b.kind === "h2").length, g.slug).toBeGreaterThan(2);
+    }
+  });
+  it("i collegamenti interni portano a pagine che esistono e i titoli citati sono nell'elenco dei video", async () => {
+    const pages = ["/legale/fonti", "/guarda?vista=intere", "/catalogo", "/ai"], m = (await import("../../db/official-videos.json")).default;
+    for (const g of GUIDES) for (const b of blocks(g.body)) for (const t of "text" in b ? [b.text] : "items" in b ? b.items : []) for (const s of spans(t)) {
+      expect(s.text, g.slug).not.toMatch(/\*\*|\]\(|^@/);
+      if (s.href) expect(pages.includes(s.href) || GUIDES.some((x) => `/guides/${x.slug}` === s.href), `${g.slug}: ${s.href}`).toBe(true);
+    }
+    expect(Object.keys(m.titles).length).toBeGreaterThan(200);
+    expect(GUIDES.flatMap(slugsIn).length).toBeGreaterThan(60);
+  });
+  it("l'annuncio non tocca mai le schede da guardare", () => {
+    for (const g of GUIDES) { const b = blocks(g.body), i = adSpot(b); expect(i, g.slug).toBeGreaterThan(2); expect([b[i - 1]!.kind, b[i]?.kind], g.slug).not.toContain("watch"); }
+  });
+  it("il testo semplice diventa blocchi", () => {
+    expect(blocks("## A\n\nuno\ndue\n\n- x\n- y\n\n1. z\n\n@a-b c")).toEqual([{ kind: "h2", text: "A" }, { kind: "p", text: "uno due" }, { kind: "ul", items: ["x", "y"] }, { kind: "ol", items: ["z"] }, { kind: "watch", slugs: ["a-b", "c"] }]);
+    expect(spans("un **b** e *c* [d](/e)")).toEqual([{ text: "un " }, { text: "b", bold: true }, { text: " e " }, { text: "c", em: true }, { text: " " }, { text: "d", href: "/e" }]);
   });
 });

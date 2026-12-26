@@ -1,6 +1,7 @@
 # Sito completo su una macchina: database, migrazioni automatiche, web. Legge le variabili da .env.
 # Avvio:  docker compose up -d --build
-# Catalogo: docker compose run --rm tools npm run db:seed && docker compose run --rm tools npm run db:import
+# Catalogo: docker compose run --rm tools npm run db:setup
+# Su un server vero fa tutto scripts/server.sh.
 name: animeverse
 x-env: &env
   env_file: [.env]
@@ -27,10 +28,19 @@ services:
     ports: ["127.0.0.1:3000:3000"]
     volumes: [data:/data]
     restart: unless-stopped
+  # Solo sul server: HTTPS e porte pubbliche. Si accende con COMPOSE_PROFILES=online (lo fa scripts/server.sh).
+  caddy:
+    image: caddy:2
+    environment: { DOMINIO: "${DOMINIO:-localhost}" }
+    ports: ["80:80", "443:443", "443:443/udp"]
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro", "caddy:/data"]
+    depends_on: { web: { condition: service_healthy } }
+    restart: unless-stopped
+    profiles: [online]
   tools:
     <<: *env
     build: { context: ., target: tools }
     depends_on: { db: { condition: service_healthy } }
     volumes: [data:/data]
     profiles: [tools]
-volumes: { db: {}, data: {} }
+volumes: { db: {}, data: {}, caddy: {} }

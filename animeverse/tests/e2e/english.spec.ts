@@ -14,7 +14,7 @@ test("chi arriva dall'estero trova tutto in inglese e può passare all'italiano"
   await page.goto("/");
   await expect(page.locator("html")).toHaveAttribute("lang", "en");
   await expect(page).toHaveTitle(/watch anime online/i);
-  for (const path of ["/", "/guarda", "/catalogo", "/catalogo?genere=azione&ordina=voto", "/calendario", "/community", "/ai", "/premium", "/pubblicita", "/richieste", "/accedi", "/registrati", "/recupera", "/legale/termini", "/legale/privacy", "/legale/fonti", "/legale/copyright"]) await english(page, path);
+  for (const path of ["/", "/guarda", "/catalogo", "/catalogo?genere=azione&ordina=voto", "/guides", "/guides/gundam-where-to-start", "/calendario", "/community", "/ai", "/premium", "/pubblicita", "/richieste", "/accedi", "/registrati", "/recupera", "/legale/termini", "/legale/privacy", "/legale/fonti", "/legale/copyright"]) await english(page, path);
   await page.goto("/anime/serie-di-prova-5");
   await english(page, new URL(page.url()).pathname);
   await page.goto("/guarda");

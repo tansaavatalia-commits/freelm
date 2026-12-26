@@ -5,7 +5,7 @@ Ultima esecuzione completa: 26 dicembre 2026. `npm audit`, backup e Docker risal
 | Controllo | Esito |
 |---|---|
 | Tipi TypeScript | Nessun errore |
-| Test unitari e di integrazione su PostgreSQL | 83 su 83 |
+| Test unitari e di integrazione su PostgreSQL | 87 su 87 |
 | Test nel browser, computer e iPhone simulato | 27 su 27 |
 | Build di produzione, anche senza `.env` | Riuscita |
 | `npm audit` | 0 vulnerabilità |
@@ -19,6 +19,8 @@ Ultima esecuzione completa: 26 dicembre 2026. `npm audit`, backup e Docker risal
 **Video ufficiali.** Per tutti i 5.488 video YouTube conferma che esistono e appartengono a uno dei 22 canali ufficiali. Delle serie aggiunte il 26 dicembre è stato avviato un episodio a metà di ogni stagione: partivano tutti. Le stagioni pubblicate in un unico video sono divise in parti uguali, quindi l'inizio di un episodio può sbagliare di qualche secondo. Il controllo è stato fatto dagli Stati Uniti: alcuni video possono essere bloccati in Italia o altrove, e gli errori del player compaiono in Admin → Panoramica con il Paese. Con il player di YouTube ne sono stati avviati 252 di Crunchyroll e altri canali: 249 partivano, i 3 bloccati sono fuori dall'elenco. Dal sito vero sono partiti i 30 titoli in evidenza su 30, con il punto salvato: episodio 1, circa 12 secondi ciascuno. Gli altri test del player usano un YouTube simulato.
 
 **Installazione da zero:** database vuoto riempito con `npm run db:setup`, 273 titoli visibili e testi inglesi presenti. Un database creato prima del sito in inglese riceve i soli testi inglesi. Lo script `scripts/prova.sh` completo è stato provato con 180 titoli.
+
+**Installazione sul server** con `scripts/server.sh`, provata in un ambiente isolato: installazione completa, HTTPS e reindirizzamenti in locale, copia di sicurezza, ripristino dopo aver cancellato gli episodi, file di copia rovinato rifiutato, aggiornamento riuscito, aggiornamento rotto annullato da solo. Firewall e memoria di riserva erano simulati; il certificato vero si ottiene solo con il dominio.
 
 **AdSense** con un codice finto: riquadro presente nelle schede, assente in home e nella pagina "Guarda", `ads.txt` corretto, nessun blocco di sicurezza. Google ha risposto con un errore perché il codice non esiste: gli annunci veri si vedono solo con un account approvato.
 

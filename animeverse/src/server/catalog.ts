@@ -109,6 +109,14 @@ export function currentSeason(d = new Date()): { season: Season; year: number } 
 }
 /** Serie di cui si possono guardare tutti gli episodi. */
 const WHOLE = "a.id in (select app.watchable_anime()) and a.episode_count>1 and (select w.n from app.watch_info(a.id) w)>=a.episode_count";
+/** Schede richieste per nome, in italiano o in inglese: le guide citano sempre lo stesso indirizzo. */
+export async function cardsBySlug(tx: Tx, slugs: string[]): Promise<Map<string, Card>> {
+  if (!slugs.length) return new Map();
+  const ids = await tx.many<{ id: number; slug: string; slug_en: string | null }>("select id,slug,slug_en from public.anime where slug=any($1::text[]) or slug_en=any($1::text[])", [slugs]);
+  const cards = new Map((await list(tx, "where a.id=any($1::bigint[])", [ids.map((r) => r.id)])).map((c) => [String(c.id), c]));
+  // Lo stesso nome può essere l'indirizzo italiano di un titolo e quello inglese di un altro: nelle guide vale l'inglese.
+  return new Map(slugs.flatMap((s) => { const id = (ids.find((r) => r.slug_en === s) ?? ids.find((r) => r.slug === s))?.id, c = cards.get(String(id)); return c ? [[s, c] as const] : []; }));
+}
 export const rails = {
   popular: (tx: Tx) => list(tx, "order by a.base_popularity desc,a.id limit 18"),
   season: (tx: Tx) => { const c = currentSeason(); return list(tx, "where a.year=$1 and a.season=$2::anime_season order by a.base_popularity desc,a.id limit 18", [c.year, c.season]); },

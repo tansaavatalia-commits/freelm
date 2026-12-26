@@ -8,7 +8,7 @@ Servono Node 22 e PostgreSQL 16. Per i video dimostrativi anche ffmpeg e unzip.
 cd animeverse
 npm ci
 cp .env.example .env         # DATABASE_URL e APP_SECRET (openssl rand -hex 32)
-npm run db:setup             # tabelle, catalogo già pronto, 230 titoli da guardare
+npm run db:setup             # tabelle, catalogo già pronto, 273 titoli da guardare
 npm run media:demo           # facoltativo: corti Blender con licenza aperta
 npm run build && npm start   # http://localhost:3000
 ```
@@ -31,22 +31,31 @@ docker compose run --rm tools npm run db:setup
 
 ## Pubblicare
 
-Basta un piccolo server con Docker, oppure un servizio per contenitori con PostgreSQL gestito. **Nulla è stato pubblicato**: serve la tua autorizzazione.
+Serve un server Ubuntu o Debian con 4 GB di memoria (Hostinger KVM 1 basta) e il dominio. **Nulla è stato pubblicato.**
 
-1. Dominio puntato al server, HTTPS attivo.
-2. `.env`: `APP_URL=https://…`, `APP_SECRET` nuovo, `LEGAL_OWNER`, `LEGAL_EMAIL`.
-3. `TRUST_PROXY=true` solo se il proxy riscrive `X-Forwarded-For`.
-4. Backup giornaliero: `./scripts/backup.sh /percorso/backup 14`. Copialo anche altrove.
-5. Attività pianificate con cron:
-   - ogni ora `npm run notify`: avvisa chi segue una serie quando esce la puntata
-   - ogni giorno `npm run db:import -- --only=schedule`: aggiorna il calendario
-   - ogni giorno `npm run db:youtube -- --verifica`: spegne i video che i titolari hanno tolto
-   - ogni giorno `npm run maintenance`: pulizia
-6. Controllo di salute: `GET /api/stato`.
+1. Apri il terminale del server dal pannello Hostinger e incolla:
 
-**Ripristino:** `pg_restore --no-owner -d <database vuoto> db-….dump`, poi estrai `uploads-….tar.gz` in `DATA_DIR`. Se il server è nuovo, applica prima le migrazioni a un altro database: creano il ruolo `animeverse_app`.
+   ```bash
+   curl -fsSL https://raw.githubusercontent.com/tansaavatalia-commits/freelm/claude/bold-albattani-2gcup2/animeverse/scripts/server.sh -o server.sh && sudo bash server.sh
+   ```
 
-**Aggiornamenti:** backup, `git pull`, `npm ci`, `npm run db:migrate`, `npm run build`, riavvio.
+2. Rispondi a tre domande: dominio, titolare, email di contatto.
+3. Nel pannello del dominio crea i due record DNS che lo script ti mostra alla fine.
+4. Registrati sul sito, poi sul server: `animenitrox admin tua@email.it`.
+
+Lo script installa Docker, firewall, HTTPS, database, catalogo e video. Ogni notte controlla i video tolti dai titolari, aggiorna il calendario e fa una copia di sicurezza (14 giorni). Ogni ora manda gli avvisi.
+
+| Comando sul server | Cosa fa |
+|---|---|
+| `animenitrox stato` | Dice se è tutto acceso |
+| `animenitrox aggiorna` | Installa l'ultima versione; se non parte, torna da solo a quella di prima |
+| `animenitrox imposta ADSENSE_CLIENT ca-pub-…` | Cambia un'impostazione e riavvia |
+| `animenitrox backup` | Copia di sicurezza subito, in `/var/backups/animenitrox` |
+| `animenitrox ripristina <file.dump>` | Torna a una copia. Prima salva lo stato attuale. Riguarda il database, non le immagini caricate |
+
+Le copie stanno sullo stesso server: ogni tanto scaricane una. Controllo di salute: `GET /api/stato`.
+
+**Senza lo script:** `docker compose up -d --build`, un proxy con HTTPS davanti a `127.0.0.1:3000`, `TRUST_PROXY=true` solo se il proxy riscrive `X-Forwarded-For`, e i lavori pianificati elencati in `scripts/server.sh`.
 
 **Più copie del sito:** la cache breve è in memoria e i file stanno in `DATA_DIR`. Con più copie serve una cartella condivisa. Una copia basta a lungo.
 

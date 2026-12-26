@@ -18,8 +18,10 @@ import { RailScroller } from "@/components/rail";
 import { Icon } from "@/components/icons";
 import { ActivityLine } from "@/components/community";
 import { FORMAT, SEASON, ago, clock, fmtDate, plural } from "@/lib/labels";
+import { GUIDES } from "@/content/guides";
 import { clip } from "@/lib/text";
 
+const PICKS = ["complete-anime-series-free", "gundam-where-to-start", "short-anime-for-a-weekend", "what-is-isekai-where-to-start"];
 type Sec = { key: HomeKey; title: string };
 /** Dati uguali per tutti: calcolati una volta al minuto come visitatore anonimo. */
 const publicHome = (lang: Lang) => memo(`home:${lang}`, 60, () => withActor(null, async (tx) => {
@@ -56,6 +58,7 @@ export default async function Home({ searchParams }: PageProps<"/">) { const tr 
             return items.length ? <Section key={key} title={title} href={href}><Rail items={items} label={title} /></Section> : null; }
         }
       })}
+      <Section title={tr("Guide agli anime")} href="/guides"><ul lang="en" className="wrap grid gap-x-10 gap-y-5 md:grid-cols-2">{GUIDES.filter((g) => PICKS.includes(g.slug)).map((g) => <li key={g.slug} className="border-t border-line pt-4"><h3 className="text-lg font-semibold leading-snug"><Link href={`/guides/${g.slug}`} className="hover:text-koi" prefetch={false}>{g.title}</Link></h3><p className="mt-1.5 text-mist">{g.description}</p></li>)}</ul></Section>
       <JsonLd data={{ "@context": "https://schema.org", "@type": "WebSite", name: "ANIMENITROX", url: env().APP_URL, inLanguage: tr.lang, potentialAction: { "@type": "SearchAction", target: `${env().APP_URL}/catalogo?q={search_term_string}`, "query-input": "required name=search_term_string" } }} />
     </>
   );

@@ -11,6 +11,9 @@ export PROVA_LOG="${PROVA_LOG:-/tmp/animeverse.log}"
 node scripts/attesa.mjs & attesa=$!
 trap 'printf "\n✖ Preparazione interrotta (riga %s)\n" "$LINENO"' ERR
 
+# A ogni accensione del codespace prende l'ultima versione, se nessuno ha modificato i file. Senza rete si va avanti con quella che c'è.
+if [ -n "${CODESPACE_NAME:-}" ] && [ -z "$(git status --porcelain -- . 2>/dev/null)" ] && [ -z "${PROVA_AGGIORNATA:-}" ] && timeout 60 git pull -q --ff-only 2>/dev/null; then kill "$attesa" 2>/dev/null || true; wait "$attesa" 2>/dev/null || true; PROVA_AGGIORNATA=1 exec bash scripts/prova.sh; fi
+
 passo "1/5 Database"
 if ! command -v pg_ctlcluster >/dev/null; then sudo apt-get update -qq && sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq postgresql >/dev/null; fi
 sudo service postgresql start >/dev/null || true

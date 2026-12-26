@@ -4,15 +4,18 @@ import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
 import { notFound, permanentRedirect } from "next/navigation";
-import { cache } from "react";
+import { cache, Fragment } from "react";
 import { getViewer } from "@/server/auth";
-import { getAnime, otherSlug, getEpisodes, type AnimeDetail, type EpisodeRow } from "@/server/catalog";
+import { cardsBySlug, getAnime, otherSlug, getEpisodes, type AnimeDetail, type EpisodeRow } from "@/server/catalog";
+import { GUIDES, slugsIn, type Guide } from "@/content/guides";
 import { getEntry, myLists } from "@/server/library";
 import { similarTo } from "@/server/recommend";
 import { commentsFor, discussions, reviewsFor } from "@/server/community";
 import { aiEnabled } from "@/server/ai/client";
 import { saveReview } from "@/actions/community";
+import { withActor } from "@/server/db";
 import { env } from "@/server/env";
+import { memo } from "@/server/memo";
 import { sponsorFor } from "@/server/revenue";
 import { Ad, SponsorCard, Where } from "@/components/offers";
 import { track } from "@/server/request";
@@ -25,6 +28,7 @@ import { FORMAT, SEASON, STATUS, fmtDate, langName, plural } from "@/lib/labels"
 import { clip } from "@/lib/text";
 
 type P = PageProps<"/anime/[slug]">;
+const inGuides = () => memo("guide", 600, () => withActor(null, async (tx) => { const out = new Map<string, Guide[]>(); for (const g of GUIDES) for (const c of (await cardsBySlug(tx, slugsIn(g))).values()) out.set(String(c.id), [...(out.get(String(c.id)) ?? []), g]); return out; }));
 const load = cache(async (slug: string) => (/^[a-z0-9-]{1,200}$/.test(slug) ? getAnime(await getViewer(), slug) : null));
 export async function generateMetadata({ params }: P): Promise<Metadata> { const tr = await getTr();
   const a = await load((await params).slug);
@@ -39,6 +43,7 @@ export default async function AnimePage({ params, searchParams }: P) { const tr 
   const [eps, entry, lists, similar, reviews, comments, threads, ai, sponsor] = await Promise.all([
     getEpisodes(v, a.id, Number.isInteger(s) ? s : undefined), getEntry(v, a.id), v ? myLists(v, a.id) : null, similarTo(v, a.id), reviewsFor(v, a.id), commentsFor(v, { animeId: a.id }), discussions(v, 5, a.id), aiEnabled(), sponsorFor(v, "ANIME"),
   ]);
+  const guides = ((await inGuides()).get(String(a.id)) ?? []).toSorted((x, y) => slugsIn(x).length - slugsIn(y).length).slice(0, 2); // prima le guide più specifiche
   void track("anime_view", String(a.id));
   const start = eps.items.find((e) => e.playable && !e.completed) ?? eps.items.find((e) => e.playable), mine = v && reviews.find((r) => r.user_id === v.id), ja = vertical(a.title_original, 14);
   const facts: [string, React.ReactNode][] = [
@@ -74,6 +79,7 @@ export default async function AnimePage({ params, searchParams }: P) { const tr 
           {a.description_credit && <p className="mt-2 text-sm text-mist">{tr("Testo:")} {a.description_url ? <a className="link" href={a.description_url} rel="noopener noreferrer" target="_blank">{a.description_credit}</a> : a.description_credit}</p>}
           {ai && a.description.length > 400 && <Summary slug={a.slug} />}
           {a.trailer_url && youtube(a.trailer_url) && <iframe className="mt-8 aspect-video w-full max-w-2xl rounded-lg" src={`https://www.youtube-nocookie.com/embed/${youtube(a.trailer_url)}`} title={tr("Trailer di {0}", a.title)} loading="lazy" allow="fullscreen; picture-in-picture" referrerPolicy="strict-origin-when-cross-origin" />}
+          {guides.length > 0 && <p className="mt-6">{tr("Leggi anche:")} {guides.map((g, i) => <Fragment key={g.slug}>{i > 0 && ", "}<Link lang="en" href={`/guides/${g.slug}`} className="link">{g.title}</Link></Fragment>)}</p>}
           <Episodes a={a} eps={eps} />
         </div>
         <aside className="grid gap-8">

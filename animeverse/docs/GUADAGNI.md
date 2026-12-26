@@ -46,11 +46,11 @@ I numeri veri li leggi in Admin → Ricavi ("Pagine con annunci") e in AdSense: 
 - **YouTube** interviene contro i siti che si limitano a raccogliere suoi video per farci pubblicità ([aiuto](https://support.google.com/youtube/answer/71011)). La pubblicità dentro quei video la incassa il titolare.
 - **I video di YouTube non possono stare dietro Premium.**
 
-Per questo il sito mette gli annunci solo in schede con trama, calendario e discussioni. Le trame però arrivano da Wikipedia e da sole non bastano a farsi approvare: **i testi originali sono il lavoro più importante prima di chiedere AdSense**.
+Per questo il sito mette gli annunci solo in guide, schede con trama, calendario e discussioni. Le trame però arrivano da Wikipedia e da sole non bastano a farsi approvare: **i testi originali sono il lavoro più importante prima di chiedere AdSense**.
 
 ## Accendere AdSense
 
-1. Pubblica il sito sul dominio e aggiungi i testi originali: guide, ordine di visione, "dove iniziare".
+1. Pubblica il sito sul dominio. Le prime 24 guide in inglese sono già pronte su `/guides`: **rileggile e aggiungi il tuo punto di vista**. Sono scritte con l'AI, e Google penalizza chi pubblica tanti testi automatici senza un contributo umano.
 2. Iscriviti ad [AdSense](https://adsense.google.com) con quel dominio. Metti il codice `ca-pub-…` in `ADSENSE_CLIENT` nel file `.env` e riavvia: il sito dichiara da solo il codice e `ads.txt`.
 3. In AdSense, sezione **Privacy e messaggi**, attiva il messaggio per l'Europa. È il banner di consenso di Google, gratuito e già certificato.
 4. Crea un'unità "display", copia il suo numero in `ADSENSE_SLOT` e riavvia.
@@ -80,7 +80,7 @@ Uno sponsor da 50–100 € al mese vale quanto la pubblicità dello scenario me
 
 1. Pubblica seguendo [DEPLOY.md](DEPLOY.md). Prima chiedi a un commercialista come inquadrare gli incassi e a un legale di rivedere privacy e termini.
 2. Pubblica ogni settimana un testo originale e un video breve su TikTok, Instagram o YouTube: "gli anime da vedere gratis e legalmente questa settimana". Non ripubblicare spezzoni degli episodi.
-3. Con 20–30 testi originali online, chiedi AdSense.
+3. Quando hai riletto le guide e Google ha cominciato a mostrare il sito, chiedi AdSense.
 4. Quando hai qualche migliaio di visite, proponi uno spazio a 5 negozi o fiere.
 
 ## Avere serie intere tue

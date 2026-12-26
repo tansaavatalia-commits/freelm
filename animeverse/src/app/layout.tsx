@@ -21,8 +21,8 @@ export async function generateMetadata(): Promise<Metadata> { const tr = await g
 }); };
 export const viewport: Viewport = { themeColor: "#06141a", colorScheme: "dark", viewportFit: "cover", width: "device-width", initialScale: 1 };
 
-const LINKS: [string, string][] = [["/guarda", "Guarda"], ["/catalogo", "Catalogo"], ["/calendario", "Calendario"], ["/community", "Community"], ["/ai", "Chiedi un consiglio"]];
-const FOOT: [string, string][] = [["/richieste", "Richiedi un titolo"], ["/premium", "Premium"], ["/pubblicita", "Pubblicità"], ["/legale/fonti", "Fonti e licenze"], ["/legale/copyright", "Segnala una violazione"], ["/legale/termini", "Termini"], ["/legale/privacy", "Privacy"]];
+const LINKS: [string, string][] = [["/guarda", "Guarda"], ["/catalogo", "Catalogo"], ["/guides", "Guide"], ["/calendario", "Calendario"], ["/community", "Community"], ["/ai", "Chiedi un consiglio"]];
+const FOOT: [string, string][] = [["/guides", "Guide"], ["/richieste", "Richiedi un titolo"], ["/premium", "Premium"], ["/pubblicita", "Pubblicità"], ["/legale/fonti", "Fonti e licenze"], ["/legale/copyright", "Segnala una violazione"], ["/legale/termini", "Termini"], ["/legale/privacy", "Privacy"]];
 
 export default async function Layout({ children }: LayoutProps<"/">) { const tr = await getTr();
   const v = await getViewer(), support = (await offer().catch(() => null))?.support;

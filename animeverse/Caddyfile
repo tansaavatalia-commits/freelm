@@ -1,0 +1,13 @@
+# HTTPS automatico: i certificati si ottengono e si rinnovano da soli. DOMINIO arriva da .env.
+{$DOMINIO} {
+	encode zstd gzip
+	reverse_proxy web:3000 {
+		# Il Paese e l'indirizzo non si accettano da chi visita: valgono solo quelli messi da un proxy fidato.
+		header_up -CF-IPCountry
+		header_up -CF-Connecting-IP
+		header_up -X-Vercel-IP-Country
+	}
+}
+www.{$DOMINIO} {
+	redir https://{$DOMINIO}{uri} permanent
+}

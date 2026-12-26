@@ -28,6 +28,7 @@ Istruzioni complete e servizi mancanti in [docs/DEPLOY.md](docs/DEPLOY.md).
 - **Player:** quello di YouTube per i video ufficiali, con ripresa, scelta della versione ed episodio successivo; per i video propri HLS, sottotitoli, velocità, salta sigla, ripresa, episodio successivo, scorciatoie, schermo intero.
 - **Account:** liste, preferiti, voti, cronologia, statistiche, esportazione ed eliminazione dei dati.
 - **Community:** commenti, recensioni, discussioni, profili, avvisi, visione di gruppo, moderazione.
+- **Guide:** 24 testi originali in inglese su `/guides`: da dove iniziare, ordine di visione, liste. Le schede dentro i testi si aggiornano da sole. Si modificano in `src/content/`.
 - **Due lingue:** inglese per tutti, italiano per chi ha il browser in italiano o lo sceglie in fondo alla pagina. `npm run i18n` elenca i testi ancora senza traduzione. L'area di amministrazione resta in italiano.
 - **Ricavi:** AdSense, sponsor diretti, Premium con Stripe. Tutto spento finché non lo configuri.
 - **Control Center:** catalogo, licenze, homepage, utenti, moderazione, copyright, ricavi, AI, registro.
