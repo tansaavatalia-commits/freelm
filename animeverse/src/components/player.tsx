@@ -121,7 +121,7 @@ export function Player(p: PlayerProps) {
   const { title, subtitle } = p;
   useEffect(() => {
     if (!("mediaSession" in navigator)) return;
-    navigator.mediaSession.metadata = new MediaMetadata({ title: subtitle, artist: title, album: "ANIMEVERSE" });
+    navigator.mediaSession.metadata = new MediaMetadata({ title: subtitle, artist: title, album: "ANIMENITROX" });
     for (const [k, a] of [["play", "toggle"], ["pause", "toggle"], ["seekbackward", "back"], ["seekforward", "fwd"]] as const) try { navigator.mediaSession.setActionHandler(k, () => media(a)); } catch { /* azione non supportata */ }
   }, [title, subtitle]);
 

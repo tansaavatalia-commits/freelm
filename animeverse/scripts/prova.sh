@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Prova ANIMEVERSE con un comando: database, catalogo, video ufficiali e sito. Debian/Ubuntu o GitHub Codespaces.
+# Prova ANIMENITROX con un comando: database, catalogo, video ufficiali e sito. Debian/Ubuntu o GitHub Codespaces.
 #   bash scripts/prova.sh        (si può rilanciare: i dati già presenti restano)
 set -euo pipefail
 cd "$(dirname "$0")/.."

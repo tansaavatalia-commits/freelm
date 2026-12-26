@@ -3,7 +3,7 @@ export const STATUS = { AIRING: "In corso", FINISHED: "Concluso", UPCOMING: "In 
 export const SEASON = { WINTER: "Inverno", SPRING: "Primavera", SUMMER: "Estate", FALL: "Autunno" } as const;
 export const LIST = { WATCHING: "In visione", PLANNED: "Da vedere", COMPLETED: "Completato", PAUSED: "In pausa", DROPPED: "Abbandonato" } as const;
 export const SORT = { popolari: "Più popolari", valutazione: "Meglio valutati", aggiornati: "Aggiornati di recente", recenti: "Più recenti", titolo: "Titolo A–Z" } as const;
-export const LANG: Record<string, string> = { ja: "Giapponese", it: "Italiano", en: "Inglese", es: "Spagnolo", fr: "Francese", de: "Tedesco", pt: "Portoghese", und: "Originale" };
+export const LANG: Record<string, string> = { ja: "Giapponese", it: "Italiano", en: "Inglese", es: "Spagnolo", fr: "Francese", de: "Tedesco", pt: "Portoghese", ar: "Arabo", ru: "Russo", und: "Originale" };
 export const REASON = { SPAM: "Spam o pubblicità", ABUSE: "Insulti o molestie", SPOILER: "Spoiler non segnalato", ILLEGAL: "Contenuto illegale", OTHER: "Altro" } as const;
 export const ROLE = { user: "Utente", moderator: "Moderazione", editor: "Redazione", admin: "Amministrazione" } as const;
 export type Format = keyof typeof FORMAT; export type Status = keyof typeof STATUS; export type Season = keyof typeof SEASON; export type ListStatus = keyof typeof LIST; export type Sort = keyof typeof SORT;

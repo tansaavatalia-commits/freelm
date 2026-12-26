@@ -19,17 +19,17 @@ const season = async (tx: Tx, id: number) => (await tx.one<{ id: number }>("inse
 export async function seed() {
   await withSystem(async (tx) => {
     const a = await upsert(tx, { slug: "cinema-aperto-blender", title: "Cinema aperto: i film Blender", original: "Blender Open Movies", year: 2006, eps: 3, director: null, audio: ["en"], subs: [], minutes: 10,
-      text: "Tre corti d'animazione nati come progetti aperti della Blender Foundation e pubblicati con licenza Creative Commons. Non sono anime: li proponiamo perché chiunque può vederli, condividerli e studiarli legalmente, e perché mostrano il lettore video di ANIMEVERSE al lavoro." });
+      text: "Tre corti d'animazione nati come progetti aperti della Blender Foundation e pubblicati con licenza Creative Commons. Non sono anime: li proponiamo perché chiunque può vederli, condividerli e studiarli legalmente, e perché mostrano il lettore video di ANIMENITROX al lavoro." });
     await genre(tx, a, ["fantasy", "avventura", "commedia"]);
     const s = await season(tx, a);
     for (const e of OPEN) {
       await license(tx, `${e.title} (CC BY)`, "OPEN", "Blender Foundation", e.proof, e.credit);
       await tx.run("insert into episodes (anime_id,season_id,number,title,synopsis,aired_at) values ($1,$2,$3,$4,$5,make_date($6::int,6,1)) on conflict (season_id,number) do nothing", [a, s, e.n, e.title, e.text, e.year]);
     }
-    const p = await upsert(tx, { slug: "prova-tecnica", title: "Prova tecnica ANIMEVERSE", original: "技術テスト", year: 2026, eps: 3, director: "ANIMEVERSE", audio: ["ja", "it"], subs: ["it", "en"], minutes: 2,
+    const p = await upsert(tx, { slug: "prova-tecnica", title: "Prova tecnica ANIMENITROX", original: "技術テスト", year: 2026, eps: 3, director: "ANIMENITROX", audio: ["ja", "it"], subs: ["it", "en"], minutes: 2,
       text: "Segnale di prova generato da noi per verificare qualità adattiva, tracce audio, sottotitoli, salto della sigla ed episodio successivo. Il terzo episodio è riservato a Premium per provare il controllo degli accessi." });
     await genre(tx, p, ["fantascienza"]);
-    await license(tx, "Contenuti originali ANIMEVERSE", "OWNED", "ANIMEVERSE", null, "Contenuto originale ANIMEVERSE");
+    await license(tx, "Contenuti originali ANIMENITROX", "OWNED", "ANIMENITROX", null, "Contenuto originale ANIMENITROX");
     const ps = await season(tx, p);
     for (const n of [1, 2, 3]) await tx.run("insert into episodes (anime_id,season_id,number,title,duration_sec,intro_start,intro_end,outro_start,outro_end,is_premium) values ($1,$2,$3,$4,90,5,20,78,90,$5) on conflict (season_id,number) do nothing", [p, ps, n, ["Segnale", "Frequenza", "Armonica"][n - 1], n === 3]);
     if (!(await tx.one("select 1 from banners"))) await tx.run("insert into banners (anime_id,kicker,tagline,position) values ($1,'Guardalo ora, gratis','Tre corti d''autore, liberi per davvero.',5)", [a]);

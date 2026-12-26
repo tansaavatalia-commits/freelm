@@ -11,8 +11,8 @@ const episode = z.tuple([z.number().int().min(0), z.string().refine((s) => youtu
 export const manifest = z.object({
   checked: z.string(), trending: z.array(z.string()), twins: z.array(z.tuple([z.string(), z.string()])),
   channels: z.record(z.string(), z.object({ name: z.string(), url: z.url(), holder: z.string(), until: z.string().optional() })),
-  titles: z.record(z.string(), z.object({ title: z.string(), original: z.string().nullable(), year: z.number().nullable(), episodes: z.number().nullable(), genres: z.array(z.string()), format: z.string(), status: z.string() })),
-  series: z.array(z.object({ slug: z.string(), season: z.number().int().min(0), channel: z.string(), audio: z.string(), subs: z.array(z.string()), episodes: z.array(episode).min(1) })),
+  titles: z.record(z.string(), z.object({ title: z.string(), original: z.string().nullable(), year: z.number().nullable(), episodes: z.number().nullable(), genres: z.array(z.string()), format: z.string(), status: z.string(), count: z.number().int().positive().optional() })),
+  series: z.array(z.object({ slug: z.string(), season: z.number().int().min(0), channel: z.string(), audio: z.string(), subs: z.array(z.string()), name: z.string().max(100).optional(), episodes: z.array(episode).min(1) })),
 }).superRefine((m, c) => { for (const s of m.series) if (!m.channels[s.channel] || !m.titles[s.slug]) c.addIssue({ code: "custom", message: `${s.slug}: canale o scheda mancante` }); });
 export type Manifest = z.infer<typeof manifest>;
 export const loadManifest = async (file = path.join(import.meta.dirname, "../../../db/official-videos.json")) => manifest.parse(JSON.parse(await readFile(file, "utf8")));
@@ -46,6 +46,8 @@ export async function applyOfficial(m: Manifest, log: (s: string) => void = cons
         id = (await tx.one<{ id: number }>("insert into anime (slug,title,title_original,format,status,year,episode_count,metadata_source) values ($1,$2,$3,$4::anime_format,$5::anime_status,$6,$7,'editoriale') returning id", [slug, t.title, t.original, t.format, t.status, t.year, t.episodes]))!.id;
         for (const g of t.genres) if (g in GENRES) await tx.run("with g as (insert into genres (slug,name) values ($2,$3) on conflict (slug) do update set name=excluded.name returning id) insert into anime_genres select $1,id from g on conflict do nothing", [id, g, GENRES[g as keyof typeof GENRES]]);
       }
+      // `count` corregge il totale quando la fonte del catalogo è indietro o conta un'altra edizione.
+      if (t.count) await tx.run("update anime set episode_count=$2 where id=$1 and episode_count is distinct from $2", [id, t.count]);
       anime[slug] = id;
     }
     // Chi finisce gli episodi gratuiti di Crunchyroll deve trovare dove continuare: la ricerca, quando manca il link diretto.
@@ -55,6 +57,7 @@ export async function applyOfficial(m: Manifest, log: (s: string) => void = cons
     const kept: number[] = [];
     for (const [i, s] of m.series.entries()) {
       const id = anime[s.slug]!, audio = s.audio.split(","), season = (await tx.one<{ id: number }>("insert into seasons (anime_id,number) values ($1,$2) on conflict (anime_id,number) do update set number=excluded.number returning id", [id, s.season]))!.id;
+      if (s.name) await tx.run("update seasons set title=$2 where id=$1 and title=''", [season, s.name]);
       for (const [n, ref, title, start = null, end = null] of s.episodes) {
         const e = (await tx.one<{ id: number }>(`insert into episodes (anime_id,season_id,number,title,metadata_source) values ($1,$2,$3,$4,'YouTube') on conflict (season_id,number) do update set title=case when episodes.title='' then excluded.title else episodes.title end returning id`, [id, season, n, title]))!.id;
         // is_active non si tocca: se il controllo o la redazione ha spento un video, resta spento.

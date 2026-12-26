@@ -23,27 +23,31 @@ const store = { get: (k: string) => { try { return localStorage.getItem(k); } ca
 const PLAYING = 1, ENDED = 0;
 const WHY: Record<number, string> = { 100: "Il titolare ha tolto questo video da YouTube.", 101: "Questo video non è disponibile nel tuo Paese, oppure il titolare ha scelto di mostrarlo solo su YouTube.", 5: "Il player di YouTube si è fermato. Riprova: di solito basta.", 0: "YouTube non risponde. Controlla la connessione, o se un'estensione del browser lo blocca." };
 
-export const versionName = (v: YtVersion) => {
-  const audio = v.audio[0] === "it" ? "Doppiato in italiano" : v.subs.includes("it") ? "Sottotitoli in italiano" : v.audio[0] === "ja" ? (v.subs.length ? `Giapponese, sottotitoli in ${langName(v.subs[0]!).toLowerCase()}` : "Giapponese") : `Doppiato in ${langName(v.audio[0] ?? "und").toLowerCase()}`;
-  return audio;
+export const versionName = (v: YtVersion, subs = "it") => {
+  if (v.audio[0] !== "ja") return `Doppiato in ${langName(v.audio[0] ?? "und").toLowerCase()}`;
+  const s = v.subs.includes(subs) ? subs : v.subs.includes("it") ? "it" : v.subs[0];
+  return !s ? "Giapponese" : s === "it" ? "Sottotitoli in italiano" : `Giapponese, sottotitoli in ${langName(s).toLowerCase()}`;
 };
-/** La versione più adatta alle preferenze: prima l'audio scelto, poi i sottotitoli, poi l'ordine della redazione. */
+/** La versione più adatta: prima l'audio scelto, poi i sottotitoli, poi quella capita da più persone (giapponese con sottotitoli in inglese), poi l'ordine della redazione. */
 export const pickVersion = (vs: YtVersion[], audio: string, subs: string) => {
-  const score = (v: YtVersion) => (audio !== "ja" && v.audio[0] === audio ? 4 : 0) + (subs !== "off" && v.subs.includes(subs) ? 2 : 0) + (v.audio[0] === "it" ? 1 : 0);
+  const score = (v: YtVersion) => (audio !== "ja" && v.audio[0] === audio ? 4 : 0) + (subs !== "off" && v.subs.includes(subs) ? 2 : 0) + (v.audio[0] === "ja" && v.subs.includes("en") ? 1 : 0) + (v.audio[0] === subs ? 1.5 : v.audio[0] === "en" ? 0.5 : 0);
   return vs.reduce((best, v, i) => (score(v) > score(vs[best]!) ? i : best), 0);
 };
-type Props = { episodeId: number; versions: YtVersion[]; title: string; subtitle: string; art: string; startAt: number; signedIn: boolean; prefs: { audio: string; subtitles: string; autoplay: boolean }; prevHref: string | null; nextHref: string | null };
+const versionKey = (v: YtVersion) => `${v.audio[0] ?? "ja"}|${v.subs[0] ?? ""}`;
+/** Sottotitoli da accendere nel player: quelli preferiti, altrimenti inglese se l'audio è giapponese. */
+export const captions = (v: YtVersion, subs: string) => subs === "off" || v.audio[0] === subs ? null : v.subs.includes(subs) ? subs : v.audio[0] === "ja" && v.subs.includes("en") ? "en" : null;
+type Props = { episodeId: number; versions: YtVersion[]; title: string; subtitle: string; art: string; startAt: number; signedIn: boolean; lang: string; prefs: { audio: string; subtitles: string; autoplay: boolean }; prevHref: string | null; nextHref: string | null };
 
 export function YouTubePlayer(p: Props) {
   const { episodeId, signedIn } = p, router = useRouter(), box = useRef<HTMLDivElement>(null), yt = useRef<Yt | null>(null);
-  const [at, setAt] = useState(() => pickVersion(p.versions, p.prefs.audio, p.prefs.subtitles)), v = p.versions[at]!;
+  const [at, setAt] = useState(() => pickVersion(p.versions, p.prefs.audio, p.prefs.subtitles)), v = p.versions[at]!, cc = captions(v, p.prefs.subtitles), subs = p.prefs.subtitles;
   const [go, setGo] = useState(false), [ready, setReady] = useState(false), [error, setError] = useState<number | null>(null), [attempt, setAttempt] = useState(0);
   const [autoplay, setAutoplay] = useState(p.prefs.autoplay), [countdown, setCountdown] = useState<number | null>(null);
   const seen = useRef(0), pos = useRef({ t: p.startAt, d: 0 });
 
   // Il video si carica da YouTube solo dopo il consenso del primo clic; poi la scelta resta su questo dispositivo.
   useEffect(() => { const t = setTimeout(() => {
-    const l = store.get("av:yt-audio"), i = l ? p.versions.findIndex((x) => x.audio[0] === l) : -1;
+    const l = store.get("av:yt-audio"), same = l ? p.versions.findIndex((x) => versionKey(x) === l) : -1, i = same >= 0 || !l ? same : p.versions.findIndex((x) => x.audio[0] === l.split("|")[0]);
     if (i >= 0) setAt(i);
     if (store.get("av:yt") === "1") setGo(true);
   }, 0); return () => clearTimeout(t); }, [p.versions]);
@@ -84,7 +88,7 @@ export function YouTubePlayer(p: Props) {
       if (dead) return;
       player = yt.current = new YT.Player(host, {
         host: "https://www.youtube-nocookie.com", width: "100%", height: "100%", videoId: v.video,
-        playerVars: { autoplay: 1, playsinline: 1, rel: 0, hl: "it", origin: location.origin, start: Math.floor(v.start + resume), ...(v.end ? { end: v.end } : {}), ...(v.audio[0] !== "it" && v.subs.includes("it") ? { cc_load_policy: 1, cc_lang_pref: "it" } : {}) },
+        playerVars: { autoplay: 1, playsinline: 1, rel: 0, hl: p.lang, origin: location.origin, start: Math.floor(v.start + resume), ...(v.end ? { end: v.end } : {}), ...(cc ? { cc_load_policy: 1, cc_lang_pref: cc } : {}) },
         events: {
           onReady: () => { if (dead) return; setReady(true); box.current?.querySelector("iframe")?.setAttribute("title", `${p.title}, ${p.subtitle}`); },
           onStateChange: (e: { data: number }) => { if (dead) return; if (e.data === PLAYING) setCountdown(null); tick(); if (e.data === 2) save(); if (e.data === ENDED && !ended) { ended = true; finished(); } },
@@ -95,7 +99,7 @@ export function YouTubePlayer(p: Props) {
     }).catch(() => { if (!dead) failed(0); });
     return () => { dead = true; clearInterval(timer); save(); try { player?.destroy(); } catch { /* già rimosso */ } yt.current = null; };
     // eslint-disable-next-line react-hooks/exhaustive-deps -- titolo e sottotitolo cambiano solo insieme all'episodio
-  }, [go, v, attempt, episodeId, signedIn, startAt, save]);
+  }, [go, v, cc, attempt, episodeId, signedIn, startAt, save]);
   useEffect(() => {
     const hide = () => { if (document.visibilityState === "hidden") save(); };
     document.addEventListener("visibilitychange", hide); window.addEventListener("pagehide", save);
@@ -109,7 +113,7 @@ export function YouTubePlayer(p: Props) {
   }, [countdown, nextHref, router]);
 
   const start = () => { store.set("av:yt", "1"); setGo(true); };
-  const choose = (i: number) => { store.set("av:yt-audio", p.versions[i]!.audio[0] ?? "ja"); setError(null); setCountdown(null); setAt(i); };
+  const choose = (i: number) => { store.set("av:yt-audio", versionKey(p.versions[i]!)); setError(null); setCountdown(null); setAt(i); };
   const out = youtubeUrl(v.video, v.start);
   return (
     <section aria-label={`Video: ${p.title}, ${p.subtitle}`} data-testid="youtube">
@@ -120,11 +124,12 @@ export function YouTubePlayer(p: Props) {
             <span className="text-lg font-semibold">{p.startAt > 5 ? `Riprendi da ${clock(p.startAt)}` : "Guarda l'episodio"}</span><span className="max-w-md text-sm text-paper/90">Gratis, dal canale YouTube ufficiale {v.channel}. Avviandolo, YouTube riceve i dati tecnici della tua connessione.</span></span></button>}
         {go && !ready && error === null && <p role="status" className="absolute inset-0 -z-0 grid place-items-center text-mist">Carico il video…</p>}
         {error !== null && <div role="alert" data-testid="yt-errore" className="absolute inset-0 grid place-items-center overflow-y-auto p-5 text-center"><div className="max-w-lg"><h2 className="display text-xl sm:text-2xl">Questo video non parte qui</h2><p className="mt-2 text-paper/90">{WHY[error]}</p>
-          <div className="mt-4 flex flex-wrap justify-center gap-2.5">{p.versions.map((x, i) => i !== at && <button key={x.id} type="button" className="btn btn-koi" onClick={() => choose(i)}>{versionName(x)}</button>)}{error < 100 && <button type="button" className="btn btn-koi" onClick={() => { setError(null); setAttempt(attempt + 1); }}>Riprova</button>}<a className="btn btn-ghost" href={out} target="_blank" rel="noopener noreferrer">Apri su YouTube</a>{p.nextHref && <Link className="btn btn-ghost" href={p.nextHref}>Episodio successivo</Link>}</div></div></div>}
+          <div className="mt-4 flex flex-wrap justify-center gap-2.5">{p.versions.map((x, i) => i !== at && <button key={x.id} type="button" className="btn btn-koi" onClick={() => choose(i)}>{versionName(x, subs)}</button>)}{error < 100 && <button type="button" className="btn btn-koi" onClick={() => { setError(null); setAttempt(attempt + 1); }}>Riprova</button>}<a className="btn btn-ghost" href={out} target="_blank" rel="noopener noreferrer">Apri su YouTube</a>{p.nextHref && <Link className="btn btn-ghost" href={p.nextHref}>Episodio successivo</Link>}</div></div></div>}
       </div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 pt-3 lg:px-0">
-        {p.versions.length > 1 && <div role="group" aria-label="Versione" className="flex flex-wrap gap-1.5">{p.versions.map((x, i) => <button key={x.id} type="button" aria-pressed={i === at} onClick={() => choose(i)} className="btn btn-line btn-sm aria-pressed:bg-paper aria-pressed:text-abyss">{versionName(x)}</button>)}</div>}
-        {p.versions.length === 1 && <p className="text-sm font-medium text-mint">{versionName(v)}</p>}
+        {p.versions.length > 1 && p.versions.length < 5 && <div role="group" aria-label="Versione" className="flex flex-wrap gap-1.5">{p.versions.map((x, i) => <button key={x.id} type="button" aria-pressed={i === at} onClick={() => choose(i)} className="btn btn-line btn-sm aria-pressed:bg-paper aria-pressed:text-abyss">{versionName(x, subs)}</button>)}</div>}
+        {p.versions.length > 4 && <label className="flex min-w-0 items-center gap-2 text-sm font-medium">Versione<select className="field min-w-0" value={at} onChange={(e) => choose(Number(e.target.value))}>{p.versions.map((x, i) => <option key={x.id} value={i}>{versionName(x, subs)}</option>)}</select></label>}
+        {p.versions.length === 1 && <p className="text-sm font-medium text-mint">{versionName(v, subs)}</p>}
         <div className="ml-auto flex items-center gap-2">
           {p.nextHref && <label className="flex min-h-9 items-center gap-2 text-sm text-mist"><input type="checkbox" className="size-4 accent-koi" checked={autoplay} onChange={(e) => { setAutoplay(e.target.checked); if (!e.target.checked) setCountdown(null); }} />Avvia il successivo</label>}
           {p.prevHref && <Link href={p.prevHref} className="btn btn-line btn-sm"><Icon name="prev" size={16} />Precedente</Link>}

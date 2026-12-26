@@ -4,7 +4,7 @@ import type { Partner, Sponsor } from "@/server/revenue";
 import { track } from "@/server/request";
 import { Icon } from "./icons";
 
-const DISCLOSURE = "Link affiliato: se ti abboni o acquisti, ANIMEVERSE riceve una commissione. Per te il prezzo non cambia.";
+const DISCLOSURE = "Link affiliato: se ti abboni o acquisti, ANIMENITROX riceve una commissione. Per te il prezzo non cambia.";
 export function Where({ links, affiliated, shops, slug }: { links: { id: number; platform: string; url: string }[]; affiliated: Set<string>; shops: Partner[]; slug: string }) {
   if (!links.length && !shops.length) return null;
   const row = "btn btn-line w-full justify-between";

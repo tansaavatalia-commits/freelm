@@ -7,7 +7,7 @@ import { withActor } from "@/server/db";
 import { getPlaybackEpisode, resolvePlayback } from "@/server/playback";
 import { getAnime, getEpisodes } from "@/server/catalog";
 import { commentsFor } from "@/server/community";
-import { clientCountry, track } from "@/server/request";
+import { browserLang, clientCountry, track } from "@/server/request";
 import { Player } from "@/components/player";
 import { YouTubePlayer } from "@/components/youtube-player";
 import { Comments } from "@/components/community";
@@ -24,7 +24,7 @@ export async function generateMetadata({ params }: P): Promise<Metadata> {
 export default async function Watch({ params }: P) {
   const e = await load((await params).id);
   if (!e) notFound();
-  const v = await getViewer(), here = `/guarda/${e.id}`, [play, eps, comments, a, progress] = await Promise.all([
+  const lang = await browserLang(), v = await getViewer(), here = `/guarda/${e.id}`, [play, eps, comments, a, progress] = await Promise.all([
     clientCountry().then((c) => resolvePlayback(v, e.id, c)), getEpisodes(v, e.anime_id, e.season), commentsFor(v, { episodeId: e.id }), getAnime(v, e.slug),
     v ? withActor(v, (tx) => tx.one<{ position_sec: number; duration_sec: number; completed: boolean }>("select position_sec,duration_sec,completed from watch_progress where user_id=app.uid() and episode_id=$1", [e.id])) : null,
   ]);
@@ -36,7 +36,7 @@ export default async function Watch({ params }: P) {
       <div className="grid items-start gap-6 lg:grid-cols-[1fr_21rem]">
         <div className="min-w-0">
           {play.ok && play.kind === "youtube" ? <YouTubePlayer key={e.id} episodeId={e.id} versions={play.versions} title={e.anime_title} subtitle={label} art={artUrl(e.slug, e.genres, "banner")} startAt={at} signedIn={Boolean(v)}
-            prefs={v ? { audio: v.prefs.audio, subtitles: v.prefs.subtitles, autoplay: v.prefs.autoplay } : { audio: "it", subtitles: "it", autoplay: true }} prevHref={e.prev_id ? `/guarda/${e.prev_id}` : null} nextHref={e.next_id ? `/guarda/${e.next_id}` : null} />
+            prefs={v ? { audio: v.prefs.audio, subtitles: v.prefs.subtitles, autoplay: v.prefs.autoplay } : { audio: lang === "it" ? "it" : "ja", subtitles: lang, autoplay: true }} lang={lang} prevHref={e.prev_id ? `/guarda/${e.prev_id}` : null} nextHref={e.next_id ? `/guarda/${e.next_id}` : null} />
             : play.ok ? <Player key={e.id} episodeId={e.id} src={play.url} kind={play.kind} title={e.anime_title} subtitle={label} art={artUrl(e.slug, e.genres, "banner")} startAt={at} signedIn={Boolean(v)}
             prefs={v ? { audio: v.prefs.audio, subtitles: v.prefs.subtitles, autoplay: v.prefs.autoplay, autoSkip: v.prefs.autoSkip } : { audio: "ja", subtitles: "it", autoplay: true, autoSkip: false }}
             intro={pair(e.intro_start, e.intro_end)} outro={pair(e.outro_start, e.outro_end)} prevHref={e.prev_id ? `/guarda/${e.prev_id}` : null} nextHref={e.next_id ? `/guarda/${e.next_id}` : null} />

@@ -16,9 +16,9 @@ Ultima esecuzione completa: 25 dicembre 2026.
 
 **Browser:** riproduzione reale con salto, sigla, velocità, sottotitoli e tastiera, ripresa, blocco Premium, visione di gruppo a due, registrazione, libreria, recensioni, commenti, moderazione, link affiliato e sponsor con clic, intestazioni di sicurezza, SEO, app offline. 35 pagine senza sbordi né id doppi su iPhone simulato. Ogni errore in console fa fallire il test.
 
-**Video ufficiali.** Per tutti i 1.024 video YouTube conferma che esistono e appartengono al canale ufficiale. Con il player di YouTube ne sono stati avviati 252 di Crunchyroll e altri canali: 249 partivano, i 3 bloccati sono fuori dall'elenco. Dal sito vero sono partiti i 30 titoli in evidenza su 30, con il punto salvato: episodio 1, circa 12 secondi ciascuno. Gli altri test del player usano un YouTube simulato.
+**Video ufficiali.** Per tutti i 2.518 video YouTube conferma che esistono e appartengono al canale ufficiale. Delle serie aggiunte il 26 dicembre è stato avviato un episodio a metà di ogni stagione: partivano tutti. Le stagioni pubblicate in un unico video sono divise in parti uguali, quindi l'inizio di un episodio può sbagliare di qualche secondo. Il controllo è stato fatto dagli Stati Uniti: alcuni video possono essere bloccati in Italia o altrove, e gli errori del player compaiono in Admin → Panoramica con il Paese. Con il player di YouTube ne sono stati avviati 252 di Crunchyroll e altri canali: 249 partivano, i 3 bloccati sono fuori dall'elenco. Dal sito vero sono partiti i 30 titoli in evidenza su 30, con il punto salvato: episodio 1, circa 12 secondi ciascuno. Gli altri test del player usano un YouTube simulato.
 
-**Installazione da zero** con `scripts/prova.sh`: database vuoto, 180 titoli visibili.
+**Installazione da zero** con `scripts/prova.sh`: database vuoto, 180 titoli visibili (prova fatta prima dell'ampliamento a 230).
 
 ## Velocità
 

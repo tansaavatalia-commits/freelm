@@ -1,4 +1,4 @@
-const UA = "AnimeverseCatalogImporter/0.1";
+const UA = "AnimenitroxCatalogImporter/0.1";
 const wait = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export async function getJson<T>(url: string, init: RequestInit = {}, tries = 4): Promise<T | null> {

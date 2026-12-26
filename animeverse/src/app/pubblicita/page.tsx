@@ -5,7 +5,7 @@ import { adRequest } from "@/actions/community";
 import { ActionForm, Submit } from "@/components/form";
 import { Area, Field, PageHead, Select } from "@/components/ui";
 
-export const metadata: Metadata = { title: "Pubblicità", description: "Fai conoscere la tua fumetteria, fiera o negozio a chi guarda anime: gli spazi disponibili su ANIMEVERSE.", alternates: { canonical: "/pubblicita" } };
+export const metadata: Metadata = { title: "Pubblicità", description: "Fai conoscere la tua fumetteria, fiera o negozio a chi guarda anime: gli spazi disponibili su ANIMENITROX.", alternates: { canonical: "/pubblicita" } };
 const price = (n: number | null) => (n === null ? "Prezzo su richiesta" : `${n.toLocaleString("it-IT")} € al mese`);
 export default async function Advertise() {
   await connection();

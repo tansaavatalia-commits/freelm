@@ -33,7 +33,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
   const community = has("community") ? { reviews: await latestReviews(v, 3), feed: await feed(v, "all", 6) } : null;
   return (
     <>
-      <h1 className="sr-only">ANIMEVERSE: anime in streaming gratis e legale</h1>
+      <h1 className="sr-only">ANIMENITROX: anime in streaming gratis e legale</h1>
       {(await searchParams).account === "eliminato" && <p role="status" className="wrap py-3 text-mint">Il tuo account e i dati collegati sono stati eliminati.</p>}
       <HeroStage slides={pub.heroes.map((h) => ({ key: h.slug, title: h.title, video: h.thumb, art: h.banner_url ?? artUrl(h.slug, h.genres, "banner"), node: <HeroSlide h={h} first={h === pub.heroes[0]} /> }))} />
       <SponsorCard s={sponsor} className="mx-auto mt-10 w-[min(100%-2rem,56rem)]" />
@@ -53,7 +53,7 @@ export default async function Home({ searchParams }: PageProps<"/">) {
             return items.length ? <Section key={key} title={title} href={href}><Rail items={items} label={title} /></Section> : null; }
         }
       })}
-      <JsonLd data={{ "@context": "https://schema.org", "@type": "WebSite", name: "ANIMEVERSE", url: env().APP_URL, inLanguage: "it", potentialAction: { "@type": "SearchAction", target: `${env().APP_URL}/catalogo?q={search_term_string}`, "query-input": "required name=search_term_string" } }} />
+      <JsonLd data={{ "@context": "https://schema.org", "@type": "WebSite", name: "ANIMENITROX", url: env().APP_URL, inLanguage: "it", potentialAction: { "@type": "SearchAction", target: `${env().APP_URL}/catalogo?q={search_term_string}`, "query-input": "required name=search_term_string" } }} />
     </>
   );
 }

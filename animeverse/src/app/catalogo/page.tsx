@@ -41,7 +41,7 @@ export default async function Catalog({ searchParams }: P) {
               <div className="space-y-4">
                 <Field label="Titolo" name="q" type="search" defaultValue={f.q} placeholder="Anche in giapponese" />
                 <Select label="Ordina per" name="ordina" options={SORT} defaultValue={f.ordina ?? ""} empty={f.q ? "Pertinenza" : undefined} />
-                <label className="flex items-center gap-2.5 font-medium"><input type="checkbox" name="guardabili" value="1" defaultChecked={f.guardabili} className="size-5 accent-koi" />Guardabili su ANIMEVERSE</label>
+                <label className="flex items-center gap-2.5 font-medium"><input type="checkbox" name="guardabili" value="1" defaultChecked={f.guardabili} className="size-5 accent-koi" />Guardabili su ANIMENITROX</label>
                 <div className="grid grid-cols-2 gap-3"><Select label="Formato" name="formato" options={FORMAT} empty="Tutti" defaultValue={f.formato ?? ""} /><Select label="Stato" name="stato" options={STATUS} empty="Tutti" defaultValue={f.stato ?? ""} /><Select label="Anno" name="anno" options={years.map((y) => [y, y])} empty="Tutti" defaultValue={f.anno ?? ""} /><Select label="Stagione" name="stagione" options={SEASON} empty="Tutte" defaultValue={f.stagione ?? ""} /></div>
                 <Select label="Lingua audio o sottotitoli" name="lingua" options={fc.langs.map((l) => [l, langName(l)])} empty="Tutte" defaultValue={f.lingua ?? ""} />
                 <Field label="Studio" name="studio" list="studi" defaultValue={f.studio} placeholder="Es. Bones" /><datalist id="studi">{fc.studios.map((s) => <option key={s} value={s} />)}</datalist>

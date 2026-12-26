@@ -115,7 +115,7 @@ export async function requestReset(email: string) {
     }
     return u;
   });
-  if (u) await sendMail(email, "Reimposta la tua password ANIMEVERSE",
+  if (u) await sendMail(email, "Reimposta la tua password ANIMENITROX",
     `Hai chiesto di reimpostare la password.\n\nApri questo link entro un'ora:\n${env().APP_URL}/reimposta?token=${token}\n\nSe non sei stato tu, ignora questa email: la password resta invariata.`);
 }
 export async function resetPassword(token: string, password: string) {

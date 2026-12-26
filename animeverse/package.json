@@ -2,7 +2,7 @@
   "name": "animeverse",
   "version": "0.1.0",
   "private": true,
-  "description": "ANIMEVERSE — piattaforma anime: catalogo, streaming autorizzato e community",
+  "description": "ANIMENITROX — piattaforma anime: catalogo, streaming autorizzato e community",
   "type": "module",
   "engines": {
     "node": ">=22"

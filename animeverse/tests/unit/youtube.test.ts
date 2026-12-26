@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { youtubeId, youtubeUrl } from "@/lib/youtube";
 import { oembed, sameChannel } from "@/server/youtube";
-import { pickVersion, versionName } from "@/components/youtube-player";
+import { captions, pickVersion, versionName } from "@/components/youtube-player";
 
 afterEach(() => vi.unstubAllGlobals());
 const v = (audio: string, subs: string[] = []) => ({ id: 1, video: "aaaaaaaaaaa", start: 0, end: null, audio: [audio], subs, channel: "C", channelUrl: null });
@@ -20,8 +20,13 @@ describe("YouTube", () => {
   });
   it("sceglie e descrive la versione", () => {
     const vs = [v("it"), v("ja", ["it", "en"]), v("en")];
-    expect([pickVersion(vs, "it", "it"), pickVersion(vs, "ja", "it"), pickVersion(vs, "en", "off"), pickVersion([v("en"), v("ja", ["en"])], "it", "it")]).toEqual([0, 1, 2, 0]);
-    expect(vs.map(versionName)).toEqual(["Doppiato in italiano", "Sottotitoli in italiano", "Doppiato in inglese"]);
+    expect([pickVersion(vs, "it", "it"), pickVersion(vs, "ja", "it"), pickVersion(vs, "en", "off"), pickVersion([v("en"), v("ja", ["en"])], "it", "it")]).toEqual([0, 1, 2, 1]);
+    // Chi arriva dall'estero: giapponese con i sottotitoli nella sua lingua, poi in inglese; altrimenti un doppiaggio che capisce.
+    const world = [v("it"), v("ja", ["it"]), v("en"), v("ja", ["en"]), v("ja", ["fr"])];
+    expect([pickVersion(world, "ja", "en"), pickVersion(world, "ja", "fr"), pickVersion(world, "ja", "ko"), pickVersion(world.slice(1, 3), "ja", "en")]).toEqual([3, 4, 3, 1]);
+    expect([captions(vs[1]!, "it"), captions(vs[1]!, "ko"), captions(vs[0]!, "it"), captions(vs[1]!, "off")]).toEqual(["it", "en", null, null]);
+    expect(vs.map((x) => versionName(x))).toEqual(["Doppiato in italiano", "Sottotitoli in italiano", "Doppiato in inglese"]);
     expect(versionName(v("ja", ["en"]))).toBe("Giapponese, sottotitoli in inglese");
+    expect(versionName(v("ja", ["it", "en"]), "en")).toBe("Giapponese, sottotitoli in inglese");
   });
 });

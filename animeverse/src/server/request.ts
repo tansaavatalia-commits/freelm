@@ -9,6 +9,8 @@ export async function clientIp(): Promise<string> {
   return h.get("cf-connecting-ip") ?? h.get("x-forwarded-for")?.split(",")[0]?.trim() ?? "ignoto";
 }
 /** Paese per il controllo licenze: solo da un proxy fidato, mai da ciò che dichiara l'utente. */
+/** Lingua principale del browser, per proporre la versione giusta a chi non ha un account. */
+export async function browserLang(): Promise<string> { return /^\s*([a-z]{2})\b/i.exec((await headers()).get("accept-language") ?? "")?.[1]?.toLowerCase() ?? "it"; }
 export async function clientCountry(): Promise<string> {
   if (!env().TRUST_PROXY) return env().DEFAULT_COUNTRY;
   const h = await headers();

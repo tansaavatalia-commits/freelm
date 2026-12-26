@@ -60,7 +60,7 @@ export default async function AnimePage({ params, searchParams }: P) {
             <h1 className="display text-[clamp(1.9rem,4.6vw,3.5rem)] [overflow-wrap:anywhere] xl:max-w-[80%]">{a.title}</h1>
             <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-mist">{a.score !== null ? <span className="flex items-center gap-1.5 text-lg font-semibold text-gold"><Icon name="star" fill />{a.score.toFixed(1)}<span className="text-sm font-normal text-mist">({plural(a.score_count, "voto", "voti")})</span></span> : <span>Ancora senza voti</span>}<span>{FORMAT[a.format]}</span>{a.year && <span>{a.year}</span>}<span className={a.status === "AIRING" ? "text-mint" : ""}>{STATUS[a.status]}</span></p>
             <p className="mt-3 flex flex-wrap gap-2">{a.all_genres.map((g) => <Link key={g.slug} href={`/catalogo?genere=${g.slug}`} className="rounded bg-tide px-2.5 py-1 text-sm hover:bg-line">{g.name}</Link>)}</p>
-            {a.watch && <p className="mt-4 font-semibold text-mint">{watchAmount(a.watch.n, a.episode_count)} da guardare gratis{a.watch.dub ? ", doppiato in italiano" : a.watch.sub ? ", con sottotitoli in italiano" : ""}</p>}
+            {a.watch && <p className="mt-4 font-semibold text-mint">{watchAmount(a.watch.n, a.episode_count)} da guardare gratis{a.watch.dub ? ", doppiato in italiano" : a.watch.sub ? ", con sottotitoli in italiano" : a.watch.sub_en ? ", con sottotitoli in inglese" : a.watch.dub_en ? ", doppiato in inglese" : ""}</p>}
             <div className="mt-6 flex flex-wrap items-start gap-3">{start && <Link href={`/guarda/${start.id}`} className="btn btn-koi"><Icon name="play" size={18} />{start.position_sec ? `Riprendi ep. ${start.number}` : a.format === "MOVIE" ? "Guarda" : `Guarda ep. ${start.number}`}</Link>}{!start && a.links[0] && <a href={`/vai/piattaforma/${a.links[0].id}`} target="_blank" rel={`noopener nofollow${offers.affiliated.has(a.links[0].url) ? " sponsored" : ""}`} className="btn btn-koi">Guarda su {a.links[0].platform}{offers.affiliated.has(a.links[0].url) && "*"}<Icon name="right" size={16} /></a>}<LibraryPanel key={`${entry.status}${entry.is_favorite}${entry.score}`} animeId={a.id} entry={entry} lists={lists && lists.map(({ id, title, has }) => ({ id, title, has }))} /></div>
           </div>
         </div>
@@ -78,7 +78,7 @@ export default async function AnimePage({ params, searchParams }: P) {
           <Where links={a.links} affiliated={offers.affiliated} shops={offers.shops} slug={a.slug} />
           <SponsorCard s={sponsor} />
           <dl className="grid grid-cols-[auto_1fr] gap-x-5 gap-y-2.5">{facts.filter(([, x]) => x).map(([k, x]) => <div key={k} className="contents"><dt className="text-mist">{k}</dt><dd className="[overflow-wrap:anywhere]">{x}</dd></div>)}</dl>
-          <p className="text-sm text-mist">Dati: {a.metadata_source}.{a.image_rights ? ` Immagini: ${a.image_rights}.` : " Illustrazione originale ANIMEVERSE."} <Link href="/legale/fonti" className="link">Fonti</Link></p>
+          <p className="text-sm text-mist">Dati: {a.metadata_source}.{a.image_rights ? ` Immagini: ${a.image_rights}.` : " Illustrazione originale ANIMENITROX."} <Link href="/legale/fonti" className="link">Fonti</Link></p>
         </aside>
       </div>
       {similar.length > 0 && <Section title="Se ti piace questo"><Rail items={similar} label="Titoli simili" /></Section>}

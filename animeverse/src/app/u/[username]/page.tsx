@@ -12,7 +12,7 @@ import { fmtDate, plural } from "@/lib/labels";
 
 type P = PageProps<"/u/[username]">;
 const load = cache(async (u: string) => (/^\w{3,20}$/.test(u) ? getProfile(await getViewer(), u) : null));
-export async function generateMetadata({ params }: P): Promise<Metadata> { const p = await load((await params).username); return p ? { title: `${p.display_name} (@${p.username})`, description: p.bio || `Il profilo di ${p.display_name} su ANIMEVERSE.`, robots: p.is_public ? undefined : { index: false } } : { title: "Profilo non trovato" }; }
+export async function generateMetadata({ params }: P): Promise<Metadata> { const p = await load((await params).username); return p ? { title: `${p.display_name} (@${p.username})`, description: p.bio || `Il profilo di ${p.display_name} su ANIMENITROX.`, robots: p.is_public ? undefined : { index: false } } : { title: "Profilo non trovato" }; }
 export default async function ProfilePage({ params }: P) {
   const p = await load((await params).username), v = await getViewer();
   if (!p) notFound();

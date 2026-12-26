@@ -6,7 +6,7 @@ import { watchList, WATCH_VIEWS, type WatchView } from "@/server/catalog";
 import { Empty, PageHead, Tabs, WatchCard } from "@/components/ui";
 import { plural } from "@/lib/labels";
 
-export const metadata: Metadata = { title: "Anime da guardare gratis", description: "Tutti gli anime che puoi guardare subito su ANIMEVERSE, dai canali ufficiali: doppiati in italiano, sottotitolati, serie complete e novità.", alternates: { canonical: "/guarda" } };
+export const metadata: Metadata = { title: "Anime da guardare gratis", description: "Tutti gli anime che puoi guardare subito su ANIMENITROX, dai canali ufficiali: doppiati in italiano, sottotitolati, serie complete e novità.", alternates: { canonical: "/guarda" } };
 export default async function Watch({ searchParams }: PageProps<"/guarda">) {
   const { vista } = await searchParams, view = (typeof vista === "string" && vista in WATCH_VIEWS ? vista : "tutti") as WatchView;
   const items = await withActor(await getViewer(), (tx) => watchList(tx, view));

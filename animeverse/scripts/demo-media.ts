@@ -63,7 +63,7 @@ async function test(n: number) {
   await hls(`prova-tecnica-${n}`, ["-f", "lavfi", "-i", `gradients=s=1280x720:c0=${c0}:c1=${c1}:n=2:speed=0.02:d=90:r=24`, ...sine(Number(hz)), ...sine(Number(hz) * 1.5)],
     `drawtext=text='PROVA TECNICA ${n}':fontcolor=white:fontsize=64:x=80:y=80,drawtext=text='%{pts\\:hms}':fontcolor=white:fontsize=120:x=80:y=h-200,`,
     [{ lang: "ja", name: "Giapponese" }, { lang: "it", name: "Italiano" }], [{ lang: "it", name: "Italiano", vtt: cues((i) => `Sottotitolo di prova numero ${i}`) }, { lang: "en", name: "English", vtt: cues((i) => `Test subtitle number ${i}`) }]);
-  await attach("prova-tecnica", n, `prova-tecnica-${n}`, "Contenuti originali ANIMEVERSE");
+  await attach("prova-tecnica", n, `prova-tecnica-${n}`, "Contenuti originali ANIMENITROX");
 }
 async function open(n: number, asset: string, url: string, lic: string) {
   const file = path.join(SRC, path.basename(url));

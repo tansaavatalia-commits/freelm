@@ -8,7 +8,7 @@ Servono Node 22 e PostgreSQL 16. Per i video dimostrativi anche ffmpeg e unzip.
 cd animeverse
 npm ci
 cp .env.example .env         # DATABASE_URL e APP_SECRET (openssl rand -hex 32)
-npm run db:setup             # tabelle, catalogo già pronto, 180 titoli da guardare
+npm run db:setup             # tabelle, catalogo già pronto, 230 titoli da guardare
 npm run media:demo           # facoltativo: corti Blender con licenza aperta
 npm run build && npm start   # http://localhost:3000
 ```

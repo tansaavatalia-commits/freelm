@@ -61,7 +61,7 @@ export function WatchCard({ a, priority }: { a: Card; priority?: boolean }) {
           <span aria-hidden className="absolute inset-0 grid place-items-center rounded-card bg-abyss/35 opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"><Icon name="play" size={40} /></span></div>
       </Link>
       <h3 className="mt-2.5 truncate font-semibold leading-snug"><Link href={`/anime/${a.slug}`} prefetch={false} className="hover:text-koi" title={a.title}>{a.title}</Link></h3>
-      <p className="mt-0.5 flex flex-wrap gap-x-2 text-sm text-mist">{(w.dub || w.sub) && <span className="font-semibold text-mint">{w.dub ? "Dub ITA" : "Sub ITA"}</span>}<span>{watchAmount(w.n, a.episode_count)}</span>{a.year && <span>{a.year}</span>}</p>
+      <p className="mt-0.5 flex flex-wrap gap-x-2 text-sm text-mist">{(w.dub || w.sub || w.sub_en || w.dub_en) && <span className="font-semibold text-mint">{w.dub ? "Dub ITA" : w.sub ? "Sub ITA" : w.sub_en ? "Sub ENG" : "Dub ENG"}</span>}<span>{watchAmount(w.n, a.episode_count)}</span>{a.year && <span>{a.year}</span>}</p>
     </article>
   );
 }

@@ -1,8 +1,8 @@
 {
-  "name": "ANIMEVERSE, prova privata",
+  "name": "ANIMENITROX, prova privata",
   "image": "mcr.microsoft.com/devcontainers/javascript-node:22-bookworm",
   "forwardPorts": [3000],
-  "portsAttributes": { "3000": { "label": "ANIMEVERSE", "onAutoForward": "notify" } },
+  "portsAttributes": { "3000": { "label": "ANIMENITROX", "onAutoForward": "notify" } },
   "otherPortsAttributes": { "onAutoForward": "ignore" },
   "postStartCommand": "nohup setsid bash animeverse/scripts/prova.sh > /tmp/animeverse.log 2>&1 < /dev/null & sleep 1",
   "postAttachCommand": "tail -n +1 -f /tmp/animeverse.log",

@@ -1,4 +1,4 @@
-name: ANIMEVERSE CI
+name: ANIMENITROX CI
 on:
   push: { branches: [main], paths: ["animeverse/**", ".github/workflows/animeverse-ci.yml"] }
   pull_request: { paths: ["animeverse/**", ".github/workflows/animeverse-ci.yml"] }

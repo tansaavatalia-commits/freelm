@@ -28,7 +28,7 @@ Osservazione di pagine e documentazione pubbliche, dicembre 2026. Nessun codice,
 
 ## Cosa manca a entrambi, e la nostra risposta
 
-| Problema | In ANIMEVERSE |
+| Problema | In ANIMENITROX |
 |---|---|
 | Crunchyroll parla solo del suo catalogo | La scheda indica più piattaforme ufficiali |
 | La community è stata chiusa | Commenti, recensioni, discussioni, profili, moderazione |

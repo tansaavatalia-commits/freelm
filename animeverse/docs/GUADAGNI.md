@@ -1,4 +1,4 @@
-# Come guadagnare con ANIMEVERSE
+# Come guadagnare con ANIMENITROX
 
 ## In breve
 
