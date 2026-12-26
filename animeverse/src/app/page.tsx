@@ -70,11 +70,11 @@ function HeroSlide({ h, first }: { h: Hero; first: boolean }) { const tr = useTr
       <div className="absolute inset-0 bg-[linear-gradient(to_top,var(--color-abyss)_4%,rgb(6_20_26/.88)_40%,rgb(6_20_26/.72)_56%,transparent_84%)] lg:bg-[linear-gradient(to_top,var(--color-abyss),transparent_38%),linear-gradient(to_right,rgb(6_20_26/.9),rgb(6_20_26/.55)_38%,transparent_64%)]" />
       <div className="wrap absolute inset-x-0 bottom-20 flex items-end justify-between gap-10 lg:bottom-28">
         <div className="min-w-0 max-w-2xl animate-rise">
-          {h.thumb && h.watch_id ? <Link href={`/guarda/${h.watch_id}`} tabIndex={-1} aria-hidden className="mb-5 block max-w-sm lg:hidden"><Thumb video={h.thumb} slug={h.slug} genres={h.genres} big priority={first} sizes="(max-width:1023px) 92vw, 1px" /></Link> : null}
+          {h.thumb && h.watch_id ? <Link href={`/guarda/${h.watch_id}`} tabIndex={-1} aria-hidden className="mb-4 block max-w-[min(24rem,42svh)] lg:hidden"><Thumb video={h.thumb} slug={h.slug} genres={h.genres} big priority={first} sizes="(max-width:1023px) 92vw, 1px" /></Link> : null}
           {h.kicker && <p className="mb-3 font-semibold text-mint">{tr(h.kicker)}</p>}
           <h2 className="display text-[clamp(2.1rem,5.2vw,4.25rem)] [overflow-wrap:anywhere]">{h.title}</h2>
           <p className="mt-3 flex flex-wrap gap-x-3 text-mist">{h.score !== null && <span className="flex items-center gap-1 text-gold"><Icon name="star" size={16} fill />{h.score.toFixed(1)}</span>}<span>{tr(FORMAT[h.format])}</span>{h.year && <span>{h.year}</span>}{h.episode_count && <span>{plural(h.episode_count, tr("episodio"), tr("episodi"), tr.lang)}</span>}<span className="max-sm:hidden">{h.genres.join(", ")}</span></p>
-          <p className="mt-4 line-clamp-3 max-w-xl text-paper/90 sm:text-lg">{h.tagline || clip(h.description, 240)}</p>
+          <p className="mt-4 line-clamp-2 max-w-xl text-paper/90 sm:line-clamp-3 sm:text-lg">{h.tagline || clip(h.description, 240)}</p>
           <div className="mt-6 flex flex-wrap gap-3">
             {h.watch_id ? <Link href={`/guarda/${h.watch_id}`} className="btn btn-koi"><Icon name="play" size={18} />{tr("Guarda ora")}</Link> : null}
             <Link href={`/anime/${h.slug}`} className={`btn ${h.watch_id ? "btn-ghost" : "btn-koi"}`}>{h.watch_id ? tr("Scheda") : tr("Apri la scheda")}</Link>

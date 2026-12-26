@@ -66,7 +66,7 @@ export const suggest = (actor: Actor, q: string) => withActor(actor, (tx) => tx.
   `select a.slug,a.title,a.year,a.format from anime a where ${buildWhere({ q }).where} order by (a.search_text like app.norm($1)||'%') desc, a.base_popularity desc limit 7`, [q]));
 
 export const facets = (actor: Actor) => withActor(actor, async (tx) => ({
-  genres: await tx.many<{ slug: string; name: string; n: number }>("select g.slug,g.name,count(*)::int n from genres g join anime_genres x on x.genre_id=g.id join anime a on a.id=x.anime_id group by g.id order by n desc"),
+  genres: await tx.many<{ slug: string; name: string; n: number }>("select g.slug,g.name,count(*)::int n from genres g join anime_genres x on x.genre_id=g.id join anime a on a.id=x.anime_id group by g.id,g.slug,g.name order by n desc"),
   langs: (await tx.many<{ l: string }>("select distinct unnest(audio_langs||subtitle_langs) l from anime order by 1")).map((r) => r.l),
   studios: (await tx.many<{ name: string }>("select s.name from studios s join anime_studios x on x.studio_id=s.id group by s.id order by count(*) desc limit 80")).map((r) => r.name),
 }));
@@ -93,7 +93,7 @@ export type EpisodeRow = {
 export const EPISODES = `select e.id,s.number season,s.title season_title,e.number,e.title,e.synopsis,e.duration_sec,e.aired_at,e.is_premium,app.playable(e.id) playable,app.episode_thumb(e.id) thumb,
   w.position_sec,w.duration_sec progress_duration,w.completed from episodes e join seasons s on s.id=e.season_id left join watch_progress w on w.episode_id=e.id and w.user_id=app.uid()`;
 export const getEpisodes = (actor: Actor, animeId: number, season?: number) => withActor(actor, async (tx) => {
-  const seasons = await tx.many<{ number: number; title: string; n: number }>("select s.number,s.title,count(e.id)::int n from seasons s join episodes e on e.season_id=s.id where s.anime_id=$1 group by s.id order by s.number=0,s.number", [animeId]);
+  const seasons = await tx.many<{ number: number; title: string; n: number }>("select s.number,s.title,count(e.id)::int n from seasons s join episodes e on e.season_id=s.id where s.anime_id=$1 group by s.id,s.number,s.title order by s.number=0,s.number", [animeId]);
   const current = seasons.find((s) => s.number === season) ?? seasons[0];
   const items = current ? await tx.many<EpisodeRow>(`${EPISODES} where e.anime_id=$1 and s.number=$2 order by e.number`, [animeId, current.number]) : [];
   return { seasons, current: current?.number ?? null, items };

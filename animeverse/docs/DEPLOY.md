@@ -65,7 +65,7 @@ L'elenco è in `db/official-videos.json`; `npm run db:youtube` lo applica e si p
 | Dominio, server, autorizzazione | Andare online | Resta in locale |
 | `LEGAL_OWNER`, `LEGAL_EMAIL`, revisione legale | Obblighi di legge | Non pubblicare |
 | `RESEND_API_KEY`, `EMAIL_FROM` | Recupero password via email | In produzione il recupero è disattivato |
-| Account affiliati | Commissioni | I link funzionano ma non rendono |
+| `ADSENSE_CLIENT`, `ADSENSE_SLOT` ([come fare](GUADAGNI.md#accendere-adsense)) | Pubblicità | Nessun annuncio viene caricato |
 | `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET`, `STRIPE_PRICE_PREMIUM` | Premium | La pagina dice che gli abbonamenti non sono aperti |
 | `STRIPE_ALLOW_LIVE=true` | Incassi reali | Accetta solo chiavi di prova |
 | `AI_BASE_URL`, `AI_API_KEY`, `AI_MODEL` | Risposte con modello | Rispondono le regole |

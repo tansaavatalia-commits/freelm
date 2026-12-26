@@ -17,7 +17,7 @@ export async function register(page: Page, next = "/libreria") {
   const name = `u${Date.now().toString(36)}${process.pid % 1000}${++n}`.slice(0, 20);
   await page.goto(`/registrati?next=${encodeURIComponent(next)}`);
   await page.getByLabel("Email").fill(`${name}@example.com`);
-  await page.getByLabel("Nome utente").fill(name);
+  await page.getByLabel(/^(Nome utente|Username)$/).fill(name);
   await page.getByLabel("Password", { exact: true }).fill("prova-1234-xyz");
   for (const c of await page.locator("main input[type=checkbox]").all()) await c.check();
   await page.locator("main button[type=submit]").click();

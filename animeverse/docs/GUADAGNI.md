@@ -2,81 +2,86 @@
 
 ## In breve
 
-1. **Ora hai 180 anime da guardare gratis: sono ciò che porta visitatori.** Non si vendono, perché YouTube lo vieta. Il guadagno arriva da ciò che sta intorno.
-2. **Servono visitatori.** È la lezione più utile del video che hai mandato: la parte più costosa non è creare il codice, è trovare i clienti.
-3. **Parti da una nicchia:** "gli anime che in Italia puoi guardare gratis e legalmente".
-4. **Accendi le entrate in questo ordine:** link affiliati, poi sponsor, poi Premium.
-5. **Non comprare licenze anime adesso.** Costano molto e senza pubblico non rientri.
+1. **La pubblicità sta nelle pagine con testi tuoi**, mai dove si guarda un episodio. È la condizione per non perdere AdSense e i video di YouTube.
+2. **Il guadagno dipende dalle visite.** Nei tre scenari qui sotto va da circa 6 a circa 490 dollari al mese dopo un anno.
+3. **AdSense può dire di no.** Un sito fatto solo di video altrui incorporati viene rifiutato: servono testi originali in inglese.
+4. **Niente affiliazione.** Restano AdSense o reti simili, sponsor diretti e Premium.
 
-## I video di YouTube e i soldi
+## I tre scenari
 
-- La pubblicità dentro quei video la incassa il titolare, non tu.
-- Non puoi metterli dietro Premium, né vendere spazi pubblicitari sopra o accanto al video. Nel sito gli sponsor stanno in homepage e nelle schede, mai nella pagina di visione.
-- Il momento migliore è la fine dei primi episodi gratuiti: chi vuole continuare trova nella scheda il link alla piattaforma o al manga, che può essere affiliato.
-- Prima di vendere sponsor fai leggere al legale i Termini di YouTube insieme al sito finito.
+Stima per **un mese, circa un anno dopo la pubblicazione**. Le visite sono supposizioni mie, non una promessa. I valori per mille pagine vengono da fonti pubbliche.
 
-## Le entrate già costruite
-
-| Entrata | Come funziona | Cosa devi fare tu | Quando |
+| | Prudente | Medio | Buono |
 |---|---|---|---|
-| **Link affiliati** | Chi clicca "Guarda su Crunchyroll" e si abbona, o compra un manga, ti fa avere una commissione | Iscriverti ai programmi e incollare il tuo link in Admin → Ricavi | Subito dopo la pubblicazione |
-| **Sponsor diretti** | Una fumetteria, un negozio o una fiera paga uno spazio in homepage o nelle schede | Contattarli e caricare l'annuncio in Admin → Ricavi | Da qualche migliaio di visite al mese |
-| **Vendita degli spazi dal sito** | La pagina "Pubblicità" mostra spazi e prezzi e raccoglie le richieste dei negozi | Mettere i prezzi in Admin → Ricavi e rispondere | Subito dopo la pubblicazione |
-| **Sostegno volontario** | Link "Sostieni il progetto" in fondo alle pagine | Aprire una pagina PayPal o Ko-fi e incollare il link in Admin → Ricavi | Subito dopo la pubblicazione |
-| **Premium** | Abbonamento senza sponsor e con limiti più alti. Non promette anime che non hai | Aprire Stripe e scegliere il prezzo | Quando hai utenti che tornano ogni settimana |
+| Visite al mese | 5.000 | 30.000 | 150.000 |
+| Pagine per visita | 3,0 | 3,2 | 3,5 |
+| Pagine viste | 15.000 | 96.000 | 525.000 |
+| Pagine con annunci (60%) | 9.000 | 57.600 | 315.000 |
+| Annunci davvero mostrati (70%) | 6.300 | 40.320 | 220.500 |
+| Resa per 1.000 pagine | 1,00 $ | 1,34 $ | 2,24 $ |
+| **Pubblicità al mese** | **circa 6 $** | **circa 54 $** | **circa 490 $** |
 
-Commissioni trovate in rete il 25 dicembre 2026. **Confermale con il programma prima di contarci.**
+Come succede:
 
-- Crunchyroll, tramite LinkApprove: circa 0,78–0,99 € per nuovo abbonato, Italia inclusa. Il dato viene da un sito terzo.
-- Amazon.it: libri 5%, Instant Video 5%, videogiochi 1%, altre categorie 3%. Il pagamento parte da 25 €. Chiedono almeno 3 vendite in 180 giorni.
-- Crunchyroll Store e Japan Figure hanno programmi propri. Per lo Store ho trovato un 2–8%.
+- **Prudente:** pubblichi il sito e lo promuovi poco.
+- **Medio:** ogni settimana escono testi originali e brevi video sui social, e Google comincia a mostrare le schede.
+- **Buono:** alcuni video o articoli diventano popolari e buona parte del pubblico viene da Stati Uniti e Regno Unito. È un risultato ambizioso per un sito di un anno.
 
-## Quanto può rendere: esempio, non promessa
+Da dove vengono i numeri:
 
-Ipotesi: 10.000 visitatori al mese. Le percentuali sono **supposizioni mie**, da sostituire con i numeri veri che vedrai in Admin → Ricavi.
+- **Resa:** nei siti di film, TV e anime AdSense rende di solito 1,34 $ per 1.000 pagine, fino a 2,24 $; con lettori degli Stati Uniti 4,48 $ ([PubLens](https://publens.io/adsense-rpm-by-niche)). Per il caso prudente ho usato un valore più basso.
+- **Pagine per visita:** tra 2,9 e 3,6 in siti simili, come [LiveChart.me](https://www.similarweb.com/website/livechart.me) e [RetroCrush](https://www.similarweb.com/website/retrocrush.tv).
+- **Visite:** RetroCrush, un servizio di streaming anime gratuito attivo da anni, ne fa circa 275.000 al mese. Per questo non ho messo milioni.
+- **60% e 70%:** sono mie supposizioni. Il 60% esclude le pagine degli episodi, il 70% toglie chi blocca gli annunci o rifiuta il consenso.
 
-| Entrata | Calcolo | Al mese |
+**Spese:** circa 7 € al mese tra server e dominio. Nel caso prudente la pubblicità le copre a malapena.
+
+**Per arrivare a 1.000 $ al mese** servono circa 300.000 visite con la resa dello scenario buono, o 555.000 con quella media.
+
+I numeri veri li leggi in Admin → Ricavi ("Pagine con annunci") e in AdSense: dopo due mesi sostituiscono queste stime.
+
+## Le regole da rispettare
+
+- **AdSense** non accetta siti "dedicated to embedding content such as video" senza un valore aggiunto importante ([regole](https://support.google.com/adsense/answer/10015918?hl=en)).
+- **YouTube** interviene contro i siti che si limitano a raccogliere suoi video per farci pubblicità ([aiuto](https://support.google.com/youtube/answer/71011)). La pubblicità dentro quei video la incassa il titolare.
+- **I video di YouTube non possono stare dietro Premium.**
+
+Per questo il sito mette gli annunci solo in schede con trama, calendario e discussioni. Le trame però arrivano da Wikipedia e da sole non bastano a farsi approvare: **i testi originali sono il lavoro più importante prima di chiedere AdSense**.
+
+## Accendere AdSense
+
+1. Pubblica il sito sul dominio e aggiungi i testi originali: guide, ordine di visione, "dove iniziare".
+2. Iscriviti ad [AdSense](https://adsense.google.com) con quel dominio. Metti il codice `ca-pub-…` in `ADSENSE_CLIENT` nel file `.env` e riavvia: il sito dichiara da solo il codice e `ads.txt`.
+3. In AdSense, sezione **Privacy e messaggi**, attiva il messaggio per l'Europa. È il banner di consenso di Google, gratuito e già certificato.
+4. Crea un'unità "display", copia il suo numero in `ADSENSE_SLOT` e riavvia.
+5. Lascia **spenti gli annunci automatici**: Google potrebbe metterli anche nelle pagine degli episodi.
+
+Con Premium gli annunci non vengono caricati.
+
+**Quando cresci**, altre reti possono rendere di più:
+
+| Rete | Cosa chiede |
+|---|---|
+| [Journey by Mediavine](https://www.mediavine.com/application-requirements) | 5.000 sessioni al mese da Paesi come Stati Uniti, Regno Unito e Germania, dominio di almeno 4 mesi |
+| [Raptive](https://help.raptive.com/hc/en-us/articles/360032840891-Who-is-eligible-for-Raptive) | 25.000 pagine viste al mese, metà da Paesi di lingua inglese, dominio di almeno 6 mesi |
+
+## Le altre entrate già pronte
+
+| Entrata | Come funziona | Cosa devi fare tu |
 |---|---|---|
-| Streaming affiliato | 800 clic × 2% si abbona × 0,80 € | circa 13 € |
-| Manga e gadget | 300 clic × 5% compra × 30 € × 4% | circa 18 € |
-| Uno sponsor | prezzo concordato | 50–150 € |
-| Premium | 20 abbonati × 2,99 €, prima di commissioni e tasse | circa 60 € |
-| **Totale** | | **circa 140–240 €** |
+| **Sponsor diretti** | Un negozio o una fiera paga uno spazio in homepage o nelle schede | Contattarli e caricare l'annuncio in Admin → Ricavi |
+| **Pagina "Pubblicità"** | Mostra spazi e prezzi e raccoglie le richieste | Mettere i prezzi in Admin → Ricavi |
+| **Premium** | Abbonamento senza annunci del sito e con limiti più alti | Aprire Stripe e scegliere il prezzo, quando le persone tornano ogni settimana |
+| **Sostegno volontario** | Link in fondo alle pagine | Aprire una pagina PayPal o Ko-fi e incollare il link |
 
-Cosa dice questa tabella:
-
-- Con pochi visitatori si guadagna poco, qualunque sia il sito.
-- I link affiliati da soli non bastano: **sponsor e Premium pesano di più**.
-- Ogni entrata cresce con le visite. Il tuo lavoro principale è portarne.
+Uno sponsor da 50–100 € al mese vale quanto la pubblicità dello scenario medio.
 
 ## Cosa fare, in ordine
 
-**Prima di pubblicare**
-1. Scegli il nome definitivo e un dominio. Controlla che il marchio sia libero.
-2. Chiedi a un commercialista come inquadrare gli incassi, e a un legale di rivedere privacy e termini.
-3. Pubblica seguendo [DEPLOY.md](DEPLOY.md).
-
-**Primo mese: trovare il pubblico**
-1. Cura a mano le 50 schede più cercate: trama in italiano, link giusti, verifica che la piattaforma abbia davvero il titolo in Italia. Quei link arrivano da Wikidata e **la disponibilità italiana non è controllata**.
-2. Pubblica ogni settimana un contenuto breve "cosa esce questa settimana" partendo dal calendario, su TikTok, Instagram o Reddit.
-3. Parla con 10 appassionati, guardali usare il sito e correggi quello che li blocca. Nel video è il ciclo di feedback.
-
-**Secondo mese: primi incassi**
-1. Iscriviti ai programmi affiliati e inserisci i link.
-2. In Admin → Ricavi guarda "Clic non ancora affiliati": ti dice a quale programma iscriverti dopo.
-3. Proponi uno spazio a 5 fumetterie o fiere, mostrando visite e clic reali.
-
-**Dal terzo mese: Premium**
-1. Attivalo solo se le persone tornano da sole.
-2. Parti con un prezzo basso, in prova con le chiavi di test di Stripe.
-
-**Più avanti: video tuoi.** Il video cita l'esempio di uno "Spotify dei video fitness" a 10 dollari al mese: una nicchia, con contenuti propri. Per te vuol dire contenuti originali, corsi di disegno o giapponese, oppure corti di autori indipendenti che ti danno il permesso scritto. Il player, le licenze e il blocco Premium sono già pronti.
-
-## Entrate da aggiungere dopo la pubblicazione
-
-- **Google AdSense** in home, catalogo e community, mai dove si guardano gli episodi. Si può chiedere solo con il sito online, e Google può rifiutarlo. In Europa serve un banner per il consenso certificato, che oggi il sito non ha perché non usa cookie pubblicitari.
-- **Canale YouTube e TikTok tuoi**, con classifiche e consigli fatti da te. Quella pubblicità la incassi tu e porta visite al sito. Non ripubblicare spezzoni degli episodi.
-- **Prodotti tuoi**: magliette o stampe con grafica originale, mai con personaggi altrui.
+1. Pubblica seguendo [DEPLOY.md](DEPLOY.md). Prima chiedi a un commercialista come inquadrare gli incassi e a un legale di rivedere privacy e termini.
+2. Pubblica ogni settimana un testo originale e un video breve su TikTok, Instagram o YouTube: "gli anime da vedere gratis e legalmente questa settimana". Non ripubblicare spezzoni degli episodi.
+3. Con 20–30 testi originali online, chiedi AdSense.
+4. Quando hai qualche migliaio di visite, proponi uno spazio a 5 negozi o fiere.
 
 ## Avere serie intere tue
 
@@ -88,7 +93,7 @@ Scaricare gli episodi e caricarli nel cloud non dà il diritto di trasmetterli. 
 
 ## Cosa non fare
 
-- **Niente video pirata.** Oltre a essere illegale, ti farebbe perdere account affiliati, pagamenti e dominio.
+- **Niente video pirata.** Oltre a essere illegale, ti farebbe perdere AdSense, pagamenti e dominio.
 - Niente promesse tipo "tutti gli anime in Premium".
 - Niente budget pubblicitario finché non sai quanto rende un visitatore.
 - Non comprare codice clonato: lo sconsiglia anche il video.

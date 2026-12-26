@@ -14,8 +14,10 @@ export default defineConfig({
   use: { baseURL: url, locale: "it-IT", timezoneId: "Europe/Rome", trace: "retain-on-failure", launchOptions: { ...launchOptions, args: ["--autoplay-policy=no-user-gesture-required"] } },
   webServer: { command: "npx tsx tests/e2e/prepare.ts && node scripts/start.mjs", url: `${url}/api/stato`, env, timeout: 120_000, stdout: "pipe", reuseExistingServer: false },
   projects: [
-    { name: "computer", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } }, testIgnore: /mobile/ },
+    // Prima di tutti: cerca parole italiane nelle pagine inglesi, quindi servono i soli dati iniziali.
+    { name: "inglese", use: { ...devices["Desktop Chrome"] }, testMatch: /english/ },
+    { name: "computer", use: { ...devices["Desktop Chrome"], viewport: { width: 1440, height: 900 } }, testIgnore: /mobile|english/, dependencies: ["inglese"] },
     // Misure, tocco e user agent di iPhone 14 sul motore Chromium: Safari vero va provato su un dispositivo.
-    { name: "iphone", use: { ...devices["iPhone 14"], defaultBrowserType: "chromium" }, testMatch: /mobile/ },
+    { name: "iphone", use: { ...devices["iPhone 14"], defaultBrowserType: "chromium" }, testMatch: /mobile/, dependencies: ["inglese"] },
   ],
 });

@@ -36,7 +36,7 @@ Browser ── proxy.ts (CSP con nonce, intestazioni) ── Next.js
 - **Persone:** users, sessions, profiles, user_preferences, list_entries, custom_lists, watch_progress, watch_history, ratings
 - **Community:** reviews, comments, discussions, follows, notifications, parties, reports
 - **Gestione:** home_sections, banners, settings, audit_log, copyright_claims, analytics_daily
-- **Ricavi:** subscriptions, billing_events, partners, sponsors
+- **Ricavi:** subscriptions, billing_events, sponsors
 
 ## Rotte JSON
 

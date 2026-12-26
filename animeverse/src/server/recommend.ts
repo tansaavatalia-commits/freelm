@@ -84,7 +84,7 @@ export const tasteProfile = (actor: Actor) => withActor(actor, async (tx): Promi
   const liked = "from anime a join (select anime_id from list_entries where user_id=app.uid() and coalesce(status::text,'')<>'DROPPED' union select anime_id from ratings where user_id=app.uid() and score>=6) m on m.anime_id=a.id";
   return {
     totals, ...t, streak: streak(days),
-    genres: await tx.many(`select g.name,count(*)::int weight ${liked} join anime_genres x on x.anime_id=a.id join genres g on g.id=x.genre_id group by g.id order by 2 desc,1 limit 8`),
+    genres: await tx.many(`select g.name,count(*)::int weight ${liked} join anime_genres x on x.anime_id=a.id join genres g on g.id=x.genre_id group by g.id,g.name order by 2 desc,1 limit 8`),
     decades: await tx.many(`select (a.year/10*10)::int decade,count(*)::int n ${liked} where a.year is not null group by 1 order by 1`),
     studios: await tx.many(`select s.name,count(*)::int n ${liked} join anime_studios x on x.anime_id=a.id join studios s on s.id=x.studio_id group by s.id order by 2 desc,1 limit 5`),
     months: await tx.many("select to_char(date_trunc('month',day),'YYYY-MM') as month,(sum(seconds)/60)::int minutes from watch_history where user_id=app.uid() and day>current_date-365 group by 1 order by 1"),
