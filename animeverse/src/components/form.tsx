@@ -1,4 +1,5 @@
 "use client";
+import { useTr } from "#i18n";
 import { createContext, startTransition, useActionState, useContext, useEffect, useRef, useTransition, useState, type ReactNode } from "react";
 import { useRouter, usePathname } from "next/navigation";
 import type { ActionState, CallResult } from "@/lib/action-state";
@@ -21,17 +22,17 @@ export function ActionForm({ action, children, className, resetOnOk, onOk }: { a
     </form>
   );
 }
-export function Submit({ children, className = "btn btn-koi", ...rest }: { children: ReactNode; className?: string; name?: string; value?: string }) {
+export function Submit({ children, className = "btn btn-koi", ...rest }: { children: ReactNode; className?: string; name?: string; value?: string }) { const tr = useTr();
   const pending = useContext(Pending);
-  return <button type="submit" disabled={pending} aria-busy={pending} className={className} {...rest}>{pending ? "Un attimo…" : children}</button>;
+  return <button type="submit" disabled={pending} aria-busy={pending} className={className} {...rest}>{pending ? tr("Un attimo…") : children}</button>;
 }
 /** Esegue un'azione da pulsante. Senza accesso porta alla pagina di login e poi torna qui. */
 export function useCall() {
-  const [pending, start] = useTransition(), [error, setError] = useState<string>(), router = useRouter(), path = usePathname();
+  const tr = useTr(), [pending, start] = useTransition(), [error, setError] = useState<string>(), router = useRouter(), path = usePathname();
   const run = <T,>(fn: () => Promise<CallResult<T>>, ok?: (data: T) => void) => start(async () => {
     setError(undefined);
     const r = await fn();
-    if (r?.error === "Accedi per continuare.") router.push(`/accedi?next=${encodeURIComponent(path)}`);
+    if (r?.error === tr("Accedi per continuare.")) router.push(`/accedi?next=${encodeURIComponent(path)}`);
     else if (r?.error !== undefined) setError(r.error);
     else ok?.(r?.data as T);
   });

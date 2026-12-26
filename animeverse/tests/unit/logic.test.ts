@@ -1,12 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { mergeIntent, parseIntent, intentSchema } from "@/server/ai/intent";
 import { cosine, rank, similarity, streak, type Features } from "@/server/recommend";
-import { fill, partnerFor, type Partner } from "@/server/revenue";
 import { isCompleted } from "@/server/library";
 import { livePosition, partyCode } from "@/server/party";
 import { spamReason } from "@/server/community";
 import { popularity, tidy } from "@/server/importers/wikidata";
 import { clip, localPath, seasonOf, slugify } from "@/lib/text";
+import { makeTr } from "@/i18n/core";
+import enClient from "@/i18n/en-client.json";
+import enServer from "@/i18n/en.json";
+import { readable } from "@/server/importers/english";
 import { publicError, AppError } from "@/server/errors";
 
 describe("ricerca conversazionale a regole", () => {
@@ -68,17 +71,29 @@ describe("consigli", () => {
   });
 });
 
-describe("ricavi", () => {
-  const p = (x: Partial<Partner>): Partner => ({ id: 1, name: "P", kind: "STREAMING", label: "", host: "crunchyroll.com", url_template: "", position: 0, is_active: true, ...x });
-  it("riconosce il partner dal dominio vero, non da uno simile", () => {
-    expect(partnerFor("https://www.crunchyroll.com/series/X", [p({})])?.name).toBe("P");
-    expect(partnerFor("https://notcrunchyroll.com/x", [p({})])).toBeUndefined();
-    expect(partnerFor("https://crunchyroll.com.evil.example/x", [p({})])).toBeUndefined();
-    expect(partnerFor("https://crunchyroll.com/x", [p({ kind: "SHOP" })])).toBeUndefined();
+describe("due lingue", () => {
+  const en = makeTr("en", { "Salvato.": "Saved.", "{0} episodi": "{0} episodes", "{0}: è uscito l'episodio {1}": "{0}: episode {1} is out", "Hai raggiunto il limite di {0} liste{1}.": "You've reached the limit of {0} lists{1}." }), it_ = makeTr("it", {});
+  it("traduce i testi, riempie i valori e lascia intatto ciò che non conosce", () => {
+    expect(en("Salvato.")).toBe("Saved."); expect(en("{0} episodi", 12)).toBe("12 episodes"); expect(en("Naruto")).toBe("Naruto");
+    expect(it_("{0} episodi", 12)).toBe("12 episodi"); expect(en.lang).toBe("en");
   });
-  it("codifica il valore dentro il link del partner", () => {
-    expect(fill("https://t.example/c?u={url}", "url", "https://a.it/?x=1&y=2")).toBe("https://t.example/c?u=https%3A%2F%2Fa.it%2F%3Fx%3D1%26y%3D2");
-    expect(fill("https://s.example/?k={title}&tag=me", "title", "K-On! & co")).toBe("https://s.example/?k=K-On!%20%26%20co&tag=me");
+  it("riconosce anche i messaggi già composti, con caratteri speciali nei titoli", () => {
+    expect(en("Re:Zero (TV): è uscito l'episodio 3")).toBe("Re:Zero (TV): episode 3 is out");
+    expect(en("Hai raggiunto il limite di 5 liste.")).toBe("You've reached the limit of 5 lists.");
+  });
+  it("ogni traduzione usa gli stessi valori dell'originale", () => {
+    const holes = (x: string) => [...new Set(x.match(/\{\d\}/g))].sort().join();
+    for (const [k, v] of Object.entries<string>({ ...enClient, ...enServer })) { expect(v.trim(), k).not.toBe(""); expect(holes(v), k).toBe(holes(k)); }
+  });
+  it("le trame inglesi restano leggibili", () => {
+    expect(readable("Gachiakuta ( gah-chee-AHK-tah) (Japanese: ガチアクタ; rgh. 'Legit Trash') is a manga (2022) by Kei Urana.")).toBe("Gachiakuta is a manga (2022) by Kei Urana.");
+    expect(readable("My Dress-Up Darling (Japanese: その着せ替え人形（ビスク・ドール）は恋をする, Hepburn: Sono (x) Koi) is good.")).toBe("My Dress-Up Darling is good.");
+  });
+  it("capisce le richieste in inglese", () => {
+    const i = parseIntent("An anime like Solo Leveling, with great fights and at least 24 episodes");
+    expect(i).toMatchObject({ similarTo: "Solo Leveling", genres: ["azione"], minEpisodes: 24 });
+    expect(parseIntent("a funny school show without harem from the 90s")).toMatchObject({ genres: expect.arrayContaining(["commedia", "scolastico"]), exclude: ["harem"], yearFrom: 1990, yearTo: 1999 });
+    expect(parseIntent("I would like a short scary movie I can watch now")).toMatchObject({ similarTo: null, genres: ["horror"], format: "MOVIE", watchable: true });
   });
 });
 

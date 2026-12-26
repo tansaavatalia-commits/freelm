@@ -1,26 +1,5 @@
 import { expect, login, register, test } from "./helpers";
 
-test("ricavi: partner affiliato, pulsante nella scheda, clic contato", async ({ page, browser }) => {
-  await login(page, "admin@example.com", "prova-1234-admin", "/admin/ricavi");
-  const box = page.locator("form").filter({ has: page.getByLabel("Link con il tuo codice") }).first();
-  if (!(await box.isVisible())) await page.getByText("Aggiungi un partner").click();
-  await box.getByLabel("Nome", { exact: true }).fill("Rete di prova");
-  await box.getByLabel("Dominio (solo piattaforme)").fill("piattaforma.example");
-  await box.getByLabel("Link con il tuo codice").fill("https://rete.example/c?mio=codice&u={url}");
-  await box.getByRole("button", { name: "Salva" }).click();
-  await expect(page.locator("main").getByText("Rete di prova").first()).toBeVisible();
-  // la cache pubblica si svuota subito nel processo che salva
-  const ctx = await browser.newContext(), guest = await ctx.newPage();
-  await guest.goto("/anime/serie-di-prova-5");
-  await expect(guest.getByText(/link affiliat/i).first()).toBeVisible();
-  const link = guest.locator("a[href^='/vai/piattaforma/']").first();
-  expect(await link.getAttribute("rel")).toContain("sponsored");
-  const r = await guest.request.get((await link.getAttribute("href"))!, { maxRedirects: 0, headers: { "user-agent": "Mozilla/5.0 (Windows NT 10.0) Chrome/140 Safari/537.36" } });
-  expect(r.headers().location).toBe(`https://rete.example/c?mio=codice&u=${encodeURIComponent("https://www.piattaforma.example/serie/5")}`);
-  await ctx.close();
-  await expect(async () => { await page.reload(); await expect(page.getByText("Clic affiliati, 30 giorni").locator("..")).toContainText(/[1-9]/, { timeout: 500 }); }).toPass();
-});
-
 test("catalogo: nuovo titolo, visibile solo se pubblicato", async ({ page, browser }) => {
   await login(page, "admin@example.com", "prova-1234-admin", "/admin/catalogo/nuovo");
   const title = `Titolo redazione ${Date.now()}`;

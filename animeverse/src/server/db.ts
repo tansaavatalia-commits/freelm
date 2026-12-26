@@ -1,4 +1,5 @@
 import pg from "pg";
+import { langOrRaw } from "@/i18n/server";
 import { env } from "./env";
 
 pg.types.setTypeParser(20, Number);            // bigint → number (i nostri id restano < 2^53)
@@ -33,11 +34,12 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 async function transaction<T>(who: { id: string; role: string } | null, fn: (tx: Tx) => Promise<T>): Promise<T> {
   const id = who?.id ?? "", role = who?.role ?? "anon";
   if ((id && !UUID.test(id)) || !/^[a-z]+$/.test(role)) throw new Error("attore non valido");
+  const names = (await langOrRaw()) === "en" ? "en,public" : "public"; // in inglese le stesse query leggono le viste tradotte
   const client = await pool().connect();
   let broken = false;
   try {
     // Valori validati sopra: un solo round-trip per aprire la transazione con identità e ruolo limitato.
-    await client.query(`begin; set local role animeverse_app; set local app.user_id = '${id}'; set local app.role = '${role}'`);
+    await client.query(`begin; set local role animeverse_app; set local app.user_id = '${id}'; set local app.role = '${role}'; set local search_path = ${names}`);
     const out = await fn(new Tx(client));
     await client.query("commit");
     return out;

@@ -9,7 +9,7 @@ update genres g set name_en=x.n from (values ('azione','Action'),('avventura','A
   ('horror','Horror'),('thriller','Thriller'),('psicologico','Psychological'),('soprannaturale','Supernatural'),('scolastico','School'),('slice-of-life','Slice of life'),('mecha','Mecha'),('isekai','Isekai'),('sport','Sports'),
   ('musica','Music'),('storico','Historical'),('maho-shojo','Magical girl'),('dark-fantasy','Dark fantasy'),('post-apocalittico','Post-apocalyptic'),('cyberpunk','Cyberpunk'),('vampiri','Vampires'),('viaggi-nel-tempo','Time travel'),
   ('formazione','Coming of age'),('harem','Harem'),('ecchi','Ecchi'),('boys-love','Boys'' love'),('yuri','Yuri'),('famiglia','Family'),('militare','Military')) x(s,n) where g.slug=x.s;
-update home_sections h set title_en=x.n from (values ('continue','Continue watching'),('watchable','Popular right now'),('watch_full','Complete series, first to last episode'),('watch_ita','Dubbed or subtitled in Italian'),
+update home_sections h set title_en=x.n from (values ('continue','Continue watching'),('watchable','Popular right now'),('watch_full','Complete series, first to last episode'),('watch_ita','Dubbed in English'),
   ('watch_new','New in 2025 and 2026'),('for_you','Picked for you'),('my_list','My list'),('recent_episodes','Just aired in Japan'),('weekly','This week''s ranking'),('season','This season''s anime'),
   ('popular','All-time favourites'),('latest','Latest releases'),('upcoming','Coming soon'),('community','From the community'),('featured','Featured')) x(k,n) where h.key=x.k;
 

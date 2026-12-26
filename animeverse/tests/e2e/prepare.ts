@@ -11,7 +11,7 @@ import { applyOfficial, manifest } from "@/server/importers/official";
 const url = process.env.DATABASE_URL ?? "";
 if (!/\/[^/?]+_e2e(\?|$)/.test(url)) throw new Error("Il database end-to-end deve finire in _e2e.");
 const c = new pg.Client({ connectionString: url });
-await c.connect(); await c.query("drop schema if exists app cascade; drop schema public cascade; create schema public"); await c.end();
+await c.connect(); await c.query("drop schema if exists en cascade; drop schema if exists app cascade; drop schema public cascade; create schema public"); await c.end();
 await migrate(url, () => {});
 await seed();
 execFileSync("npx", ["tsx", "scripts/demo-media.ts", "--only=test"], { stdio: "inherit" });

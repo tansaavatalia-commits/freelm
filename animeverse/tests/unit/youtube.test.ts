@@ -1,3 +1,4 @@
+import { makeTr } from "@/i18n/core";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { youtubeId, youtubeUrl } from "@/lib/youtube";
 import { oembed, sameChannel } from "@/server/youtube";
@@ -5,6 +6,7 @@ import { captions, pickVersion, versionName } from "@/components/youtube-player"
 
 afterEach(() => vi.unstubAllGlobals());
 const v = (audio: string, subs: string[] = []) => ({ id: 1, video: "aaaaaaaaaaa", start: 0, end: null, audio: [audio], subs, channel: "C", channelUrl: null });
+const it_ = makeTr("it", {});
 describe("YouTube", () => {
   it("riconosce gli indirizzi veri e rifiuta gli altri", () => {
     for (const u of ["D261aPLKOuk", "https://www.youtube.com/watch?v=D261aPLKOuk&t=3s", "https://www.youtube.com/watch?list=x&v=D261aPLKOuk", "https://youtu.be/D261aPLKOuk?si=x", "https://www.youtube-nocookie.com/embed/D261aPLKOuk"]) expect(youtubeId(u), u).toBe("D261aPLKOuk");
@@ -25,8 +27,8 @@ describe("YouTube", () => {
     const world = [v("it"), v("ja", ["it"]), v("en"), v("ja", ["en"]), v("ja", ["fr"])];
     expect([pickVersion(world, "ja", "en"), pickVersion(world, "ja", "fr"), pickVersion(world, "ja", "ko"), pickVersion(world.slice(1, 3), "ja", "en")]).toEqual([3, 4, 3, 1]);
     expect([captions(vs[1]!, "it"), captions(vs[1]!, "ko"), captions(vs[0]!, "it"), captions(vs[1]!, "off")]).toEqual(["it", "en", null, null]);
-    expect(vs.map((x) => versionName(x))).toEqual(["Doppiato in italiano", "Sottotitoli in italiano", "Doppiato in inglese"]);
-    expect(versionName(v("ja", ["en"]))).toBe("Giapponese, sottotitoli in inglese");
-    expect(versionName(v("ja", ["it", "en"]), "en")).toBe("Giapponese, sottotitoli in inglese");
+    expect(vs.map((x) => versionName(it_, x))).toEqual(["Doppiato in italiano", "Sottotitoli in italiano", "Doppiato in inglese"]);
+    expect(versionName(it_, v("ja", ["en"]))).toBe("Giapponese, sottotitoli in inglese");
+    expect(versionName(it_, v("ja", ["it", "en"]), "en")).toBe("Giapponese, sottotitoli in inglese");
   });
 });

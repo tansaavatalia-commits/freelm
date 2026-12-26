@@ -46,7 +46,7 @@ describe("Row Level Security", () => {
     for (const v of [u, m]) expect(await withActor(v, (tx) => tx.run("update anime set title='X' where id=$1", [t.id]))).toBe(0);
     expect(await withActor(null, (tx) => tx.one("select id from anime where id=$1", [t.id]))).toBeNull();
     expect(await withActor(e, (tx) => tx.run("update anime set title='X' where id=$1", [t.id]))).toBe(1);
-    expect(await withActor(e, (tx) => tx.run("insert into partners (name,kind,label,url_template) values ('P','SHOP','x','https://x.it/{title}')").catch((x) => x.code))).toBe("42501");
+    expect(await withActor(e, (tx) => tx.run("insert into sponsors (name,title,url,placement) values ('P','x','https://x.it','HOME')").catch((x) => x.code))).toBe("42501");
   });
   it("il registro delle azioni non si cancella", async () => {
     const a = await user({ role: "admin" });

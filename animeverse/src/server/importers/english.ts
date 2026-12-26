@@ -8,6 +8,9 @@ import { seriesTitle, sparql, tidy, qid, SOURCES } from "./wikidata";
 const plain = (s: string) => seriesTitle(s.replace(/ \((?:[^)]*(?:anime|TV series|film|OVA|series|manga|franchise|video game)[^)]*)\)$/i, "").trim());
 const LATIN = /^[\p{Script=Latin}\p{N}\p{P}\p{S}\s]+$/u;
 
+/** Toglie dalle trame le parentesi con pronuncia e titolo in giapponese: il titolo originale è già nella scheda. */
+export const readable = (s: string) => s.replace(/\s*\((?=(?:[^()]|\([^()]*\))*(?:[ぁ-んァ-ヶ一-龯]|Japanese:|Hepburn:|lit\. |rgh\. ))(?:[^()]|\([^()]*\))*\)/g, "").replace(/\s*\( [^()]*\)/g, "").replace(/ +([,.;])/g, "$1").trim();
+
 async function intros(titles: string[], each: (m: Map<string, string>) => Promise<void>) {
   for (const g of chunk(titles, 20)) {
     const q = new URLSearchParams({ action: "query", format: "json", formatversion: "2", prop: "extracts", exintro: "1", explaintext: "1", exlimit: "20", redirects: "1", titles: g.join("|"), maxlag: "5" });
@@ -16,7 +19,7 @@ async function intros(titles: string[], each: (m: Map<string, string>) => Promis
     for (const n of d?.query?.normalized ?? []) link(n.to, n.from);
     for (const r of d?.query?.redirects ?? []) for (const f of back.get(r.from) ?? [r.from]) link(r.to, f);
     const out = new Map<string, string>();
-    for (const p of d?.query?.pages ?? []) if (p.extract && p.extract.length > 80) for (const t of back.get(p.title) ?? [p.title]) out.set(t, clip(tidy(p.extract), 1100));
+    for (const p of d?.query?.pages ?? []) if (p.extract && p.extract.length > 80) for (const t of back.get(p.title) ?? [p.title]) out.set(t, clip(readable(tidy(p.extract)), 1100));
     await each(out);
   }
 }
@@ -48,6 +51,7 @@ export async function importEnglish({ log = console.log } = {}) {
   await intros([...want.keys()], (m) => withSystem(async (tx) => { for (const [w, text] of m) for (const t of want.get(w) ?? [])
     plots += await tx.run("update anime set description_en=$2,description_en_credit=$3,description_en_url=$4 where id=$1 and description_en is null", [t.id, text, t.own ? "Wikipedia, CC BY-SA 4.0" : "Wikipedia, CC BY-SA 4.0 (article on the original work)", `https://en.wikipedia.org/wiki/${encodeURIComponent(w.replace(/ /g, "_"))}`]); }));
   await withSystem((tx) => tx.run("update anime set description_en=description,description_en_credit=replace(description_credit,' (in inglese)',''),description_en_url=description_url where description_en is null and description_credit like '%in inglese%'"));
+  await withSystem(async (tx) => { for (const a of await tx.many<{ id: number; d: string }>("select id,description_en d from anime where description_en ~ '\\(( |[^)]*([ぁ-んァ-ヶ一-龯]|Japanese:|Hepburn:))'")) { const d = readable(a.d); if (d !== a.d) await tx.run("update anime set description_en=$2 where id=$1", [a.id, d]); } });
   log(`Trame in inglese: ${plots} su ${todo.length}`);
 }
 /** Indirizzi in inglese: solo dove cambiano davvero e senza scontrarsi con altri. */

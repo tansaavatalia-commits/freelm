@@ -4,6 +4,12 @@
   "private": true,
   "description": "ANIMENITROX — piattaforma anime: catalogo, streaming autorizzato e community",
   "type": "module",
+  "imports": {
+    "#i18n": {
+      "react-server": "./src/i18n/server.ts",
+      "default": "./src/i18n/client.tsx"
+    }
+  },
   "engines": {
     "node": ">=22"
   },
@@ -26,7 +32,8 @@
     "user:role": "tsx --env-file-if-exists=.env scripts/set-role.ts",
     "media:demo": "tsx --env-file-if-exists=.env scripts/demo-media.ts",
     "notify": "tsx --env-file-if-exists=.env scripts/notify.ts",
-    "maintenance": "tsx --env-file-if-exists=.env scripts/maintenance.ts"
+    "maintenance": "tsx --env-file-if-exists=.env scripts/maintenance.ts",
+    "i18n": "node scripts/i18n.mjs --elenco"
   },
   "dependencies": {
     "@fontsource-variable/instrument-sans": "^6.0.0",

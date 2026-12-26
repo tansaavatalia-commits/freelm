@@ -150,13 +150,6 @@ export const saveBanner = formAction(z.object({ slug: z.string().trim().min(1, "
 export const setBanner = callAction(z.object({ id: rowId, op: z.enum(["on", "off", "delete"]) }), async (d) => { await staff(["editor"], `home.banner.${d.op}`, `banner ${d.id}`, async (tx) => must(await tx.run(d.op === "delete" ? "delete from banners where id=$1" : `update banners set is_active=${d.op === "on"} where id=$1`, [d.id]))); });
 
 // ── Ricavi ──
-export const savePartner = formAction(z.object({ id: optId, name: z.string().trim().min(1, "Scrivi il nome.").max(60), kind: z.enum(["STREAMING", "SHOP"]), label: text(80), host: text(100).transform((h) => h.toLowerCase().replace(/^https?:\/\//, "").replace(/^www\./, "").replace(/\/.*$/, "")), template: https, position: num(0, 999), active: on })
-  .refine((d) => d.kind === "SHOP" ? d.template.includes("{title}") : d.template.includes("{url}"), "Il link deve contenere {title} per i negozi o {url} per le piattaforme.").refine((d) => d.kind === "SHOP" || /^[a-z0-9.-]+\.[a-z]{2,}$/.test(d.host), "Indica il dominio della piattaforma, per esempio crunchyroll.com."), async (d) => {
-  const vals = [d.name, d.kind, d.label, d.kind === "SHOP" ? "" : d.host, d.template, d.position ?? 0, d.active];
-  await staff(["admin"], "partner.salva", d.name, async (tx) => d.id ? must(await tx.run("update partners set name=$1,kind=$2,label=$3,host=$4,url_template=$5,position=$6,is_active=$7 where id=$8", [...vals, d.id])) : void (await tx.run("insert into partners (name,kind,label,host,url_template,position,is_active) values ($1,$2,$3,$4,$5,$6,$7)", vals)));
-  return "Partner salvato.";
-});
-export const deletePartner = callAction(z.object({ id: rowId }), async (d) => { await staff(["admin"], "partner.elimina", `partner ${d.id}`, async (tx) => must(await tx.run("delete from partners where id=$1", [d.id]))); });
 export const saveSponsor = formAction(z.object({ name: z.string().trim().min(1, "Scrivi il nome dello sponsor.").max(80), title: z.string().trim().min(1, "Scrivi il titolo.").max(90), body: text(200), url: https, placement: z.enum(["HOME", "ANIME"]), starts: day, ends: day, image: z.instanceof(File).optional() }), async (d) => {
   await mustRole("admin");
   const img = d.image?.size ? await saveImage(d.image, { width: 960, height: 540 }) : null;

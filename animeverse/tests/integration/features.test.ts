@@ -7,7 +7,7 @@ import { anime, reload, user } from "./helpers";
 import { clearHistory, getEntry, getList, history, LIST_LIMIT, saveList, saveProgress, setFavorite, setScore, setStatus, toggleListItem } from "@/server/library";
 import { addComment, commentsFor, createDiscussion, createRequest, deleteOwn, getProfile, notifications, report, reviewsFor, saveReview, setFollow, voteReview } from "@/server/community";
 import { controlParty, createParty, endParty, joinParty, partyState, sendPartyMessage, subscribe } from "@/server/party";
-import { destination, offersFor, requestAd, sponsorFor } from "@/server/revenue";
+import { destination, adFor, requestAd, sponsorFor } from "@/server/revenue";
 import { clearFeatures, forUser, tasteProfile } from "@/server/recommend";
 import { filterSchema, searchCatalog, suggest } from "@/server/catalog";
 import { ask, summarize } from "@/server/ai/assistant";
@@ -174,22 +174,20 @@ describe("ricavi", () => {
     await withSystem(async (tx) => { await tx.run("update ad_requests set created_at=now()-interval '13 months' where business=$1", [business]); await tx.run("select app.cleanup()"); });
     expect(await count(admin)).toBe(0);
   });
-  it("link affiliato, negozio, sponsor nascosto a Premium", async () => {
+  it("clic in uscita, annunci e sponsor nascosti a Premium", async () => {
     const [admin, free, premium] = await Promise.all([user({ role: "admin" }), user(), user({ premium: true })]), t = await anime([], { title: "Alfa & Beta" });
     const link = await withSystem((tx) => tx.one<{ id: number }>("insert into official_links (anime_id,platform,url) values ($1,'Piattaforma','https://www.piattaforma.example/s/1') returning id", [t.id]));
-    expect(await destination("piattaforma", link!.id, "")).toEqual({ url: "https://www.piattaforma.example/s/1", metric: "platform_click", key: "Piattaforma" });
-    const ids = await withActor(admin, async (tx) => {
-      await tx.run("insert into partners (name,kind,host,url_template,is_active) values ('Rete','STREAMING','piattaforma.example','https://rete.example/c?u={url}',true)");
+    expect(await destination("piattaforma", link!.id)).toEqual({ url: "https://www.piattaforma.example/s/1", metric: "platform_click", key: "Piattaforma" });
+    await withActor(admin, async (tx) => {
       await tx.run("insert into sponsors (name,title,url,placement,is_active,ends_at) values ('Vecchio','Scaduto','https://x.example','HOME',true,now()-interval '1 day')");
-      return { shop: (await tx.one<{ id: number }>("insert into partners (name,kind,label,url_template,is_active) values ('Negozio','SHOP','Manga','https://shop.example/?k={title}&tag=me',true) returning id"))!.id,
-        sponsor: (await tx.one<{ id: number }>("insert into sponsors (name,title,url,placement,is_active) values ('Fiera','Vieni','https://fiera.example/','HOME',true) returning id"))!.id };
+      await tx.run("insert into sponsors (name,title,url,placement,is_active) values ('Fiera','Vieni','https://fiera.example/','HOME',true)");
     });
     forget();
-    expect(await destination("piattaforma", link!.id, "")).toEqual({ url: "https://rete.example/c?u=https%3A%2F%2Fwww.piattaforma.example%2Fs%2F1", metric: "affiliate_click", key: "Rete" });
-    expect((await destination("negozio", ids.shop, t.slug))?.url).toBe("https://shop.example/?k=Alfa%20%26%20Beta&tag=me");
-    expect(await destination("altro", 1, "")).toBeNull();
-    const links = [{ url: "https://altro.example" }, { url: "https://www.piattaforma.example/s/1" }], o = await offersFor(links);
-    expect(links[0]!.url).toContain("piattaforma"); expect(o.affiliated.size).toBe(1); expect(o.shops.map((s) => s.name)).toEqual(["Negozio"]);
+    expect(adFor(free)).toBeNull();
+    Object.assign(process.env, { ADSENSE_CLIENT: "ca-pub-1234567890123456", ADSENSE_SLOT: "42" }); resetEnv();
+    expect([adFor(null), adFor(free)?.slot, adFor(premium)]).toEqual([{ client: "ca-pub-1234567890123456", slot: "42" }, "42", null]);
+    process.env.ADSENSE_CLIENT = ""; resetEnv();
+    expect(await destination("altro", 1)).toBeNull();
     expect((await sponsorFor(free, "HOME"))?.name).toBe("Fiera");
     expect(await sponsorFor(premium, "HOME")).toBeNull();
     expect(await sponsorFor(null, "ANIME")).toBeNull();

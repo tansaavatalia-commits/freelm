@@ -28,7 +28,7 @@ export const savePreferences = formAction(z.object({ audio: lang, subtitles: lan
   await withActor(v, (tx) => tx.run("update user_preferences set audio_lang=$1,subtitle_lang=$2,autoplay_next=$3,auto_skip_intro=$4,record_history=$5,updated_at=now() where user_id=$6", [d.audio, d.subtitles, d.autoplay, d.autoSkip, d.history, v.id]));
   return "Preferenze salvate.";
 });
-export const deleteAccount = formAction(z.object({ password: z.string().min(1, "Inserisci la password."), confirm: z.literal("ELIMINA", "Scrivi ELIMINA per confermare.") }), async (d) => {
+export const deleteAccount = formAction(z.object({ password: z.string().min(1, "Inserisci la password."), confirm: z.enum(["ELIMINA", "DELETE"], "Scrivi ELIMINA per confermare.") }), async (d) => {
   const v = await mustViewer();
   await rateLimit(`pwd:${v.id}`, 6, 900);
   await checkCredentials(v.email, d.password);

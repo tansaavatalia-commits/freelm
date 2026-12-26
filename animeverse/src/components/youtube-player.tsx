@@ -1,7 +1,9 @@
 "use client";
+import { useTr } from "#i18n";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react";
+import type { Tr } from "@/i18n/core";
 import type { YtVersion } from "@/server/playback";
 import { clock, langName } from "@/lib/labels";
 import { youtubeUrl } from "@/lib/youtube";
@@ -23,10 +25,10 @@ const store = { get: (k: string) => { try { return localStorage.getItem(k); } ca
 const PLAYING = 1, ENDED = 0;
 const WHY: Record<number, string> = { 100: "Il titolare ha tolto questo video da YouTube.", 101: "Questo video non è disponibile nel tuo Paese, oppure il titolare ha scelto di mostrarlo solo su YouTube.", 5: "Il player di YouTube si è fermato. Riprova: di solito basta.", 0: "YouTube non risponde. Controlla la connessione, o se un'estensione del browser lo blocca." };
 
-export const versionName = (v: YtVersion, subs = "it") => {
-  if (v.audio[0] !== "ja") return `Doppiato in ${langName(v.audio[0] ?? "und").toLowerCase()}`;
-  const s = v.subs.includes(subs) ? subs : v.subs.includes("it") ? "it" : v.subs[0];
-  return !s ? "Giapponese" : s === "it" ? "Sottotitoli in italiano" : `Giapponese, sottotitoli in ${langName(s).toLowerCase()}`;
+export const versionName = (tr: Tr, v: YtVersion, subs: string = tr.lang) => {
+  if (v.audio[0] !== "ja") return tr("Doppiato in {0}", langName(v.audio[0] ?? "und", tr.lang).toLowerCase());
+  const s = v.subs.includes(subs) ? subs : v.subs.includes(tr.lang) ? tr.lang : v.subs[0];
+  return !s ? tr("Giapponese") : s === "it" ? tr("Sottotitoli in italiano") : tr("Giapponese, sottotitoli in {0}", langName(s, tr.lang).toLowerCase());
 };
 /** La versione più adatta: prima l'audio scelto, poi i sottotitoli, poi quella capita da più persone (giapponese con sottotitoli in inglese), poi l'ordine della redazione. */
 export const pickVersion = (vs: YtVersion[], audio: string, subs: string) => {
@@ -38,7 +40,7 @@ const versionKey = (v: YtVersion) => `${v.audio[0] ?? "ja"}|${v.subs[0] ?? ""}`;
 export const captions = (v: YtVersion, subs: string) => subs === "off" || v.audio[0] === subs ? null : v.subs.includes(subs) ? subs : v.audio[0] === "ja" && v.subs.includes("en") ? "en" : null;
 type Props = { episodeId: number; versions: YtVersion[]; title: string; subtitle: string; art: string; startAt: number; signedIn: boolean; lang: string; prefs: { audio: string; subtitles: string; autoplay: boolean }; prevHref: string | null; nextHref: string | null };
 
-export function YouTubePlayer(p: Props) {
+export function YouTubePlayer(p: Props) { const tr = useTr();
   const { episodeId, signedIn } = p, router = useRouter(), box = useRef<HTMLDivElement>(null), yt = useRef<Yt | null>(null);
   const [at, setAt] = useState(() => pickVersion(p.versions, p.prefs.audio, p.prefs.subtitles)), v = p.versions[at]!, cc = captions(v, p.prefs.subtitles), subs = p.prefs.subtitles;
   const [go, setGo] = useState(false), [ready, setReady] = useState(false), [error, setError] = useState<number | null>(null), [attempt, setAttempt] = useState(0);
@@ -116,28 +118,28 @@ export function YouTubePlayer(p: Props) {
   const choose = (i: number) => { store.set("av:yt-audio", versionKey(p.versions[i]!)); setError(null); setCountdown(null); setAt(i); };
   const out = youtubeUrl(v.video, v.start);
   return (
-    <section aria-label={`Video: ${p.title}, ${p.subtitle}`} data-testid="youtube">
+    <section aria-label={tr("Video: {0}, {1}", p.title, p.subtitle)} data-testid="youtube">
       <div className="relative aspect-video min-h-[200px] w-full overflow-hidden bg-black lg:rounded-lg">
         <div ref={box} className={`absolute inset-0 [&>iframe]:size-full ${error === null && go ? "" : "hidden"}`} />
         {!go && <button type="button" onClick={start} className="group absolute inset-0 grid place-items-center bg-cover bg-center" style={{ backgroundImage: `linear-gradient(rgb(6 20 26/.45),rgb(6 20 26/.75)),url("${p.art}")` }}>
           <span className="flex flex-col items-center gap-4 p-4 text-center"><span className="grid size-20 place-items-center rounded-full bg-koi text-koi-ink transition-transform group-hover:scale-105"><Icon name="play" size={38} /></span>
-            <span className="text-lg font-semibold">{p.startAt > 5 ? `Riprendi da ${clock(p.startAt)}` : "Guarda l'episodio"}</span><span className="max-w-md text-sm text-paper/90">Gratis, dal canale YouTube ufficiale {v.channel}. Avviandolo, YouTube riceve i dati tecnici della tua connessione.</span></span></button>}
-        {go && !ready && error === null && <p role="status" className="absolute inset-0 -z-0 grid place-items-center text-mist">Carico il video…</p>}
-        {error !== null && <div role="alert" data-testid="yt-errore" className="absolute inset-0 grid place-items-center overflow-y-auto p-5 text-center"><div className="max-w-lg"><h2 className="display text-xl sm:text-2xl">Questo video non parte qui</h2><p className="mt-2 text-paper/90">{WHY[error]}</p>
-          <div className="mt-4 flex flex-wrap justify-center gap-2.5">{p.versions.map((x, i) => i !== at && <button key={x.id} type="button" className="btn btn-koi" onClick={() => choose(i)}>{versionName(x, subs)}</button>)}{error < 100 && <button type="button" className="btn btn-koi" onClick={() => { setError(null); setAttempt(attempt + 1); }}>Riprova</button>}<a className="btn btn-ghost" href={out} target="_blank" rel="noopener noreferrer">Apri su YouTube</a>{p.nextHref && <Link className="btn btn-ghost" href={p.nextHref}>Episodio successivo</Link>}</div></div></div>}
+            <span className="text-lg font-semibold">{p.startAt > 5 ? tr("Riprendi da {0}", clock(p.startAt)) : tr("Guarda l'episodio")}</span><span className="max-w-md text-sm text-paper/90">{tr("Gratis, dal canale YouTube ufficiale")} {v.channel}{tr(". Avviandolo, YouTube riceve i dati tecnici della tua connessione.")}</span></span></button>}
+        {go && !ready && error === null && <p role="status" className="absolute inset-0 -z-0 grid place-items-center text-mist">{tr("Carico il video…")}</p>}
+        {error !== null && <div role="alert" data-testid="yt-errore" className="absolute inset-0 grid place-items-center overflow-y-auto p-5 text-center"><div className="max-w-lg"><h2 className="display text-xl sm:text-2xl">{tr("Questo video non parte qui")}</h2><p className="mt-2 text-paper/90">{tr(WHY[error] ?? "")}</p>
+          <div className="mt-4 flex flex-wrap justify-center gap-2.5">{p.versions.map((x, i) => i !== at && <button key={x.id} type="button" className="btn btn-koi" onClick={() => choose(i)}>{versionName(tr, x, subs)}</button>)}{error < 100 && <button type="button" className="btn btn-koi" onClick={() => { setError(null); setAttempt(attempt + 1); }}>{tr("Riprova")}</button>}<a className="btn btn-ghost" href={out} target="_blank" rel="noopener noreferrer">{tr("Apri su YouTube")}</a>{p.nextHref && <Link className="btn btn-ghost" href={p.nextHref}>{tr("Episodio successivo")}</Link>}</div></div></div>}
       </div>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-3 px-4 pt-3 lg:px-0">
-        {p.versions.length > 1 && p.versions.length < 5 && <div role="group" aria-label="Versione" className="flex flex-wrap gap-1.5">{p.versions.map((x, i) => <button key={x.id} type="button" aria-pressed={i === at} onClick={() => choose(i)} className="btn btn-line btn-sm aria-pressed:bg-paper aria-pressed:text-abyss">{versionName(x, subs)}</button>)}</div>}
-        {p.versions.length > 4 && <label className="flex min-w-0 items-center gap-2 text-sm font-medium">Versione<select className="field min-w-0" value={at} onChange={(e) => choose(Number(e.target.value))}>{p.versions.map((x, i) => <option key={x.id} value={i}>{versionName(x, subs)}</option>)}</select></label>}
-        {p.versions.length === 1 && <p className="text-sm font-medium text-mint">{versionName(v, subs)}</p>}
+        {p.versions.length > 1 && p.versions.length < 5 && <div role="group" aria-label={tr("Versione")} className="flex flex-wrap gap-1.5">{p.versions.map((x, i) => <button key={x.id} type="button" aria-pressed={i === at} onClick={() => choose(i)} className="btn btn-line btn-sm aria-pressed:bg-paper aria-pressed:text-abyss">{versionName(tr, x, subs)}</button>)}</div>}
+        {p.versions.length > 4 && <label className="flex min-w-0 items-center gap-2 text-sm font-medium">{tr("Versione")}<select className="field min-w-0" value={at} onChange={(e) => choose(Number(e.target.value))}>{p.versions.map((x, i) => <option key={x.id} value={i}>{versionName(tr, x, subs)}</option>)}</select></label>}
+        {p.versions.length === 1 && <p className="text-sm font-medium text-mint">{versionName(tr, v, subs)}</p>}
         <div className="ml-auto flex items-center gap-2">
-          {p.nextHref && <label className="flex min-h-9 items-center gap-2 text-sm text-mist"><input type="checkbox" className="size-4 accent-koi" checked={autoplay} onChange={(e) => { setAutoplay(e.target.checked); if (!e.target.checked) setCountdown(null); }} />Avvia il successivo</label>}
-          {p.prevHref && <Link href={p.prevHref} className="btn btn-line btn-sm"><Icon name="prev" size={16} />Precedente</Link>}
-          {p.nextHref && <Link href={p.nextHref} className="btn btn-line btn-sm">Successivo<Icon name="next" size={16} /></Link>}
+          {p.nextHref && <label className="flex min-h-9 items-center gap-2 text-sm text-mist"><input type="checkbox" className="size-4 accent-koi" checked={autoplay} onChange={(e) => { setAutoplay(e.target.checked); if (!e.target.checked) setCountdown(null); }} />{tr("Avvia il successivo")}</label>}
+          {p.prevHref && <Link href={p.prevHref} className="btn btn-line btn-sm"><Icon name="prev" size={16} />{tr("Precedente")}</Link>}
+          {p.nextHref && <Link href={p.nextHref} className="btn btn-line btn-sm">{tr("Successivo")}<Icon name="next" size={16} /></Link>}
         </div>
       </div>
-      {countdown !== null && p.nextHref && <div role="status" className="mx-4 mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-tide p-4 lg:mx-0"><p>Il prossimo episodio parte tra {countdown} {countdown === 1 ? "secondo" : "secondi"}.</p><div className="flex gap-2"><button type="button" className="btn btn-line btn-sm" onClick={() => setCountdown(null)}>Annulla</button><Link className="btn btn-koi btn-sm" href={p.nextHref}>Guarda ora</Link></div></div>}
-      <p className="px-4 pt-3 text-sm text-mist lg:px-0">Video di {v.channelUrl ? <a className="link" href={v.channelUrl} target="_blank" rel="noopener noreferrer">{v.channel}</a> : v.channel} su YouTube, valgono i <a className="link" href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer">Termini di YouTube</a>. {v.audio.length > 1 && "Puoi cambiare lingua dall'ingranaggio del player. "}Non parte? <a className="link" href={out} target="_blank" rel="noopener noreferrer">Aprilo su YouTube</a>.</p>
+      {countdown !== null && p.nextHref && <div role="status" className="mx-4 mt-3 flex flex-wrap items-center justify-between gap-3 rounded-lg bg-tide p-4 lg:mx-0"><p>{tr("Il prossimo episodio parte tra")} {countdown} {countdown === 1 ? tr("secondo") : tr("secondi")}.</p><div className="flex gap-2"><button type="button" className="btn btn-line btn-sm" onClick={() => setCountdown(null)}>{tr("Annulla")}</button><Link className="btn btn-koi btn-sm" href={p.nextHref}>{tr("Guarda ora")}</Link></div></div>}
+      <p className="px-4 pt-3 text-sm text-mist lg:px-0">{tr("Video di")} {v.channelUrl ? <a className="link" href={v.channelUrl} target="_blank" rel="noopener noreferrer">{v.channel}</a> : v.channel} {tr("su YouTube, valgono i")} <a className="link" href="https://www.youtube.com/t/terms" target="_blank" rel="noopener noreferrer">{tr("Termini di YouTube")}</a>. {v.audio.length > 1 && tr("Puoi cambiare lingua dall'ingranaggio del player. ")}{tr("Non parte?")} <a className="link" href={out} target="_blank" rel="noopener noreferrer">{tr("Aprilo su YouTube")}</a>.</p>
     </section>
   );
 }

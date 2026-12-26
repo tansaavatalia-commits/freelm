@@ -1,3 +1,4 @@
+import { getTr, langOrRaw } from "@/i18n/server";
 import { cache } from "react";
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
@@ -56,12 +57,12 @@ export async function mustRole(...roles: Role[]): Promise<Viewer> {
 }
 
 export async function createUser(input: { email: string; password: string; username: string; displayName?: string }): Promise<string> {
-  const hash = await hashPassword(input.password);
+  const hash = await hashPassword(input.password), lang = await langOrRaw();
   try {
     return await withSystem(async (tx) => {
       const u = await tx.one<{ id: string }>("insert into users (email, password_hash) values ($1,$2) returning id", [input.email, hash]);
       await tx.run("insert into profiles (user_id, username, display_name, avatar_hue) values ($1,$2,$3, floor(random()*360)::int)", [u!.id, input.username, input.displayName || input.username]);
-      await tx.run("insert into user_preferences (user_id) values ($1)", [u!.id]);
+      await tx.run("insert into user_preferences (user_id,subtitle_lang) values ($1,$2)", [u!.id, lang]);
       return u!.id;
     });
   } catch (e) {
@@ -115,8 +116,9 @@ export async function requestReset(email: string) {
     }
     return u;
   });
-  if (u) await sendMail(email, "Reimposta la tua password ANIMENITROX",
-    `Hai chiesto di reimpostare la password.\n\nApri questo link entro un'ora:\n${env().APP_URL}/reimposta?token=${token}\n\nSe non sei stato tu, ignora questa email: la password resta invariata.`);
+  const tr = await getTr();
+  if (u) await sendMail(email, tr("Reimposta la tua password ANIMENITROX"),
+    [tr("Hai chiesto di reimpostare la password."), `${tr("Apri questo link entro un'ora:")}\n${env().APP_URL}/reimposta?token=${token}`, tr("Se non sei stato tu, ignora questa email: la password resta invariata.")].join("\n\n"));
 }
 export async function resetPassword(token: string, password: string) {
   const hash = await hashPassword(password);

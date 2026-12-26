@@ -16,8 +16,8 @@ const PALETTES: [string, string, string, string, string, string][] = [
 ];
 type Motif = "city" | "sea" | "petals" | "torii" | "peaks" | "track" | "stars";
 const MOTIFS: [RegExp, Motif][] = [
-  [/horror|thriller|vampiri|mistero|psicologico|dark/i, "torii"], [/mecha|cyberpunk|militare/i, "city"], [/fantascienza|viaggi nel tempo/i, "stars"], [/sport/i, "track"],
-  [/sentimentale|scolastico|slice|mahō|yuri|boys|musica/i, "petals"], [/avventura|storico/i, "sea"], [/fantasy|isekai|azione/i, "peaks"],
+  [/horror|thriller|vampir|mister|mystery|psicologico|psychological|dark/i, "torii"], [/mecha|cyberpunk|milita/i, "city"], [/fantascienza|sci-fi|viaggi nel tempo|time travel/i, "stars"], [/sport/i, "track"],
+  [/sentimentale|romance|scolastico|school|slice|mah|magical|yuri|boys|musi[ck]/i, "petals"], [/avventura|adventure|storico|historical/i, "sea"], [/fantasy|isekai|azione|action/i, "peaks"],
 ];
 const f = (n: number) => Math.round(n * 10) / 10;
 

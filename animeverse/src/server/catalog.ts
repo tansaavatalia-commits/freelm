@@ -1,3 +1,4 @@
+import type { Lang } from "@/i18n/core";
 import { z } from "zod";
 import { withActor, type Actor, type Tx } from "./db";
 import { FORMAT, SEASON, SORT, STATUS, type Format, type Season, type Status } from "@/lib/labels";
@@ -83,6 +84,8 @@ export const getAnime = (actor: Actor, slug: string) => withActor(actor, (tx) =>
     coalesce((select jsonb_agg(jsonb_build_object('id',l.id,'platform',l.platform,'url',l.url) order by l.platform) from official_links l where l.anime_id=a.id),'[]') links
   from anime a where a.slug=$1`, [slug]));
 
+/** Una scheda ha due indirizzi, uno per lingua: da quello dell'altra lingua si passa a quello giusto. */
+export const otherSlug = (slug: string) => withActor(null, (tx) => tx.one<{ slug: string }>("select a.slug from anime a join public.anime p on p.id=a.id where p.slug=$1 or p.slug_en=$1", [slug]));
 export type EpisodeRow = {
   id: number; season: number; season_title: string; number: number; title: string; synopsis: string; duration_sec: number | null; aired_at: Date | null; is_premium: boolean; playable: boolean; thumb: string | null;
   position_sec: number | null; progress_duration: number | null; completed: boolean | null;
@@ -113,6 +116,7 @@ export const rails = {
   upcoming: (tx: Tx) => list(tx, "where a.status='UPCOMING' order by a.start_date nulls last,a.base_popularity desc limit 18"),
   watchable: (tx: Tx) => list(tx, "where a.id in (select app.watchable_anime()) order by a.trend desc,a.base_popularity desc,a.id limit 24"),
   watch_ita: (tx: Tx) => list(tx, "where a.id in (select app.watchable_it()) order by (select w.dub from app.watch_info(a.id) w) desc,a.trend desc,a.year desc nulls last,a.id limit 24"),
+  watch_eng: (tx: Tx) => list(tx, "where a.id in (select app.watchable_anime()) and (select w.dub_en from app.watch_info(a.id) w) order by a.trend desc,a.base_popularity desc,a.id limit 24"),
   watch_new: (tx: Tx) => list(tx, "where a.id in (select app.watchable_anime()) and a.year>=extract(year from now())-1 order by a.start_date desc nulls last,a.trend desc,a.id limit 24"),
   watch_full: (tx: Tx) => list(tx, `where ${WHOLE} order by a.id in (select app.watchable_it()) desc,a.trend desc,a.base_popularity desc,a.id limit 24`),
   featured: (tx: Tx) => list(tx, "order by (a.id in (select anime_id from banners where is_active and (starts_at is null or starts_at<=now()) and (ends_at is null or ends_at>now()))) desc,(a.status='AIRING') desc,a.base_popularity desc,a.id limit 12"),
@@ -125,14 +129,14 @@ export const recentEpisodes = (tx: Tx) => tx.many<RecentEpisode>(`select * from 
 
 export type Hero = { thumb: string | null; anime_id: number; slug: string; title: string; title_original: string | null; description: string; format: Format; year: number | null; episode_count: number | null; score: number | null; banner_url: string | null; genres: string[]; kicker: string; tagline: string; watch_id: number | null };
 /** Prima i banner scelti in redazione, poi i titoli del momento che si possono guardare subito, poi quelli in corso. */
-export async function heroes(tx: Tx): Promise<Hero[]> {
+export async function heroes(tx: Tx, lang: Lang = "it"): Promise<Hero[]> {
   const cols = `a.id anime_id,a.slug,a.title,a.title_original,a.description,a.format,a.year,a.episode_count,a.score::float,a.banner_url,
     array(select g.name from anime_genres ag join genres g on g.id=ag.genre_id where ag.anime_id=a.id order by g.id limit 3) genres,
     (select e.id from episodes e join seasons s on s.id=e.season_id where e.anime_id=a.id and app.playable(e.id) order by s.number,e.number limit 1) watch_id,
     (select w.thumb from app.watch_info(a.id) w) thumb`;
   const own = await tx.many<Hero>(`select ${cols},b.kicker,b.tagline from banners b join anime a on a.id=b.anime_id where b.is_active and (b.starts_at is null or b.starts_at<=now()) and (b.ends_at is null or b.ends_at>now()) order by b.position,b.id limit 6`);
   const fill = (kicker: string, where: string, got: Hero[]) => got.length >= 6 ? Promise.resolve([]) : tx.many<Hero>(`select ${cols},${kicker} kicker,'' tagline from anime a where a.description<>'' and a.id<>all($1) and ${where} order by a.trend desc,a.base_popularity desc,a.id limit $2`, [got.map((h) => h.anime_id), 6 - got.length]);
-  const now = [...own, ...(await fill("(select case when w.dub then 'Da guardare ora, doppiato in italiano' when w.sub then 'Da guardare ora, sottotitoli in italiano' else 'Da guardare ora' end from app.watch_info(a.id) w)", "a.trend>0 and a.id in (select app.watchable_anime()) and coalesce(a.description_credit,'') not like '%inglese%'", own))];
+  const now = [...own, ...(await fill(lang === "it" ? "(select case when w.dub then 'Da guardare ora, doppiato in italiano' when w.sub then 'Da guardare ora, sottotitoli in italiano' else 'Da guardare ora' end from app.watch_info(a.id) w)" : "(select case when w.sub_en then 'Da guardare ora, sottotitoli in inglese' else 'Da guardare ora, doppiato in inglese' end from app.watch_info(a.id) w)", lang === "it" ? "a.trend>0 and a.id in (select app.watchable_anime()) and coalesce(a.description_credit,'') not like '%inglese%'" : "a.trend>0 and exists (select 1 from app.watch_info(a.id) w where w.sub_en or w.dub_en)", own))];
   return now.length >= 3 ? now : [...now, ...(await fill("'In corso'", "a.status='AIRING'", now)).slice(0, 5 - now.length)];
 }
 export type Continue = { episode_id: number; number: number; season: number; episode_title: string; slug: string; title: string; poster_url: string | null; position_sec: number; duration_sec: number };
@@ -152,10 +156,10 @@ export const calendar = (actor: Actor, from: Date, days: number) => withActor(ac
   select e.id,e.number,s.number season,e.title,e.aired_at,a.slug,a.title anime_title,exists(select 1 from list_entries l where l.user_id=app.uid() and l.anime_id=a.id) mine,app.playable(e.id) playable
   from episodes e join anime a on a.id=e.anime_id join seasons s on s.id=e.season_id where e.aired_at>=$1 and e.aired_at<$1::timestamptz+make_interval(days=>$2) order by e.aired_at,a.title`, [from, days]));
 
-export const WATCH_VIEWS = { tutti: "Tutti", intere: "Serie intere", doppiati: "Doppiati in italiano", italiano: "In italiano", inglese: "Sottotitoli in inglese", novita: "Novità", maratona: "10 episodi o più" } as const;
+export const WATCH_VIEWS = { tutti: "Tutti", intere: "Serie intere", doppiati: "Doppiati in italiano", italiano: "In italiano", inglese: "Sottotitoli in inglese", dub_inglese: "Doppiati in inglese", novita: "Novità", maratona: "10 episodi o più" } as const;
 export type WatchView = keyof typeof WATCH_VIEWS;
 const VIEW_SQL: Record<WatchView, string> = {
-  tutti: "true", intere: WHOLE, doppiati: "(select w.dub from app.watch_info(a.id) w)", italiano: "a.id in (select app.watchable_it())", inglese: "(select w.sub_en from app.watch_info(a.id) w)",
+  tutti: "true", intere: WHOLE, doppiati: "(select w.dub from app.watch_info(a.id) w)", italiano: "a.id in (select app.watchable_it())", inglese: "(select w.sub_en from app.watch_info(a.id) w)", dub_inglese: "(select w.dub_en from app.watch_info(a.id) w)",
   novita: "a.year>=extract(year from now())-1", maratona: "(select w.n from app.watch_info(a.id) w)>=10",
 };
 export const watchList = (tx: Tx, view: WatchView) => list(tx, `where a.id in (select app.watchable_anime()) and ${VIEW_SQL[view]} order by a.trend desc,a.base_popularity desc,a.year desc nulls last,a.id limit 400`);
