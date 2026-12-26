@@ -6,7 +6,7 @@ import { headers } from "next/headers";
 import { useId, type ReactNode } from "react";
 import type { Card, WatchInfo } from "@/server/catalog";
 import { FORMAT, STATUS, plural } from "@/lib/labels";
-import { youtubeThumb } from "@/lib/youtube";
+import { Frame } from "./frame";
 import { Icon } from "./icons";
 import { RailScroller } from "./rail";
 
@@ -18,13 +18,15 @@ export function vertical(s: string | null, max: number): string | null {
   const t = s!.split(/[\s　〜~\-–—:：!！(（「]/).find((p) => isJa(p) && p.length > 1) ?? s!;
   return t.length <= max ? t : null;
 }
-export function Poster({ slug, title, original, genres, src, sizes = "(max-width:640px) 42vw, 200px", priority, className = "" }: { slug: string; title: string; original?: string | null; genres: string[]; src: string | null; sizes?: string; priority?: boolean; className?: string }) { const tr = useTr();
-  const v = src ? null : vertical(original ?? null, 9);
+export function Poster({ slug, title, original, genres, src, video, sizes = "(max-width:640px) 42vw, 200px", priority, className = "" }: { slug: string; title: string; original?: string | null; genres: string[]; src: string | null; video?: string | null; sizes?: string; priority?: boolean; className?: string }) { const tr = useTr();
+  const v = src || video ? null : vertical(original ?? null, 9);
   return (
     <div className={`relative aspect-[2/3] overflow-hidden rounded-card bg-tide ${className}`}>
       {src ? <Image src={src} alt={tr("Locandina di {0}", title)} fill sizes={sizes} preload={priority} className="object-cover" />
         // eslint-disable-next-line @next/next/no-img-element -- SVG generato da noi: l'ottimizzatore non serve
         : <img src={artUrl(slug, genres, "poster")} alt="" width={600} height={900} loading={priority ? "eager" : "lazy"} decoding="async" className="size-full object-cover" />}
+      {/* Senza locandina autorizzata si vede l'immagine ufficiale del video, intera e non ritagliata, sopra la nostra illustrazione. */}
+      {!src && video && <div className="absolute inset-x-0 top-[16%] aspect-video shadow-[0_6px_24px_rgb(6_20_26/.6)]"><Frame key={video} video={video} alt={tr("Immagine dell'episodio di {0}", title)} sizes={sizes} priority={priority} /></div>}
       {v && <span aria-hidden lang="ja" className="absolute right-[7%] top-[5%] text-[clamp(1.05rem,15cqw,2.1rem)] font-black leading-none text-paper [font-family:'Hiragino_Kaku_Gothic_StdN','Hiragino_Sans','Yu_Gothic','Noto_Sans_CJK_JP','Noto_Sans_JP','IPAPGothic',sans-serif] [text-shadow:0_1px_10px_rgb(6_20_26/.65)] [writing-mode:vertical-rl]">{v}</span>}
     </div>
   );
@@ -33,27 +35,27 @@ export function AnimeCard({ a, note, priority, rank }: { a: Card; note?: ReactNo
   return (
     <article className="@container relative min-w-0">
       <Link href={`/anime/${a.slug}`} className="group block" prefetch={false}>
-        <Poster slug={a.slug} title={a.title} original={a.title_original} genres={a.genres} src={a.poster_url} priority={priority} className="card-art" />
-        {a.watchable && <span className="absolute left-2 top-2 flex items-center gap-1 rounded bg-mint px-1.5 py-0.5 text-xs font-bold text-abyss"><Icon name="play" size={11} />{a.watch?.dub ? tr("Dub ITA") : a.watch?.sub ? tr("Sub ITA") : tr("Guarda")}</span>}
+        <Poster slug={a.slug} title={a.title} original={a.title_original} genres={a.genres} src={a.poster_url} video={a.watch?.thumb} priority={priority} className="card-art" />
+        {a.watchable && <span className="absolute left-2 top-2 flex items-center gap-1 rounded bg-mint px-1.5 py-0.5 text-xs font-bold text-abyss"><Icon name="play" size={11} />{(a.watch && watchTag(tr, a.watch)) || tr("Guarda")}</span>}
         {rank !== undefined && <span className="display absolute left-2 top-2 text-4xl text-paper [text-shadow:0_2px_12px_rgb(0_0_0/.8)]">{rank}</span>}
         <h3 className="mt-2.5 line-clamp-2 font-semibold leading-snug group-hover:text-koi">{a.title}</h3>
       </Link>
       <p className="mt-0.5 flex flex-wrap items-center gap-x-2 text-sm text-mist">
         {a.score !== null && <span className="flex items-center gap-1 text-gold"><Icon name="star" size={13} fill /><span className="sr-only">{tr("Voto")} </span>{a.score.toFixed(1)}</span>}
-        <span>{tr(FORMAT[a.format])}</span>{a.year && <span>{a.year}</span>}{a.status === "AIRING" && <span className="text-mint">{STATUS.AIRING}</span>}
+        <span>{tr(FORMAT[a.format])}</span>{a.year && <span>{a.year}</span>}{a.status === "AIRING" && <span className="text-mint">{tr(STATUS.AIRING)}</span>}
       </p>
       {note && <p className="mt-1 text-sm text-mist">{note}</p>}
     </article>
   );
 }
-/** Fotogramma ufficiale del video; se manca o non si carica resta l'illustrazione. */
+/** Immagine ufficiale del video sopra la nostra illustrazione. */
 export function Thumb({ video, slug, genres, sizes = "(max-width:640px) 70vw, 300px", big, priority, className = "" }: { video: string | null; slug: string; genres: string[]; sizes?: string; big?: boolean; priority?: boolean; className?: string }) {
-  return <div className={`relative aspect-video overflow-hidden rounded-card bg-tide bg-cover bg-center ${className}`} style={{ backgroundImage: `url("${artUrl(slug, genres, "banner")}")` }}>{video && <Image src={youtubeThumb(video, big ? "hq720" : "mq")} alt="" fill sizes={sizes} preload={priority} className="object-cover" />}</div>;
+  return <div className={`relative aspect-video overflow-hidden rounded-card bg-tide bg-cover bg-center ${className}`} style={{ backgroundImage: `url("${artUrl(slug, genres, "banner")}")` }}>{video && <Frame key={video} video={video} big={big} alt="" sizes={sizes} priority={priority} />}</div>;
 }
 /** Quanto c'è da vedere, detto senza far credere che la serie sia intera quando non lo è. */
 export const isWhole = (n: number, total: number | null) => total !== null && n >= total;
 /** L'etichetta dice per prima cosa la lingua che interessa a chi legge. */
-const watchTag = (tr: Tr, w: WatchInfo) => (tr.lang === "it" && w.dub ? "Dub ITA" : tr.lang === "it" && w.sub ? "Sub ITA" : w.sub_en ? "Sub ENG" : w.dub_en ? "Dub ENG" : "");
+const watchTag = (tr: Tr, w: WatchInfo) => (tr.lang === "it" && w.dub ? "Dub ITA" : tr.lang === "it" && w.sub ? "Sub ITA" : w.sub_en ? "Sub ENG" : w.dub_en ? "Dub ENG" : w.dub ? "Dub ITA" : w.sub ? "Sub ITA" : "");
 export const watchAmount = (tr: Tr, n: number, total: number | null) => isWhole(n, total) ? (n === 1 ? tr("Completo") : tr("Serie intera, {0} episodi", n)) : total ? tr("{0} di {1} episodi", n, total) : n === 1 ? tr("Solo il primo episodio") : plural(n, tr("episodio"), tr("episodi"), tr.lang);
 export function WatchCard({ a, priority }: { a: Card; priority?: boolean }) { const tr = useTr();
   const w = a.watch;

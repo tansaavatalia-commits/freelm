@@ -33,9 +33,9 @@ export default async function Layout({ children }: LayoutProps<"/">) { const tr 
         <header className="sticky top-0 z-40 border-b border-line/60 bg-abyss/90 pt-[env(safe-area-inset-top)] backdrop-blur-md">
           <div className="wrap flex h-16 items-center gap-6">
             <Link href="/" className="display flex items-center gap-2.5 text-lg" aria-label={tr("ANIMENITROX, pagina iniziale")}><Mark />ANIMENITROX</Link>
-            <nav aria-label={tr("Principale")} className="hidden items-center gap-6 lg:flex"><NavLinks links={LINKS.map(([h, l]) => [h, tr(l)])} /></nav>
+            <nav aria-label={tr("Principale")} className="hidden items-center gap-4 lg:flex xl:gap-6"><NavLinks links={LINKS.map(([h, l]) => [h, tr(l)])} /></nav>
             <div className="ml-auto flex items-center gap-2">
-              <div className="hidden w-64 lg:block xl:w-80"><Search /></div>
+              <div className="hidden w-52 xl:block 2xl:w-80"><Search /></div>
               <MobileSearch />
               {v ? <>
                 <Link href="/notifiche" aria-label={v.unread ? tr("Notifiche, {0} da leggere", v.unread) : tr("Notifiche")} className="relative grid size-11 place-items-center"><Icon name="bell" size={22} />{v.unread > 0 && <span className="absolute right-1 top-1 min-w-4 rounded-full bg-koi px-1 text-center text-xs font-bold leading-4 text-koi-ink">{v.unread > 99 ? "99+" : v.unread}</span>}</Link>

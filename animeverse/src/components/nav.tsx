@@ -9,7 +9,7 @@ import { FORMAT, type Format } from "@/lib/labels";
 const active = (path: string, href: string) => (href === "/" ? path === "/" : path.startsWith(href));
 export function NavLinks({ links }: { links: [string, string][] }) {
   const path = usePathname();
-  return links.map(([href, label]) => <Link key={href} href={href} aria-current={active(path, href) ? "page" : undefined} className="relative py-2 font-medium text-mist transition-colors hover:text-paper aria-[current=page]:text-paper aria-[current=page]:after:absolute aria-[current=page]:after:inset-x-0 aria-[current=page]:after:-bottom-0.5 aria-[current=page]:after:h-0.5 aria-[current=page]:after:bg-koi">{label}</Link>);
+  return links.map(([href, label]) => <Link key={href} href={href} aria-current={active(path, href) ? "page" : undefined} className="relative whitespace-nowrap py-2 font-medium text-mist transition-colors hover:text-paper aria-[current=page]:text-paper aria-[current=page]:after:absolute aria-[current=page]:after:inset-x-0 aria-[current=page]:after:-bottom-0.5 aria-[current=page]:after:h-0.5 aria-[current=page]:after:bg-koi">{label}</Link>);
 }
 export function TabBar({ profile }: { profile: string }) { const tr = useTr();
   const path = usePathname();
@@ -47,7 +47,7 @@ export function Search({ onDone }: { onDone?: () => void }) { const tr = useTr()
 }
 export function MobileSearch() { const tr = useTr();
   const ref = useRef<HTMLDialogElement>(null);
-  return <><button type="button" className="grid size-11 place-items-center lg:hidden" aria-label={tr("Cerca")} onClick={() => { ref.current?.showModal(); ref.current?.querySelector("input")?.focus(); }}><Icon name="search" size={22} /></button>
+  return <><button type="button" className="grid size-11 place-items-center xl:hidden" aria-label={tr("Cerca")} onClick={() => { ref.current?.showModal(); ref.current?.querySelector("input")?.focus(); }}><Icon name="search" size={22} /></button>
     <dialog ref={ref} aria-label={tr("Cerca")} className="m-0 h-dvh max-h-none w-full max-w-none bg-abyss p-4 text-paper"><div className="flex gap-2"><Search onDone={() => ref.current?.close()} /><button type="button" aria-label={tr("Chiudi")} className="grid size-11 shrink-0 place-items-center" onClick={() => ref.current?.close()}><Icon name="close" /></button></div></dialog></>;
 }
 /** Menu a comparsa: si chiude con Esc, clic fuori o cambio pagina. */

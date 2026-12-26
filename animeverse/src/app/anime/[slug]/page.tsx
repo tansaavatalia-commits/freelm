@@ -45,7 +45,7 @@ export default async function AnimePage({ params, searchParams }: P) { const tr 
   ]);
   const guides = ((await inGuides()).get(String(a.id)) ?? []).toSorted((x, y) => slugsIn(x).length - slugsIn(y).length).slice(0, 2); // prima le guide più specifiche
   void track("anime_view", String(a.id));
-  const start = eps.items.find((e) => e.playable && !e.completed) ?? eps.items.find((e) => e.playable), mine = v && reviews.find((r) => r.user_id === v.id), ja = vertical(a.title_original, 14);
+  const start = eps.items.find((e) => e.playable && !e.completed) ?? eps.items.find((e) => e.playable), mine = v && reviews.find((r) => r.user_id === v.id), ja = vertical(a.title_original, 14), frame = a.poster_url ? null : a.watch?.thumb;
   const facts: [string, React.ReactNode][] = [
     [tr("Formato"), tr(FORMAT[a.format])], [tr("Stato"), tr(STATUS[a.status])], [tr("Uscita"), a.start_date && fmtDate(a.start_date, tr.lang)], [tr("Stagione"), a.season && a.year && <Link className="link" href={`/catalogo?anno=${a.year}&stagione=${a.season}`}>{tr(SEASON[a.season])} {a.year}</Link>],
     [tr("Episodi"), a.episode_count], [tr("Durata"), a.duration_min && `${a.duration_min} min`], [tr("Regia"), a.director], [tr("Studio"), a.studios.length > 0 && a.studios.map((x, i) => <span key={x.slug}>{i > 0 && ", "}<Link className="link" href={`/catalogo?studio=${x.slug}`}>{x.name}</Link></span>)],
@@ -61,8 +61,9 @@ export default async function AnimePage({ params, searchParams }: P) { const tr 
           <div className="absolute inset-0 bg-[linear-gradient(to_top,var(--color-abyss),rgb(6_20_26/.55)_55%,rgb(6_20_26/.25))]" />
           {ja && <span aria-hidden lang="ja" className="tategaki absolute right-[max(3.5rem,calc((100vw-90rem)/2+3.5rem))] top-8 hidden max-h-[26rem] text-6xl leading-none text-paper/90 xl:block">{ja}</span>}
         </div>
-        <div className="wrap relative grid gap-x-10 gap-y-6 pt-44 sm:grid-cols-[13rem_1fr] sm:pt-56 lg:grid-cols-[16rem_1fr]">
-          <div className="@container w-36 sm:w-full"><Poster slug={a.slug} title={a.title} original={a.title_original} genres={a.genres} src={a.poster_url} priority sizes="256px" className="shadow-2xl" /></div>
+        <div className={`wrap relative grid gap-x-10 gap-y-6 ${frame ? "pt-6 sm:pt-28 md:grid-cols-[20rem_1fr] md:pt-44 lg:grid-cols-[28rem_1fr]" : "pt-44 sm:grid-cols-[13rem_1fr] sm:pt-56 lg:grid-cols-[16rem_1fr]"}`}>
+          {frame ? <Link href={`/guarda/${start?.id ?? a.watch!.first_id}`} className="group relative block w-full max-w-xl self-end" aria-label={tr("Guarda {0}", a.title)}><Thumb video={frame} slug={a.slug} genres={a.genres} big priority sizes="(max-width:768px) 94vw, 448px" className="shadow-2xl" /><span aria-hidden className="absolute inset-0 grid place-items-center"><span className="grid size-14 place-items-center rounded-full bg-abyss/75 text-paper transition group-hover:bg-koi group-hover:text-abyss"><Icon name="play" size={26} /></span></span></Link>
+          : <div className="@container w-36 sm:w-full"><Poster slug={a.slug} title={a.title} original={a.title_original} genres={a.genres} src={a.poster_url} priority sizes="256px" className="shadow-2xl" /></div>}
           <div className="min-w-0 self-end">
             <h1 className="display text-[clamp(1.9rem,4.6vw,3.5rem)] [overflow-wrap:anywhere] xl:max-w-[80%]">{a.title}</h1>
             <p className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-mist">{a.score !== null ? <span className="flex items-center gap-1.5 text-lg font-semibold text-gold"><Icon name="star" fill />{a.score.toFixed(1)}<span className="text-sm font-normal text-mist">({plural(a.score_count, tr("voto"), tr("voti"), tr.lang)})</span></span> : <span>{tr("Ancora senza voti")}</span>}<span>{tr(FORMAT[a.format])}</span>{a.year && <span>{a.year}</span>}<span className={a.status === "AIRING" ? "text-mint" : ""}>{tr(STATUS[a.status])}</span></p>

@@ -142,8 +142,6 @@
 "Installa": "Install",
 "No": "No",
 "Locandina di {0}": "{0} poster",
-"Dub ITA": "Dub ITA",
-"Sub ITA": "Sub ITA",
 "Voto": "Score",
 "Completo": "Complete",
 "Serie intera, {0} episodi": "Complete series, {0} episodes",
@@ -218,5 +216,6 @@
 "In valutazione": "Under review",
 "In programma": "Planned",
 "Completata": "Done",
-"Non accolta": "Declined"
+"Non accolta": "Declined",
+"Immagine dell'episodio di {0}": "Episode image from {0}"
 }
