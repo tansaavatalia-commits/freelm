@@ -1,12 +1,12 @@
 # Verifiche
 
-Ultima esecuzione completa: 25 dicembre 2026.
+Ultima esecuzione completa: 26 dicembre 2026. `npm audit`, backup e Docker risalgono al 25 dicembre.
 
 | Controllo | Esito |
 |---|---|
 | Tipi TypeScript | Nessun errore |
-| Test unitari e di integrazione su PostgreSQL | 77 su 77 |
-| Test nel browser, computer e iPhone simulato | 25 su 25 |
+| Test unitari e di integrazione su PostgreSQL | 83 su 83 |
+| Test nel browser, computer e iPhone simulato | 27 su 27 |
 | Build di produzione, anche senza `.env` | Riuscita |
 | `npm audit` | 0 vulnerabilità |
 | Backup e ripristino | Stessi conteggi di titoli, episodi, utenti e regole |
@@ -16,9 +16,11 @@ Ultima esecuzione completa: 25 dicembre 2026.
 
 **Browser:** riproduzione reale con salto, sigla, velocità, sottotitoli e tastiera, ripresa, blocco Premium, visione di gruppo a due, registrazione, libreria, recensioni, commenti, moderazione, sponsor con clic, sito in inglese pagina per pagina, intestazioni di sicurezza, SEO, app offline. 35 pagine senza sbordi né id doppi su iPhone simulato. Ogni errore in console fa fallire il test.
 
-**Video ufficiali.** Per tutti i 2.518 video YouTube conferma che esistono e appartengono al canale ufficiale. Delle serie aggiunte il 26 dicembre è stato avviato un episodio a metà di ogni stagione: partivano tutti. Le stagioni pubblicate in un unico video sono divise in parti uguali, quindi l'inizio di un episodio può sbagliare di qualche secondo. Il controllo è stato fatto dagli Stati Uniti: alcuni video possono essere bloccati in Italia o altrove, e gli errori del player compaiono in Admin → Panoramica con il Paese. Con il player di YouTube ne sono stati avviati 252 di Crunchyroll e altri canali: 249 partivano, i 3 bloccati sono fuori dall'elenco. Dal sito vero sono partiti i 30 titoli in evidenza su 30, con il punto salvato: episodio 1, circa 12 secondi ciascuno. Gli altri test del player usano un YouTube simulato.
+**Video ufficiali.** Per tutti i 5.488 video YouTube conferma che esistono e appartengono a uno dei 22 canali ufficiali. Delle serie aggiunte il 26 dicembre è stato avviato un episodio a metà di ogni stagione: partivano tutti. Le stagioni pubblicate in un unico video sono divise in parti uguali, quindi l'inizio di un episodio può sbagliare di qualche secondo. Il controllo è stato fatto dagli Stati Uniti: alcuni video possono essere bloccati in Italia o altrove, e gli errori del player compaiono in Admin → Panoramica con il Paese. Con il player di YouTube ne sono stati avviati 252 di Crunchyroll e altri canali: 249 partivano, i 3 bloccati sono fuori dall'elenco. Dal sito vero sono partiti i 30 titoli in evidenza su 30, con il punto salvato: episodio 1, circa 12 secondi ciascuno. Gli altri test del player usano un YouTube simulato.
 
-**Installazione da zero** con `scripts/prova.sh`: database vuoto, 180 titoli visibili (prova fatta prima dell'ampliamento a 230).
+**Installazione da zero:** database vuoto riempito con `npm run db:setup`, 273 titoli visibili e testi inglesi presenti. Un database creato prima del sito in inglese riceve i soli testi inglesi. Lo script `scripts/prova.sh` completo è stato provato con 180 titoli.
+
+**AdSense** con un codice finto: riquadro presente nelle schede, assente in home e nella pagina "Guarda", `ads.txt` corretto, nessun blocco di sicurezza. Google ha risposto con un errore perché il codice non esiste: gli annunci veri si vedono solo con un account approvato.
 
 ## Velocità
 

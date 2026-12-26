@@ -6,8 +6,8 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   await connection();
   const base = env().APP_URL;
   const d = await withActor(null, async (tx) => ({
-    anime: await tx.many<{ slug: string; updated_at: Date }>("select slug,updated_at from anime order by base_popularity desc limit 45000"),
-    watch: await tx.many<{ id: number }>("select e.id from episodes e where e.anime_id in (select app.watchable_anime()) and app.playable(e.id) limit 3000"),
+    anime: await tx.many<{ slug: string; updated_at: Date }>("select slug,updated_at from anime order by base_popularity desc limit 38000"),
+    watch: await tx.many<{ id: number }>("select e.id from episodes e where e.anime_id in (select app.watchable_anime()) and app.playable(e.id) limit 10000"),
     talk: await tx.many<{ id: number; last_activity_at: Date }>("select id,last_activity_at from discussions where status='VISIBLE' order by last_activity_at desc limit 1500"),
   }));
   return [
