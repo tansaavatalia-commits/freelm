@@ -1,5 +1,6 @@
 import { useEffect } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router";
+import { sendPageview } from "../lib/api";
 
 export function Layout() {
   const navigate = useNavigate();
@@ -7,6 +8,7 @@ export function Layout() {
   // biome-ignore lint/correctness/useExhaustiveDependencies: pathname è il segnale voluto (scroll in cima a ogni cambio pagina)
   useEffect(() => {
     window.scrollTo(0, 0);
+    sendPageview(pathname);
   }, [pathname]);
   return (
     <>

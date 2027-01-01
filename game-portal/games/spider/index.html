@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Spider Solitaire — Tabluo</title>
+  <link rel="stylesheet" href="../sdk/base.css" />
+  <link rel="stylesheet" href="./style.css" />
+</head>
+<body>
+  <div class="bar">
+    <label>Suits
+      <select id="suits">
+        <option value="1">1 suit (easy)</option>
+        <option value="2">2 suits (medium)</option>
+        <option value="4">4 suits (hard)</option>
+      </select>
+    </label>
+    <button type="button" id="new">New game</button>
+    <button type="button" id="undo" disabled>↶ Undo</button>
+    <button type="button" id="deal">Deal <span id="deals">5</span></button>
+    <span class="stat"><span class="sr-only">Completed: </span><span id="done">0/8</span></span>
+    <span class="stat"><span class="sr-only">Moves: </span><span id="moves">0 moves</span></span>
+    <span class="stat"><span class="sr-only">Time: </span><span id="time">0:00</span></span>
+  </div>
+  <section id="table" aria-label="Spider table">
+    <div class="row tableau" id="tableau"></div>
+  </section>
+  <p class="message" id="message" role="status" aria-live="polite"></p>
+  <p class="sr-only">Select a card to pick up it and the cards below it, then select a column to move them. Double-click a card to move it to the best column.</p>
+  <script type="module" src="./main.js"></script>
+</body>
+</html>

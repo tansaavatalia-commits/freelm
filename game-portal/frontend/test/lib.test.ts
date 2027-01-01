@@ -39,7 +39,7 @@ describe("player: isolamento", () => {
 
 describe("catalogo e ricerca", () => {
   it("il catalogo generato contiene i giochi pubblicabili", () => {
-    expect(CATALOG.map((x) => x.slug).sort()).toEqual(["freecell", "klondike", "mines", "nonogram", "sudoku"]);
+    expect(CATALOG.map((x) => x.slug).sort()).toEqual(["freecell", "klondike", "mines", "nonogram", "spider", "sudoku"]);
     expect(findGame("mines")?.title).toBe("Mines");
     expect(findGame("nope")).toBeUndefined();
   });
@@ -79,5 +79,14 @@ describe("preferiti e cronologia locali", () => {
     expect(favorites.list()).toEqual([]);
     window.localStorage.setItem("tabluo.favorites", JSON.stringify([1, "mines", null]));
     expect(favorites.list()).toEqual(["mines"]);
+  });
+});
+
+describe("visite anonime", () => {
+  it("del referrer tiene solo il nome host", async () => {
+    const { referrerHost } = await import("../src/lib/api");
+    expect(referrerHost("https://www.google.com/search?q=dati+personali")).toBe("www.google.com");
+    expect(referrerHost("")).toBe("");
+    expect(referrerHost("non-un-url")).toBe("");
   });
 });

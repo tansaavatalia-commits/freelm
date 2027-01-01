@@ -1,6 +1,7 @@
 import { Hono } from "hono";
 import type { AppEnv } from "../env";
 import { CATALOG, findGame } from "../catalog";
+import { classifySource, normalizePath } from "../pageviews";
 import { SEMVER_RE, readJson, today } from "../util";
 
 export const publicRoutes = new Hono<AppEnv>();
@@ -47,6 +48,21 @@ publicRoutes.post("/events", async (c) => {
        errors = errors + excluded.errors`,
   )
     .bind(today(), slug, version, completed ? 1 : 0, won ? 1 : 0, Math.round(seconds), error ? 1 : 0)
+    .run();
+  return c.body(null, 204);
+});
+
+/** Visita aggregata: rotta + provenienza, nessun identificativo. Inviata dal portale a ogni cambio pagina. */
+publicRoutes.post("/pv", async (c) => {
+  const body = (await readJson(c.req.raw, 512)) as { path?: unknown; ref?: unknown } | undefined;
+  const path = normalizePath(body?.path);
+  if (!path) return c.json({ error: "invalid_path" }, 400);
+  const source = classifySource(body?.ref, new URL(c.req.url).host);
+  await c.env.DB.prepare(
+    `INSERT INTO pageviews_daily (day, path, source, views) VALUES (?, ?, ?, 1)
+     ON CONFLICT (day, path, source) DO UPDATE SET views = views + 1`,
+  )
+    .bind(today(), path, source)
     .run();
   return c.body(null, 204);
 });

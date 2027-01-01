@@ -1,5 +1,12 @@
 # GAME PORTAL — Changelog
 
+## 2027-01-01 — Conteggio visite e Spider Solitaire
+- Visite anonime aggregate (`pageviews_daily`, migrazione 0002): totali giornalieri per pagina e provenienza (search, social, direct, internal, other). Nessun IP, identificativo o cookie; del referrer si usa solo il nome host; i browser automatici non vengono contati.
+- Bug trovato dai test: la regola per riconoscere Google accettava `google.com.evil.net`; ristretta ai domini reali.
+- Nuovo gioco **Spider Solitaire** (1, 2 o 4 semi; regola classica del mazzo; annulla); 11 test + E2E.
+- `scripts/stats.sh`: statistiche di produzione in sola lettura.
+- Locale 20/20 E2E; sito pubblico 16/16; 6 giochi online; 12 URL a IndexNow.
+
 ## 2026-12-02 — FreeCell e deploy più sicuro
 - Nuovo gioco **FreeCell** (celle libere, regola standard sulle sequenze, mosse automatiche sicure, annulla); 9 test + E2E.
 - Bug di architettura trovato dagli E2E: i giochi nel sandbox più stretto (origine `null`, come tutti i futuri giochi di terzi) non caricavano i moduli JS. Corretto con `Access-Control-Allow-Origin: *` sui file pubblici dei giochi (nessuna credenziale); test aggiunti.

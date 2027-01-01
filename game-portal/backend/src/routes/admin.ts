@@ -72,6 +72,18 @@ adminRoutes.get("/stats/daily", async (c) => {
   return c.json({ rows: results });
 });
 
+adminRoutes.get("/stats/pageviews", async (c) => {
+  const from = c.req.query("from") ?? "0000-01-01";
+  const to = c.req.query("to") ?? "9999-12-31";
+  if (!DATE_RE.test(from) || !DATE_RE.test(to)) return c.json({ error: "invalid_date" }, 400);
+  const { results } = await c.env.DB.prepare(
+    "SELECT day, path, source, views FROM pageviews_daily WHERE day BETWEEN ? AND ? ORDER BY day, path, source",
+  )
+    .bind(from, to)
+    .all();
+  return c.json({ rows: results });
+});
+
 adminRoutes.post("/advertisers", async (c) => {
   const b = (await readJson(c.req.raw, 2048)) as Record<string, unknown> | undefined;
   const name = typeof b?.name === "string" ? b.name.trim() : "";

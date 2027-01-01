@@ -1,0 +1,11 @@
+{
+  "slug": "spider",
+  "title": "Spider Solitaire",
+  "version": "1.0.0",
+  "category": "cards",
+  "tags": ["classic", "solitaire", "cards"],
+  "description": "Build eight full runs from King to Ace in the same suit to clear the table. Play with one, two or four suits. Unlimited undo.",
+  "aspect": "4:3",
+  "usesStorage": true,
+  "license": { "type": "internal", "rightsHolder": "Tabluo (titolare del progetto)", "thirdPartyAssets": [] }
+}

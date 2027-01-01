@@ -20,7 +20,7 @@ export function Privacy() {
     <section className="prose">
       <h1>Privacy</h1>
       <p className="draft">Draft — this page is under legal review and is not yet final.</p>
-      <p>Favorites and history are stored only in your browser. Gameplay statistics are counted in aggregate (game, day, duration) without any identifier, account or cookie.</p>
+      <p>Favorites and history are stored only in your browser. We count page visits and finished games only as daily totals (page, game, day, duration, and the name of the website you came from, such as a search engine), without any identifier, IP address, account or cookie.</p>
     </section>
   );
 }

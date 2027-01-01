@@ -52,3 +52,31 @@ export function sendImpression(creativeId: number, placement: string) {
     keepalive: true,
   }).catch(() => {});
 }
+
+let entryView = true;
+
+/** Solo il nome host del referrer, mai l'URL completo (niente percorsi, query o dati personali). */
+export function referrerHost(referrer: string): string {
+  try {
+    return referrer ? new URL(referrer).hostname : "";
+  } catch {
+    return "";
+  }
+}
+
+/**
+ * Visita aggregata e anonima (pagina + provenienza). Non parte dai browser automatici
+ * (bot, test), così le statistiche contano persone.
+ */
+export function sendPageview(path: string) {
+  if (typeof navigator !== "undefined" && navigator.webdriver) return;
+  const ref = entryView ? referrerHost(document.referrer) : window.location.hostname;
+  entryView = false;
+  const body = JSON.stringify({ path, ref });
+  try {
+    if (navigator.sendBeacon?.(`${API_BASE}/api/v1/pv`, new Blob([body], { type: "application/json" }))) return;
+  } catch {
+    /* fallback sotto */
+  }
+  void fetch(`${API_BASE}/api/v1/pv`, { method: "POST", headers: { "Content-Type": "application/json" }, body, keepalive: true }).catch(() => {});
+}

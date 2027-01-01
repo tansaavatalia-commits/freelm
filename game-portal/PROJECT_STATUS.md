@@ -1,6 +1,6 @@
 # Tabluo (GAME PORTAL) — Stato del progetto
 
-**Aggiornato:** 2026-12-02
+**Aggiornato:** 2027-01-01
 **Fase attuale:** FASE 11 — beta pubblica online dal 2026-12-02 (noindex). FASI 0–3 completate, 4–6 avanzate.
 **Online:** https://tabluo.tansaavatalia.workers.dev — **Spesa: 0 €.** Nessun contatto esterno, nessuna pubblicità.
 
@@ -17,7 +17,7 @@
 | Suite | Risultato |
 |---|---|
 | `shared` (manifest, licenze, protocollo) | 12/12 ✅ |
-| `games` (logica dei 5 giochi) | 39/39 ✅ |
+| `games` (logica dei 6 giochi) | 50/50 ✅ |
 | `backend` (API su SQLite reale con la migrazione di produzione) | 16/16 ✅ |
 | `frontend` (isolamento player, ricerca, storage, pagine, navigazione) | 16/16 ✅ |
 | script catalogo + configurazione di build | 12/12 ✅ |
@@ -47,11 +47,11 @@
 - SEO: pagine statiche con metadati e schema.org fatte; manca l'i18n (più lingue).
 - Nessun rate limiting sull'API (FASE 5/9); account utente e Premium non iniziati (D-006, D-008).
 - Pagine privacy/termini: **bozze**, serve revisione legale (D-009).
-- Giochi: 5 su 10 di D-013 (Klondike, FreeCell, Mines, Sudoku, Nonogram).
+- Giochi: 6 su 10 di D-013 (Klondike, FreeCell, Spider, Mines, Sudoku, Nonogram).
 
 ## Prossimo passo
 **Beta pubblica a 0 €** — vedi `docs/LAUNCH.md`: servono 4 azioni del titolare (≈ 20 minuti).
 1. Spostamento nel repository dedicato appena esiste (`git subtree split`, storia preservata).
-2. Altri giochi (Spider, Mahjong, Word, Dama, Scacchi).
+2. Altri giochi (Mahjong, Word, Dama, Scacchi).
 3. Search Console: in attesa del codice di verifica del titolare (al PC).
 3. Prerendering SEO + i18n, SPA admin con passkey.
